@@ -1,4 +1,4 @@
-# conferir: transcrita da partitura (Ir. Míria Kolling, "Cantando os salmos"); salmodia: acorde no início e na última nota de cada meia-linha; na 3ª estrofe a linha marcada † repete a 1ª parte do tom
+# conferir: transcrita da partitura (Ir. Míria Kolling, "Cantando os salmos"); salmodia: acorde no início e na última nota de cada meia-linha; na 3ª estrofe a linha marcada † fica na mesma nota
 R. Ben[F]dize, ó mi[Cm]nha alma, ao Se[D7]nhor.
 Bendi[Gm]rei ao Se[C7]nhor toda a [F]vida!
 
@@ -14,6 +14,8 @@ Bendi[Gm]rei ao Se[C7]nhor toda a [F]vida!
 
 3. [C7]Ele ampara a viúva e o ór[F]fão,
 [A7]mas confunde os caminhos dos [Dm]maus.
-[C7]O Senhor reinará para sem[F]pre! †
+[C7]O Senhor reinará para sempre! †
 [Bb]Ó Sião, o teu Deus reina[F]rá
 [G7]para sempre e por todos os sécu[C7]los! R.
+
+(† = esta linha se canta toda na mesma nota, sem mudar de acorde; a melodia segue na linha de baixo)
