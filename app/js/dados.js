@@ -47,6 +47,9 @@ for (const x of estado.missas) for (const it of x.itens || []) if (/^prece eucar
 
 export function salvarPrefs() { gravar(CHAVES.prefs, estado.prefs); ganchos.aoSalvar?.('prefs'); }
 export function salvarTons() { gravar(CHAVES.tons, estado.tons); ganchos.aoSalvar?.('tons'); }
+// Memória de tom: o último tom em que a pessoa tocou cada música (na tela da música ou numa missa). A música abre nele
+// da próxima vez e entra nele quando é posta numa missa. Tocar no tom original apaga a memória.
+export function lembrarTom(m, t) { if (!m?.chave || !t) return; if (t === m.tom) delete estado.tons[m.chave]; else estado.tons[m.chave] = t; salvarTons(); }
 // ganchos da conta/grupo (nuvem.js): aoSalvar avisa o que mudou; grupoNovo diz se o que for criado agora é do grupo
 export const ganchos = { aoSalvar: null, grupoNovo: null };
 export function salvarMissas() { const ok = gravar(CHAVES.missas, estado.missas); ganchos.aoSalvar?.('missas'); return ok; }

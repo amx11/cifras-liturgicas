@@ -619,3 +619,8 @@ body.modo-tocar::after { animation-play-state: paused; }
 .afinador[data-estado="perfeito"] .maria .m-marca, .afinador[data-estado="ok"] .maria .m-marca { fill: #4caf50; filter: drop-shadow(0 0 5px #4caf50); }
 .afinador[data-estado="perfeito"] .maria .m-t-v, .afinador[data-estado="ok"] .maria .m-t-v { filter: drop-shadow(0 0 4px #4caf50); }
 @media (prefers-reduced-motion: reduce) { .maria *, .maria { transition: none !important; } }
+
+/* memória de tom: o tom em que a pessoa tocou da última vez brilha em azul (a faixa ganha folga para a sombra não ser cortada) */
+.tons { padding: 10px 0 12px 8px; margin: -8px 0 -6px -8px; }
+.tons button.ultimo { border-color: #2f8cff; box-shadow: 0 0 0 2px rgba(47, 140, 255, .6), 0 0 14px 2px rgba(47, 140, 255, .7); }
+.tons button.ultimo.atual { border-color: #2f8cff; box-shadow: 0 0 0 3px #2f8cff, 0 0 16px 3px rgba(47, 140, 255, .85); }

@@ -1,5 +1,5 @@
 // Cifras Litúrgicas — rotas e telas principais (músicas, cifra, edição, ajustes)
-import { estado, carregarAcervo, musica, buscar, versoes, rotuloVersao, salvarPrefs, salvarTons, editarMusica, desfazerEdicao,
+import { estado, carregarAcervo, musica, buscar, versoes, rotuloVersao, salvarPrefs, salvarTons, lembrarTom, editarMusica, desfazerEdicao,
   excluirMinha, salvarMinha, criarPersonalizada, salvarCorrecao, exportarBackup, importarBackup } from './dados.js';
 import { renderizarHTML, renderizarTexto, semitonsEntre, preferirBemol, transporTom, textoParaChordPro,
   ehLinhaDeAcordes, chordproNoTom, transporAcorde } from './cifra.js';
@@ -52,6 +52,7 @@ export function painelCifra(m, { tomAlvo, aoMudarTom, compacto = false } = {}) {
   const original = m.tom || '';
   const menor = original.endsWith('m');
   let alvo = tomAlvo || original;
+  const ultimoTom = () => (m.chave && estado.tons[m.chave]) || '';   // memória de tom (dados.js lembrarTom)
 
   const desenhar = () => {
     const semi = original && alvo ? semitonsEntre(original, alvo) : 0;
@@ -59,7 +60,7 @@ export function painelCifra(m, { tomAlvo, aoMudarTom, compacto = false } = {}) {
     const mostrar = estado.prefs.mostrarAcordes;
     const botoesTom = original ? TONS.map(t => {
       const tt = t + (menor ? 'm' : '');
-      return `<button type="button" data-tom="${tt}" class="${tt === alvo ? 'atual' : ''} ${tt === original ? 'original' : ''}" title="${tt === original ? 'Tom original' : ''}">${tt}</button>`;
+      return `<button type="button" data-tom="${tt}" class="${tt === alvo ? 'atual' : ''} ${tt === original ? 'original' : ''} ${tt === ultimoTom() ? 'ultimo' : ''}" title="${tt === original ? 'Tom original' : tt === ultimoTom() ? 'Tom em que você tocou da última vez' : ''}">${tt}</button>`;
     }).join('') : '';
     wrap.innerHTML = `
       ${m.chordpro && original ? `<div class="controles nao-imprimir"${compacto ? ' style="position:static"' : ''}>
@@ -68,7 +69,7 @@ export function painelCifra(m, { tomAlvo, aoMudarTom, compacto = false } = {}) {
       ${m.chordpro && original ? `<div class="barra controles-extra nao-imprimir">
           <span class="instrumentos" role="group" aria-label="Ver os acordes no instrumento"><span class="pequeno suave">Acordes no:</span>${INSTRUMENTOS.map(([k, v]) => `<button type="button" class="btn peq${estado.prefs.instrumento === k ? ' primario' : ''}" data-instrumento="${k}" aria-pressed="${estado.prefs.instrumento === k}">${v}</button>`).join('')}${estado.prefs.instrumento ? '<button type="button" class="btn peq" data-instrumento="" title="Ocultar os desenhos dos acordes">✕ Ocultar</button>' : ''}</span>
           ${estado.prefs.instrumento ? `<span class="instrumentos niveis" role="group" aria-label="Nível">${NIVEIS.map(([k, v]) => `<button type="button" class="btn peq${(estado.prefs.nivel || 'medio') === k ? ' primario' : ''}" data-nivel="${k}" aria-pressed="${(estado.prefs.nivel || 'medio') === k}">${v}</button>`).join('')}</span>` : ''}
-          <span class="pequeno suave">Original: <b>${esc(original)}</b>${m.outrosTons?.length ? ` (o PDF da arquidiocese traz também em ${m.outrosTons.map(esc).join(', ')})` : ''}${alvo !== original ? ` · ${capo(alvo)}` : ''}</span>
+          <span class="pequeno suave">Original: <b>${esc(original)}</b>${m.outrosTons?.length ? ` (o PDF da arquidiocese traz também em ${m.outrosTons.map(esc).join(', ')})` : ''}${ultimoTom() && ultimoTom() !== original ? ` · Última vez: <b>${esc(ultimoTom())}</b>` : ''}${alvo !== original ? ` · ${capo(alvo)}` : ''}</span>
         </div>` : ''}
       ${m.chordpro && original && estado.prefs.instrumento ? `<div class="diagramas nao-imprimir" aria-label="Acordes da música no ${esc(INSTRUMENTOS.find(([k]) => k === estado.prefs.instrumento)?.[1] || '')}"><div class="barra" style="justify-content:space-between;margin:0 0 4px"><b class="pequeno">Acordes no ${esc(INSTRUMENTOS.find(([k]) => k === estado.prefs.instrumento)?.[1] || '')}</b><button type="button" class="btn peq" data-instrumento="">✕ Ocultar desenhos</button></div>${diagramas(acordesDaMusica(m.chordpro, semi, bemol), estado.prefs.instrumento)}</div>` : ''}
       ${m.museScore && !m.daPartitura?.formato?.startsWith('musescore') ? `<p class="pequeno suave nao-imprimir" style="margin:4px 0">✓ Acordes conferidos com o arquivo MuseScore da arquidiocese (acorde e sílaba nota a nota)${m.museScore.movidos ? ` — ${m.museScore.movidos} ${m.museScore.movidos === 1 ? 'acorde corrigido' : 'acordes corrigidos'}` : ''}${m.museScore.estrofes ? ` — acordes de ${m.museScore.estrofes} ${m.museScore.estrofes === 1 ? 'estrofe completados' : 'estrofes completados'}` : ''}.</p>` : ''}
@@ -129,8 +130,8 @@ export function painelCifra(m, { tomAlvo, aoMudarTom, compacto = false } = {}) {
     if (b.dataset.tom) alvo = b.dataset.tom;
     else if (b.dataset.semi) alvo = transporTom(alvo, +b.dataset.semi);
     else return;
-    desenhar();
     aoMudarTom?.(alvo);
+    desenhar();
   });
   wrap.texto = () => renderizarTexto(m.chordpro || '', { semitons: semitonsEntre(original, alvo), bemol: preferirBemol(alvo), mostrarAcordes: estado.prefs.mostrarAcordes });
   wrap.tom = () => alvo;
@@ -313,7 +314,7 @@ function telaMusica(chave) {
     <div id="painel"></div>`;
   const painel = painelCifra(m, {
     tomAlvo: estado.tons[chave],
-    aoMudarTom: t => { if (t === m.tom) delete estado.tons[chave]; else estado.tons[chave] = t; salvarTons(); },
+    aoMudarTom: t => lembrarTom(m, t),
   });
   tela.querySelector('#painel').append(painel);
   const redesenhar = () => telaMusica(chave);

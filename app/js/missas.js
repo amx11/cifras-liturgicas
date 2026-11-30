@@ -1,5 +1,5 @@
 // Montagem de missas: roteiro de cantos por parte da missa, troca de cantos e de tom
-import { estado, musica, buscar, versoes, rotuloVersao, salvarMissas, salvarPrefs, carregarRepertorios } from './dados.js';
+import { estado, musica, buscar, versoes, rotuloVersao, salvarMissas, salvarPrefs, carregarRepertorios, lembrarTom } from './dados.js';
 import { esc, aviso, modal, confirmar, irPara, ORDEM_TEMPOS, COR_TEMPO, nomeTempo, nomeParte, listaAlfabetica, itemMusica } from './ui.js';
 import { painelCifra, telaEditar } from './app.js';
 import { chordproNoTom } from './cifra.js';
@@ -653,7 +653,7 @@ export function telaMissa(tela, id, modo) {
             : m ? `<a href="#/musica/${esc(m.chave)}" class="nome" style="font-weight:600">${esc(m.nome)}</a>${m.complemento ? `<div class="comp pequeno suave">${esc(m.complemento)}</div>` : ''}${m.totalVersoes > 1 ? `<div class="pequeno"><button class="link-versao" data-acao="versao">${esc(rotuloVersao(m).titulo)} de ${m.totalVersoes} ▾</button></div>` : ''}`
             : it.chave ? '<span class="suave">Música não encontrada</span>' : `<span class="suave">— escolher canto${def?.opcional ? ' (ou deixar sem)' : ''} —</span>`}
         </div>
-        ${m?.tom && !reza ? `<span class="tom" title="Tom">${esc(it.tom || m.tom)}</span>` : ''}
+        ${m?.tom && !reza ? `<span class="tom" title="Tom">${esc(it.tom || estado.tons[m.chave] || m.tom)}</span>` : ''}
         <div class="acoes">
           ${reza ? '' : `<button class="btn peq primario" data-acao="trocar">${m ? 'Trocar' : 'Escolher'}</button>`}
           <button class="btn peq" data-acao="subir" title="Subir" ${i === 0 ? 'disabled' : ''}>↑</button>
@@ -739,7 +739,7 @@ export function telaMissa(tela, id, modo) {
         <button class="btn peq nao-imprimir" data-pers="${x.itens.indexOf(it)}">✎ Personalizar</button></div><h2>${esc(m.nome)}</h2>`;
       sec.querySelector('[data-pers]').onclick = e => personalizarItem(x, +e.currentTarget.dataset.pers);
       sec.append(painelCifra(m, { tomAlvo: it.tom || estado.tons[m.chave] || m.tom, compacto: true,
-        aoMudarTom: t => { it.tom = t; salvar(); } }));
+        aoMudarTom: t => { it.tom = t; salvar(); lembrarTom(m, t); } }));
       corpo.append(sec);
     }
     indice.addEventListener('click', e => {
@@ -761,7 +761,7 @@ export function telaMissa(tela, id, modo) {
     for (const it of x.itens) {
       const m = it.chave && musica(it.chave);
       if (rezada(it)) continue;
-      if (m) linhas.push(`${it.rotulo}: ${m.nome}${(it.tom || m.tom) ? ` (${it.tom || m.tom})` : ''}`);
+      if (m) linhas.push(`${it.rotulo}: ${m.nome}${(it.tom || estado.tons[m.chave] || m.tom) ? ` (${it.tom || estado.tons[m.chave] || m.tom})` : ''}`);
       else if (it.tipo === 'oe' && it.oe) linhas.push(`${it.rotulo || 'Oração Eucarística'}: ${nomeOracao(it.oe)}`);
     }
     const texto = linhas.join('\n');
