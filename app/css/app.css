@@ -347,10 +347,14 @@ h1 .num { min-width: 0; margin-right: .2em; }
 .cartao-acorde.teclado, .cartao-acorde.orgao { min-width: 150px; max-width: 220px; }
 .cartao-acorde .nome-acorde { font-weight: 700; color: var(--acorde); font-size: 15px; }
 .cartao-acorde .legenda-acorde { margin-top: 2px; line-height: 1.3; }
-.diag { display: block; margin: 2px auto; width: 92px; height: auto; }
+.diag { display: block; margin: 2px auto; width: 112px; height: auto; }
 .diag.teclas { width: 100%; max-width: 210px; }
 .diag.flauta { width: 16px; }
-.d-corda, .d-traste { stroke: var(--texto, #222); stroke-width: 1; }
+.d-traste { stroke: var(--suave, #666); stroke-width: 1; }
+.d-corda { stroke: #b8772c; }
+.d-nome-corda { fill: #b8772c; font-size: 10px; font-weight: 700; font-family: system-ui, sans-serif; }
+.d-num-corda { fill: var(--suave, #666); font-size: 7.5px; font-family: system-ui, sans-serif; }
+.d-casa.forte { fill: var(--texto, #222); font-weight: 700; }
 .d-pestana-nut { stroke: var(--texto, #222); stroke-width: 3.5; }
 .d-dedo { fill: var(--texto, #222); }
 .d-solta { fill: none; stroke: var(--texto, #222); stroke-width: 1.2; }
@@ -374,7 +378,7 @@ h1 .num { min-width: 0; margin-right: .2em; }
 .modal .lista-acordes { justify-content: center; }
 .modal .cartao-acorde { min-width: 0; max-width: none; width: 100%; padding: 10px; }
 .modal .cartao-acorde .nome-acorde { font-size: 22px; }
-.modal .diag { width: 170px; }
+.modal .diag { width: 200px; }
 .modal .diag.teclas { width: 100%; max-width: 460px; }
 .modal .diag.flauta { width: 26px; }
 .modal .legenda-acorde { font-size: 15px; }

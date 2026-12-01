@@ -185,15 +185,22 @@ export function formasViolaoSequencia(sequencia) {
 }
 
 export function svgViolao(nome, f = formaViolao(nome)) {
-  const L = 92, A = 112, x0 = 14, dx = 13, y0 = 26, dy = 16;
+  // casas numeradas à esquerda; cordas na cor do bronze (grossas no grave) e, embaixo, o nome e o número de cada corda
+  const L = 112, A = 124, x0 = 24, dx = 15, y0 = 28, dy = 17;
   if (!f) return `<svg viewBox="0 0 ${L} ${A}" class="diag" role="img" aria-label="${nome}: sem desenho"><text x="${L / 2}" y="60" text-anchor="middle" class="d-txt">?</text></svg>`;
   const presas = f.trastes.filter(t => t > 0);
   const maxT = presas.length ? Math.max(...presas) : 0;
   const ini = maxT <= 4 ? 1 : Math.min(...presas);
   const partes = [];
-  for (let c = 0; c < 6; c++) partes.push(`<line x1="${x0 + c * dx}" y1="${y0}" x2="${x0 + c * dx}" y2="${y0 + 4 * dy}" class="d-corda"/>`);
   for (let k = 0; k <= 4; k++) partes.push(`<line x1="${x0}" y1="${y0 + k * dy}" x2="${x0 + 5 * dx}" y2="${y0 + k * dy}" class="${k === 0 && ini === 1 ? 'd-pestana-nut' : 'd-traste'}"/>`);
-  if (ini > 1) partes.push(`<text x="${x0 + 5 * dx + 4}" y="${y0 + dy * 0.7}" class="d-casa">${ini}ª</text>`);
+  for (let k = 0; k < 4; k++) partes.push(`<text x="${x0 - 8}" y="${y0 + (k + 0.5) * dy + 3.5}" text-anchor="end" class="d-casa${k === 0 && ini > 1 ? ' forte' : ''}">${ini + k}</text>`);
+  const GROSSURA = [2.2, 1.9, 1.6, 1.3, 1.05, 0.85], CORDAS = ['E', 'A', 'D', 'G', 'B', 'E'];
+  for (let c = 0; c < 6; c++) {
+    const x = x0 + c * dx;
+    partes.push(`<line x1="${x}" y1="${y0}" x2="${x}" y2="${y0 + 4 * dy}" class="d-corda" stroke-width="${GROSSURA[c]}"/>`);
+    partes.push(`<text x="${x}" y="${y0 + 4 * dy + 13}" text-anchor="middle" class="d-nome-corda">${CORDAS[c]}</text>`);
+    partes.push(`<text x="${x}" y="${y0 + 4 * dy + 23}" text-anchor="middle" class="d-num-corda">${6 - c}ª</text>`);
+  }
   if (f.pestana) {
     const y = y0 + (f.pestana.casa - ini + 0.5) * dy;
     partes.push(`<rect x="${x0 + f.pestana.de * dx - 5}" y="${y - 5}" width="${(5 - f.pestana.de) * dx + 10}" height="10" rx="5" class="d-dedo"/>`);
@@ -204,8 +211,7 @@ export function svgViolao(nome, f = formaViolao(nome)) {
     else if (t === 0) partes.push(`<circle cx="${x}" cy="${y0 - 9}" r="3.6" class="d-solta"/>`);
     else if (!(f.pestana && t === f.pestana.casa && c >= f.pestana.de)) partes.push(`<circle cx="${x}" cy="${y0 + (t - ini + 0.5) * dy}" r="5.2" class="d-dedo"/>`);
   });
-  return `<svg viewBox="0 0 ${L} ${A}" class="diag" role="img" aria-label="Violão ${nome}: ${f.trastes.map(t => (t < 0 ? 'x' : t)).join(' ')}">${partes.join('')}
-    <text x="${x0 + 2.5 * dx}" y="${A - 6}" text-anchor="middle" class="d-cifra">${f.trastes.map(t => (t < 0 ? 'x' : t)).join(' ')}</text></svg>`;
+  return `<svg viewBox="0 0 ${L} ${A}" class="diag" role="img" aria-label="Violão ${nome}: ${f.trastes.map(t => (t < 0 ? 'x' : t)).join(' ')}">${partes.join('')}</svg>`;
 }
 
 // ---------- Teclado e órgão (condução de vozes) ----------
