@@ -37,6 +37,7 @@ const fracao = s => { const [a, b] = String(s || '0/1').split('/').map(Number); 
 const TPC = ['Fbb', 'Cbb', 'Gbb', 'Dbb', 'Abb', 'Ebb', 'Bbb', 'Fb', 'Cb', 'Gb', 'Db', 'Ab', 'Eb', 'Bb', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#', 'G#', 'D#', 'A#', 'E#', 'B#', 'F##', 'C##', 'G##', 'D##', 'A##', 'E##', 'B##'];
 const notaTpc = t => TPC[+t + 1] || '?';
 function acordeDe(h) {
+  h = filho(h, 'harmonyInfo') || h;                            // MuseScore 4: root/name/base ficam dentro de <harmonyInfo>
   const root = txt(h, 'root');
   const nome = txt(h, 'name') || '';
   if (root == null) return nome || null;                       // acorde escrito só como texto
@@ -68,7 +69,7 @@ function lerPauta(staff) {
               const silabas = {};
               for (const l of filhos(el, 'Lyrics')) {
                 const v = String(+(txt(l, 'no') || 0) + 1);
-                let texto = textoRico(filho(l, 'text')).replace(/[ ‿_-]/g, ' ').replace(/\s+/g, ' ').trim();
+                let texto = textoRico(filho(l, 'text')).replace(/[ ‿_\-\uE000-\uF8FF]/g, ' ').replace(/\s+/g, ' ').trim();
                 if (!texto) continue;
                 const sil = txt(l, 'syllabic') || 'single';
                 silabas[v] = { texto, liga: sil === 'begin' || sil === 'middle' };
@@ -120,3 +121,6 @@ export function mscxDoMscz(unzipSync, bytes) {
   const nome = Object.keys(arqs).find(n => /\.mscx$/i.test(n));
   return nome ? new TextDecoder().decode(arqs[nome]) : null;
 }
+
+// Utilitários compartilhados com mscx-musicxml.js (só leitura; não mudam o comportamento acima)
+export { lerXml, filho, filhos, txt, desc, textoRico, DUR, fracao, TPC, notaTpc };

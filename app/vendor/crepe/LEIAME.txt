@@ -1,0 +1,3 @@
+CREPE: A Convolutional Representation for Pitch Estimation (Kim, Salamon, Li, Bello - ICASSP 2018).
+https://github.com/marl/crepe - licença MIT (Copyright (c) 2018 Jong Wook Kim).
+Modelo para navegador sem modificação, do branch gh-pages (pasta model/). Usado em js/melodia-audio.js.
