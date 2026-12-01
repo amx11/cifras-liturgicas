@@ -382,10 +382,12 @@ export function salvarMinha(m) {
     chave, nome: m.nome || 'Sem título', complemento: m.complemento || '', numero: null,
     tempos: m.tempos || [], partes: m.partes || [], anos: m.anos || [], categorias: [],
     cabecalho: m.cabecalho || [], chordpro: m.chordpro || '', temCifra: (m.chordpro || '').includes('['),
-    tom: detectarTom(m.chordpro || ''), youtube: m.youtube || null, criada: m.criada || new Date().toISOString(),
+    tom: detectarTom(m.chordpro || '') || m.tomPartitura || '', youtube: m.youtube || null, criada: m.criada || new Date().toISOString(),
     base: m.base || null, personalizada: !!m.personalizada, audio: m.audio || null,
     audios: m.audios || null, audioQuebrado: !!m.audioQuebrado, youtubeInicio: m.youtubeInicio || null,
     ocr: m.ocr || null,
+    // partitura escrita no editor (js/editor-partitura.js) e o tom em que ela foi escrita
+    partituraEditor: m.partituraEditor || null, tomPartitura: m.tomPartitura || null,
     grupo: m.grupo ?? estado.minhas.find(x => x.chave === m.chave)?.grupo ?? (m.chave ? null : ganchos.grupoNovo?.() || null),
   };
   const i = estado.minhas.findIndex(x => x.chave === chave);

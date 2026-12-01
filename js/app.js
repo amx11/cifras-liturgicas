@@ -45,6 +45,11 @@ export function tituloNoTopo(h1, texto) {
   observaTitulo.observe(h1);
 }
 
+// Instrumento da partitura: o escolhido na própria partitura; senão o dos desenhos de acordes ("Acordes no:")
+const INSTR_PARTITURA = [['canto', 'Canto'], ['violao', 'Violão'], ['teclado', 'Teclado'], ['orgao', 'Órgão'], ['flauta', 'Flauta']];
+const instrumentoPartitura = () => estado.prefs.instrumentoPartitura
+  || ({ violao: 'violao', teclado: 'teclado', orgao: 'orgao', flauta: 'flauta', transversal: 'flauta' }[estado.prefs.instrumento]) || 'canto';
+
 // ---------- Painel de cifra (usado na tela da música e na missa) ----------
 // tomAlvo: tom desejado; aoMudarTom(novoTom) é chamado quando o usuário troca
 export function painelCifra(m, { tomAlvo, aoMudarTom, compacto = false } = {}) {
@@ -302,22 +307,43 @@ function telaMusica(chave) {
           <button type="button" class="menu-item" id="copiar">Copiar a cifra</button>
           <button type="button" class="menu-item" id="editar" title="${m.origem === 'minha' ? 'Editar esta música' : 'Alterar a cifra ou a letra; fica salva como versão personalizada e o original não muda'}">✎ ${m.origem === 'minha' ? 'Editar' : 'Personalizar'}</button>
           ${m.pdf ? `<a class="menu-item" href="${esc(m.pdf)}" target="_blank" rel="noopener">PDF da arquidiocese ↗</a>` : ''}
-          ${m.partituraLocal ? '<button type="button" class="menu-item" id="ver-partitura">Partitura</button>' : m.partitura ? `<a class="menu-item" href="${esc(m.partitura)}" target="_blank" rel="noopener">Partitura no site ↗</a>` : ''}
+          ${m.partituraEditor ? `<a class="menu-item" href="#/partitura/${esc(encodeURIComponent(m.chave))}">✎ Editar partitura</a>` : m.chordpro ? `<a class="menu-item" href="#/partitura/nova/${esc(encodeURIComponent(m.chave))}">🎼 Escrever a partitura desta música</a>` : ''}
+          ${m.partituraLocal || m.musicxml || m.partituraEditor ? `<button type="button" class="menu-item" id="ver-partitura">Partitura${m.musicxml || m.partituraEditor ? ' (troca o tom)' : ''}</button>` : m.partitura ? `<a class="menu-item" href="${esc(m.partitura)}" target="_blank" rel="noopener">Partitura no site ↗</a>` : ''}
           ${m.youtube ? `<button type="button" class="menu-item" id="yt">Vídeo do YouTube</button>` : ''}
           ${(m.audios || (m.audio ? [m.audio] : [])).map((u, i, l) => `<button type="button" class="menu-item" data-audio="${esc(u)}">Ouvir o áudio${l.length > 1 ? ' ' + (i + 1) : ''}</button><a class="menu-item" href="${esc(u)}" target="_blank" rel="noopener">Abrir o áudio${l.length > 1 ? ' ' + (i + 1) : ''} ↗${m.audioQuebrado ? ' (erro no site da arquidiocese)' : ''}</a>`).join('')}
         </div>
       </details>
     </div>
     <div id="midia"></div>
-    <div id="partitura-box" class="cartao nao-imprimir" hidden><div class="barra" style="justify-content:space-between;margin:0 0 8px"><b>Partitura</b>
-      ${m.partitura ? `<a class="pequeno" href="${esc(m.partitura)}" target="_blank" rel="noopener">abrir no site da arquidiocese ↗</a>` : ''}</div><div id="partitura-pdf"></div></div>
+    <div id="partitura-box" class="cartao nao-imprimir" hidden><div class="barra" style="justify-content:space-between;margin:0 0 8px"><span><b>Partitura</b> <span class="pequeno suave" id="part-info"></span></span>
+      ${m.musicxml || m.partituraEditor ? `<span class="barra instrumentos" role="group" aria-label="Partitura para" id="part-inst" style="margin:0;flex-basis:100%"><span class="pequeno suave">Para:</span>${INSTR_PARTITURA.map(([k, v]) => `<button type="button" class="btn peq${k === instrumentoPartitura() ? ' primario' : ''}" data-part-inst="${k}" aria-pressed="${k === instrumentoPartitura()}">${v}</button>`).join('')}</span>` : ''}
+      <span class="barra" style="margin:0">${m.musicxml && m.partituraLocal ? '<button type="button" class="btn peq" id="part-pdf">Ver o PDF original</button>' : ''}${m.partitura ? `<a class="pequeno" href="${esc(m.partitura)}" target="_blank" rel="noopener">abrir no site da arquidiocese ↗</a>` : ''}</span></div><div id="partitura-pdf"></div></div>
     <div id="painel"></div>`;
   const painel = painelCifra(m, {
     tomAlvo: estado.tons[chave],
-    aoMudarTom: t => lembrarTom(m, t),
+    aoMudarTom: t => { lembrarTom(m, t); if (!tela.querySelector('#partitura-box').hidden) desenharPartituraDaMusica(); },
   });
   tela.querySelector('#painel').append(painel);
   const redesenhar = () => telaMusica(chave);
+  // partitura: desenhada no tom da cifra (MusicXML + Verovio) quando o acervo tem as notas; senão, o PDF
+  let verPdfOriginal = false;
+  function desenharPartituraDaMusica() {
+    const el = tela.querySelector('#partitura-pdf'), info = tela.querySelector('#part-info');
+    if (m.partituraEditor) {
+      const alvo = painel.tom() || m.tom, origem = m.tomPartitura || m.tom;
+      info.textContent = alvo && origem && alvo !== origem ? `no tom ${alvo} (escrita em ${origem})` : alvo ? `no tom ${alvo}` : '';
+      Promise.all([import('./partitura-viva.js'), import('./partitura-modelo.js')])
+        .then(([p, mod]) => p.desenharPartitura(el, { xml: mod.modeloParaMusicXML(m.partituraEditor).xml, tomPartitura: origem, tomAlvo: alvo, instrumento: instrumentoPartitura(), nivel: estado.prefs.nivel || 'medio' }))
+        .catch(() => { info.textContent = '(não consegui desenhar)'; });
+      return;
+    }
+    if (!m.musicxml || verPdfOriginal) { el.classList.remove('partitura-viva'); el.innerHTML = ''; info.textContent = m.musicxml ? '(PDF original)' : ''; desenharPDF(m.partituraLocal, el); return; }
+    const alvo = painel.tom() || m.tom, origem = m.tomPartitura || m.tom;
+    info.textContent = (alvo && origem ? (alvo === origem ? `no tom ${alvo}` : `no tom ${alvo} (original em ${origem})`) : '')
+      + (m.partituraDe ? ` · lida ${m.partituraDe === 'omr' ? 'da imagem' : 'do PDF'} pelo app${m.partituraConferir ? ': confira as durações com o PDF original' : ''}` : '');
+    import('./partitura-viva.js').then(p => p.desenharPartitura(el, { url: m.musicxml, tomPartitura: origem, tomAlvo: alvo, instrumento: instrumentoPartitura(), nivel: estado.prefs.nivel || 'medio' }))
+      .catch(() => { info.textContent = '(não consegui desenhar; mostrando o PDF)'; if (m.partituraLocal) desenharPDF(m.partituraLocal, el); });
+  }
 
   tela.querySelector('#renomear').onclick = () => {
     const ed = estado.edicoes[m.chave] || {};
@@ -361,9 +387,32 @@ function telaMusica(chave) {
     const box = tela.querySelector('#partitura-box');
     box.hidden = !box.hidden;
     btPart.textContent = box.hidden ? 'Partitura' : 'Esconder partitura';
-    if (!box.hidden && !tela.querySelector('#partitura-pdf').childElementCount) desenharPDF(m.partituraLocal, tela.querySelector('#partitura-pdf'));
+    if (!box.hidden && !tela.querySelector('#partitura-pdf').childElementCount) desenharPartituraDaMusica();
     if (!box.hidden) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
+  // partitura feita de uma gravação (Ouvir → Fazer partitura pela melodia): a gravação fica para ouvir aqui
+  if (m.partituraEditor) import('./gravacoes.js').then(async g => {
+    const grav = await g.lerGravacao(m.chave);
+    const caixa = tela.querySelector('#midia');
+    if (grav && caixa && !caixa.querySelector('.gravacao')) caixa.append(Object.assign(g.playerGravacao(grav.blob, grav.nome), { className: 'gravacao cartao nao-imprimir' }));
+  }).catch(() => {});
+  // veio de "Ouvir → é esta música do acervo": abre a partitura já no tom ouvido
+  let abrirPartitura = null;
+  try { abrirPartitura = sessionStorage.getItem('cl.abrirPartitura'); if (abrirPartitura) sessionStorage.removeItem('cl.abrirPartitura'); } catch { /* nada */ }
+  if (abrirPartitura === m.chave && btPart) requestAnimationFrame(() => btPart.click());
+  tela.querySelector('#part-inst')?.addEventListener('click', e => {
+    const b = e.target.closest('[data-part-inst]');
+    if (!b) return;
+    estado.prefs.instrumentoPartitura = b.dataset.partInst; salvarPrefs();
+    tela.querySelectorAll('[data-part-inst]').forEach(x => { x.classList.toggle('primario', x === b); x.setAttribute('aria-pressed', x === b); });
+    if (verPdfOriginal) { verPdfOriginal = false; const p = tela.querySelector('#part-pdf'); if (p) p.textContent = 'Ver o PDF original'; }
+    desenharPartituraDaMusica();
+  });
+  tela.querySelector('#part-pdf')?.addEventListener('click', e => {
+    verPdfOriginal = !verPdfOriginal;
+    e.currentTarget.textContent = verPdfOriginal ? 'Ver no tom escolhido' : 'Ver o PDF original';
+    desenharPartituraDaMusica();
+  });
   tela.querySelector('#copiar').onclick = async () => {
     const texto = `${m.nome}${painel.tom() ? ` (${painel.tom()})` : ''}\n\n${painel.texto()}`;
     try { await navigator.clipboard.writeText(texto); aviso('Cifra copiada'); } catch { aviso('Não foi possível copiar'); }
@@ -582,6 +631,12 @@ function telaAjustes() {
       <label class="campo"><span>Endereço</span><input type="url" id="servidor" value="${esc(p.servidor)}"></label>
       <button class="btn" id="testar">Testar conexão</button> <span id="res-servidor" class="pequeno"></span>
     </div>
+    <div class="cartao" id="offline">
+      <h2 style="margin-top:0">Usar sem internet</h2>
+      <p class="pequeno suave" id="off-info">Verificando o que já está guardado neste aparelho...</p>
+      <div class="barra-progresso" id="off-barra" hidden><div></div></div>
+      <div class="barra"><button class="btn primario" id="off-baixar" hidden>Baixar acervo</button><button class="btn" id="off-cancelar" hidden>Cancelar</button></div>
+    </div>
     <div class="cartao">
       <h2 style="margin-top:0">Backup</h2>
       <p class="pequeno suave">Suas missas, músicas próprias, edições e tons ficam salvos só neste aparelho. Use o backup para levar para outro aparelho.</p>
@@ -608,12 +663,50 @@ function telaAjustes() {
       r.textContent = `Conectado. YouTube: ${s.ytdlp ? 'sim' : 'falta yt-dlp'} · Letra: ${s.whisper ? 'sim' : 'falta Whisper'} · ffmpeg: ${s.ffmpeg ? 'sim' : 'não'}`;
     } catch { r.textContent = 'Sem conexão com o servidor.'; }
   };
+  cartaoOffline($);
   $('#exportar').onclick = () => baixarArquivo(`cifras-liturgicas-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(exportarBackup(), null, 1));
   $('#restaurar').onchange = async e => {
     const arq = e.target.files[0]; if (!arq) return;
     try { await importarBackup(JSON.parse(await arq.text())); aviso('Backup restaurado'); telaAjustes(); }
     catch (err) { aviso(err.message || 'Arquivo inválido'); }
   };
+}
+
+// Cartão "Usar sem internet": baixa o acervo inteiro (cifras, partituras, PDFs) para o aparelho
+async function cartaoOffline($) {
+  const off = await import('./acervo-offline.js');
+  const info = $('#off-info'), botao = $('#off-baixar'), cancelar = $('#off-cancelar'), barra = $('#off-barra');
+  if (!off.disponivel()) { info.textContent = 'Este navegador não permite guardar o acervo para usar sem internet.'; return; }
+  let controle = null;
+  const mostrar = async () => {
+    try {
+      const s = await off.situacao();
+      if (!document.body.contains(info)) return;
+      const livre = s.espaco?.quota ? ` · espaço livre no aparelho: ${off.mb(s.espaco.quota - s.espaco.usage)}` : '';
+      if (!s.faltam.length) { info.innerHTML = `✓ <b>Acervo inteiro guardado</b> (${s.total} arquivos, ${off.mb(s.bytes)}): cifras, partituras e PDFs abrem sem internet. As novidades são baixadas sozinhas quando houver internet.`; botao.hidden = true; return; }
+      const parcial = s.faltam.length < s.total;
+      info.innerHTML = parcial ? `Guardados ${s.total - s.faltam.length} de ${s.total} arquivos. Faltam <b>${off.mb(s.bytesFaltam)}</b>${livre}.`
+        : `Guarda no aparelho todas as cifras, partituras e PDFs (<b>${off.mb(s.bytes)}</b>) para abrir tudo sem internet. Use o Wi-Fi${livre}.`;
+      botao.textContent = parcial ? `Baixar o que falta (${off.mb(s.bytesFaltam)})` : `Baixar acervo (${off.mb(s.bytes)})`;
+      botao.hidden = false;
+    } catch (e) { info.textContent = e.message || 'Não consegui verificar o acervo.'; }
+  };
+  botao.onclick = async () => {
+    controle = new AbortController();
+    botao.hidden = true; cancelar.hidden = false; barra.hidden = false;
+    const r = await off.baixar({ sinal: controle.signal, aoProgresso: p => {
+      barra.firstElementChild.style.width = (p.bytesTotal ? 100 * p.bytes / p.bytesTotal : 100).toFixed(1) + '%';
+      info.textContent = `Baixando: ${p.feitos} de ${p.total} arquivos (${off.mb(p.bytes)} de ${off.mb(p.bytesTotal)})${p.falhas ? ` · ${p.falhas} com erro` : ''}...`;
+    } }).catch(e => ({ erro: e }));
+    cancelar.hidden = true; barra.hidden = true;
+    if (r.erro) aviso(r.erro.message || 'Erro ao baixar o acervo');
+    else if (r.cancelado) aviso('Download pausado. Toque de novo para continuar de onde parou.');
+    else if (r.falhas) aviso(`${r.falhas} arquivos não baixaram. Toque de novo para tentar só esses.`);
+    else aviso('Acervo guardado: tudo abre sem internet');
+    mostrar();
+  };
+  cancelar.onclick = () => controle?.abort();
+  mostrar();
 }
 
 // ---------- Rotas ----------
@@ -623,6 +716,9 @@ const ROTAS = [
   [/^#\/editar\/(.+)$/, c => telaEditar(decodeURIComponent(c)), 'musicas'],
   [/^#\/revisar\/(.+)$/, c => telaEditar(decodeURIComponent(c), {}, { revisar: true, voltar: '#/musica/' + c }), 'musicas'],
   [/^#\/nova$/, () => telaEditar(null), 'importar'],
+  [/^#\/partitura\/nova$/, () => import('./editor-partitura.js').then(e => e.telaEditorPartitura(tela)), 'importar'],
+  [/^#\/partitura\/nova\/(.+)$/, c => import('./editor-partitura.js').then(e => e.telaEditorPartitura(tela, null, { deMusica: decodeURIComponent(c) })), 'musicas'],
+  [/^#\/partitura\/(.+)$/, c => import('./editor-partitura.js').then(e => e.telaEditorPartitura(tela, decodeURIComponent(c))), 'musicas'],
   [/^#\/missas$/, () => telaMissas(tela), 'missas'],
   [/^#\/missa\/(.+)$/, id => telaMissa(tela, id), 'missas'],
   [/^#\/tocar\/([^/]+)\/?(\d*)$/, (id, n) => telaTocar(tela, id, n), 'missas'],
@@ -706,6 +802,8 @@ const automatica = () => missaAutomatica().then(m => {
   if (location.hash === '#/missas') telaMissas(tela);
 }).catch(() => {});
 automatica();
+// quem guardou o acervo no aparelho: baixa sozinho o que mudou (depois de abrir, para não atrasar o início)
+setTimeout(() => import('./acervo-offline.js').then(o => o.atualizarEmSilencio()).catch(() => {}), 15000);
 let diaVisto = new Date().toDateString();
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && new Date().toDateString() !== diaVisto) { diaVisto = new Date().toDateString(); automatica(); }

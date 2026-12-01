@@ -1,14 +1,18 @@
 // Service worker: guarda o app e o acervo para funcionar sem internet
-const VERSAO = 'cl-v114';
+const VERSAO = 'cl-v115';
+// acervo guardado pelo botão "Usar sem internet" (js/acervo-offline.js): não é apagado quando a versão muda
+const ACERVO = 'cl-acervo';
+// arquivos grandes que não mudam de conteúdo com frequência: do aparelho primeiro (abrem na hora, mesmo offline)
+const PESADO = /\/data\/(partitura|pdf|musicxml)\//;
 const ARQUIVOS = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/ui.js', 'js/dados.js', 'js/cifra.js', 'js/pdf.js',
-  'js/missas.js', 'js/importar.js', 'js/ouvir.js', 'js/tocar.js', 'js/painel.js', 'js/exportar.js', 'js/pdf-missa.js', 'js/visualizar-pdf.js', 'js/ocr.js', 'js/ocr-cifra.js', 'js/partitura.js', 'js/partitura-imagem.js', 'js/conferir.js', 'js/musicxml.js', 'vendor/fflate.mjs', 'vendor/jspdf.umd.min.js', 'js/acordes-audio.js', 'js/afinador.js', 'js/afinador-nucleo.js', 'js/sumario.js', 'js/classificar.js', 'js/mscx.js', 'js/folheto.js', 'js/oracoes.js', 'js/instrumentos.js', 'js/apresentacao.js', 'js/capas.js', 'js/nuvem.js', 'js/firebase-config.js', 'vendor/firebase/firebase-app.js', 'vendor/firebase/firebase-auth.js', 'vendor/firebase/firebase-firestore.js', 'vendor/pptxgen.bundle.js', 'vendor/jsQR.js', 'manifest.webmanifest', 'icone.svg',
+  'js/missas.js', 'js/importar.js', 'js/ouvir.js', 'js/tocar.js', 'js/painel.js', 'js/exportar.js', 'js/pdf-missa.js', 'js/visualizar-pdf.js', 'js/ocr.js', 'js/ocr-cifra.js', 'js/partitura.js', 'js/partitura-imagem.js', 'js/conferir.js', 'js/musicxml.js', 'vendor/fflate.mjs', 'vendor/pdf.min.mjs', 'vendor/pdf.worker.min.mjs', 'js/acervo-offline.js', 'js/partitura-viva.js', 'js/partitura-modelo.js', 'js/editor-partitura.js', 'js/mscx-musicxml.js', 'js/arranjo.js', 'js/melodia-audio.js', 'js/reconhecer-melodia.js', 'js/gravacoes.js', 'js/escalas.js', 'vendor/jspdf.umd.min.js', 'js/acordes-audio.js', 'js/afinador.js', 'js/afinador-nucleo.js', 'js/sumario.js', 'js/classificar.js', 'js/mscx.js', 'js/folheto.js', 'js/oracoes.js', 'js/instrumentos.js', 'js/apresentacao.js', 'js/capas.js', 'js/nuvem.js', 'js/firebase-config.js', 'vendor/firebase/firebase-app.js', 'vendor/firebase/firebase-auth.js', 'vendor/firebase/firebase-firestore.js', 'vendor/pptxgen.bundle.js', 'vendor/jsQR.js', 'manifest.webmanifest', 'icone.svg',
   'js/afinador.js', 'js/afinador-nucleo.js', 'js/maria.js', 'js/maria-maos.js', 'assets/maria-rezando.webp', 'assets/maria-afinada.webp', 'assets/maria-mangas.webp',  'icone-192.png', 'icone-512.png', 'data/musicas.json', 'data/pasta.json', 'data/repertorios.json', 'data/adicionadas.json', 'data/canal.json', 'data/salmodiai.json', 'data/versoes.json'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSAO).then(c => Promise.all(ARQUIVOS.map(a => c.add(a).catch(() => {})))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSAO && k !== 'cl-compartilhados').map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSAO && k !== 'cl-compartilhados' && k !== ACERVO).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 // PDF do folheto compartilhado de outro app (WhatsApp → Compartilhar → Cifras Litúrgicas): guarda e abre Missas,
 // que lê o folheto e liga à missa do fim de semana
@@ -29,6 +33,15 @@ self.addEventListener('fetch', e => {
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
+  // o download do acervo pede cache "reload": vai direto à rede, e a página guarda a resposta no cl-acervo
+  if (e.request.cache === 'reload') return;
+  if (PESADO.test(url.pathname)) {
+    e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(c => c || fetch(e.request).then(r => {
+      if (r.ok) { const copia = r.clone(); caches.open(ACERVO).then(k => k.put(e.request, copia)); }
+      return r;
+    })));
+    return;
+  }
   e.respondWith(fetch(e.request).then(r => {
     if (r.ok) { const copia = r.clone(); caches.open(VERSAO).then(c => c.put(e.request, copia)); }
     return r;
