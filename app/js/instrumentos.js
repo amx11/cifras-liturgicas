@@ -408,21 +408,30 @@ export function prepararAcordes(sequencia, instrumento, nivel = 'medio') {
 }
 export function cartaoAcorde(nome, instrumento, ctx = {}) {
   const nivel = ctx.nivel || 'medio';
-  let corpo = '', legenda = '';
+  let corpo = '', legenda = '', notas = [];
   if (instrumento === 'violao') {
     const f = ctx.formas?.get(nome) || formaViolao(nome, nivel);
     corpo = svgViolao(nome, f);
+    notas = f ? f.trastes.flatMap((t, c) => (t < 0 ? [] : [AFINACAO[c] + t])) : [];
     const tri = nivel === 'simples' ? analisarAcorde(nome) : null;
     const reduzido = tri && tri.notas.length > 3 ? ` (tocando ${nomeNota(tri.raiz, tri.bemol)}${tri.notas[1] === 3 ? 'm' : ''})` : '';
     legenda = (f?.pestana ? `pestana na ${f.pestana.casa}ª casa` : f ? '' : 'sem forma simples') + reduzido;
   } else if (instrumento === 'teclado' || instrumento === 'orgao') {
     const v = ctx.vozes?.get(nome);
-    if (v) { corpo = svgTeclado(v, instrumento); legenda = legendaTeclado(v, instrumento); }
+    if (v) { corpo = svgTeclado(v, instrumento); legenda = legendaTeclado(v, instrumento); notas = [...new Set([...(v.me || [v.baixo]), ...v.acorde, ...(v.md || [])])].sort((a, b) => a - b); }
   } else if (instrumento === 'flauta' || instrumento === 'transversal') {
     const ns = nivel === 'simples' ? [ctx.linha?.get(nome)].filter(Boolean) : notasFlauta(nome, nivel, instrumento);
     const svg = instrumento === 'flauta' ? svgFlauta : svgTransversal;
     corpo = `<div class="flauta-notas">${ns.map(n => `<div class="flauta-nota">${svg(n.midi)}<div class="pequeno"><b>${escH(n.nome)}</b><br>${escH(n.solfejo)}${n.oitava ? `<br><span class="suave">${n.oitava}</span>` : ''}</div></div>`).join('')}</div>`;
+    notas = ns.map(n => n.midi);
     legenda = nivel === 'simples' ? 'nota do contracanto' : nivel === 'avancado' ? 'arpejo completo' : 'arpejo do acorde';
   }
-  return `<div class="cartao-acorde ${instrumento}"><div class="nome-acorde">${escH(nome)}</div>${corpo || '<span class="suave pequeno">?</span>'}${legenda ? `<div class="legenda-acorde pequeno">${legenda}</div>` : ''}</div>`;
+  return `<div class="cartao-acorde ${instrumento}"><div class="nome-acorde">${escH(nome)}</div>${corpo || '<span class="suave pequeno">?</span>'}${legenda ? `<div class="legenda-acorde pequeno">${legenda}</div>` : ''}${botoesOuvir(notas, instrumento)}</div>`;
+}
+// ▶ Ouvir (o acorde) e Nota por nota; o som está em som-acorde.js (escuta os cliques em data-ouvir-acorde)
+function botoesOuvir(notas, instrumento) {
+  if (!notas.length) return '';
+  const b = (modo, txt) => `<button type="button" class="btn peq" data-ouvir-acorde="${notas.join(',')}" data-inst="${instrumento}" data-modo="${modo}">${txt}</button>`;
+  const mono = instrumento === 'flauta' || instrumento === 'transversal';
+  return `<div class="ouvir-acorde nao-imprimir">${b('junto', '▶ Ouvir')}${mono ? '' : b('nota', 'Nota por nota')}</div>`;
 }
