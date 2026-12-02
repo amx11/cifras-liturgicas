@@ -184,8 +184,40 @@ export function formasViolaoSequencia(sequencia) {
   return out;
 }
 
-export function svgViolao(nome, f = formaViolao(nome)) {
-  // casas numeradas à esquerda; cordas na cor do bronze (grossas no grave) e, embaixo, o nome e o número de cada corda
+// Dedos da mão esquerda (1 indicador, 2 médio, 3 anelar, 4 mínimo) em cada corda (0 = nenhum). Os acordes abertos
+// mais comuns seguem a digitação dos métodos; os outros: pestana = dedo 1, e o resto em ordem de casa (um dedo por
+// casa a partir da mais baixa) e, na mesma casa, do grave para o agudo.
+const DEDOS_COMUNS = {
+  'x32010': '032010', 'xx0232': '000132', 'xx0231': '000231', 'xx0212': '000213', '022100': '023100', '022000': '023000',
+  '020100': '020100', 'x02220': '001230', 'x02210': '002310', 'x02020': '002030', '320003': '210003', '320001': '320001',
+  'x32310': '032410', 'x21202': '021304', 'x02010': '002010', '022030': '012030', '320033': '210034', 'x24442': '012340',
+  '133211': '134211', 'x13331': '012341', 'x24432': '013421', '022130': '023140', 'xx0211': '000211',
+};
+const chaveTrastes = tr => tr.map(t => (t < 0 ? 'x' : t > 9 ? `(${t})` : t)).join('');
+export function dedosDaForma(f) {
+  if (!f) return [];
+  const comum = !f.pestana && DEDOS_COMUNS[chaveTrastes(f.trastes)];
+  if (comum) return [...comum].map(Number);
+  const d = [0, 0, 0, 0, 0, 0];
+  let presas = f.trastes.map((t, c) => ({ t, c })).filter(x => x.t > 0), prox = 1, base;
+  if (f.pestana) {
+    presas.forEach(x => { if (x.t === f.pestana.casa && x.c >= f.pestana.de) d[x.c] = 1; });
+    presas = presas.filter(x => !d[x.c]);
+    base = f.pestana.casa; prox = 2;
+  } else base = presas.length ? Math.min(...presas.map(x => x.t)) : 1;
+  presas.sort((a, b) => a.t - b.t || a.c - b.c);
+  presas.forEach((x, i) => {
+    const restantes = presas.length - i;
+    const dedo = Math.max(prox, Math.min(x.t - base + 1, 4 - (restantes - 1)));
+    d[x.c] = Math.min(4, dedo); prox = d[x.c] + 1;
+  });
+  return d;
+}
+
+// op.destaqueCorda: índice (0 = 6ª) de uma corda para pintar; op.semDedos: sem os números dos dedos
+export function svgViolao(nome, f = formaViolao(nome), op = {}) {
+  // casas numeradas à esquerda; cordas na cor do bronze (grossas no grave) e, embaixo, o nome e o número de cada corda;
+  // dentro de cada bolinha, o dedo
   const L = 112, A = 124, x0 = 24, dx = 15, y0 = 28, dy = 17;
   if (!f) return `<svg viewBox="0 0 ${L} ${A}" class="diag" role="img" aria-label="${nome}: sem desenho"><text x="${L / 2}" y="60" text-anchor="middle" class="d-txt">?</text></svg>`;
   const presas = f.trastes.filter(t => t > 0);
@@ -197,19 +229,26 @@ export function svgViolao(nome, f = formaViolao(nome)) {
   const GROSSURA = [2.2, 1.9, 1.6, 1.3, 1.05, 0.85], CORDAS = ['E', 'A', 'D', 'G', 'B', 'E'];
   for (let c = 0; c < 6; c++) {
     const x = x0 + c * dx;
-    partes.push(`<line x1="${x}" y1="${y0}" x2="${x}" y2="${y0 + 4 * dy}" class="d-corda" stroke-width="${GROSSURA[c]}"/>`);
+    const dest = op.destaqueCorda === c;
+    partes.push(`<line x1="${x}" y1="${y0}" x2="${x}" y2="${y0 + 4 * dy}" class="d-corda${dest ? ' destaque' : ''}" stroke-width="${dest ? 4 : GROSSURA[c]}"/>`);
     partes.push(`<text x="${x}" y="${y0 + 4 * dy + 13}" text-anchor="middle" class="d-nome-corda">${CORDAS[c]}</text>`);
     partes.push(`<text x="${x}" y="${y0 + 4 * dy + 23}" text-anchor="middle" class="d-num-corda">${6 - c}ª</text>`);
   }
+  const dedos = op.semDedos ? [] : dedosDaForma(f);
+  const numero = (x, y, n) => (n ? `<text x="${x}" y="${y + 2.7}" text-anchor="middle" class="d-num-dedo">${n}</text>` : '');
   if (f.pestana) {
-    const y = y0 + (f.pestana.casa - ini + 0.5) * dy;
-    partes.push(`<rect x="${x0 + f.pestana.de * dx - 5}" y="${y - 5}" width="${(5 - f.pestana.de) * dx + 10}" height="10" rx="5" class="d-dedo"/>`);
+    const y = y0 + (f.pestana.casa - ini + 0.5) * dy, x = x0 + f.pestana.de * dx;
+    partes.push(`<rect x="${x - 6}" y="${y - 6}" width="${(5 - f.pestana.de) * dx + 12}" height="12" rx="6" class="d-dedo"/>`);
+    partes.push(numero(x, y, op.semDedos ? 0 : 1));
   }
   f.trastes.forEach((t, c) => {
     const x = x0 + c * dx;
     if (t < 0) partes.push(`<text x="${x}" y="${y0 - 6}" text-anchor="middle" class="d-x">×</text>`);
     else if (t === 0) partes.push(`<circle cx="${x}" cy="${y0 - 9}" r="3.6" class="d-solta"/>`);
-    else if (!(f.pestana && t === f.pestana.casa && c >= f.pestana.de)) partes.push(`<circle cx="${x}" cy="${y0 + (t - ini + 0.5) * dy}" r="5.2" class="d-dedo"/>`);
+    else if (!(f.pestana && t === f.pestana.casa && c >= f.pestana.de)) {
+      const y = y0 + (t - ini + 0.5) * dy;
+      partes.push(`<circle cx="${x}" cy="${y}" r="6" class="d-dedo"/>${numero(x, y, dedos[c])}`);
+    }
   });
   return `<svg viewBox="0 0 ${L} ${A}" class="diag" role="img" aria-label="Violão ${nome}: ${f.trastes.map(t => (t < 0 ? 'x' : t)).join(' ')}">${partes.join('')}</svg>`;
 }

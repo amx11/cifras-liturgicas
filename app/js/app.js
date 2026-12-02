@@ -16,6 +16,8 @@ import { telaSumario } from './sumario.js';
 import { INSTRUMENTOS, NIVEIS, cartaoAcorde, prepararAcordes } from './instrumentos.js';
 import { iniciarNuvem, cartaoConta, cartaoMinisterio, acaoConta } from './nuvem.js';
 import './som-acorde.js';
+import { telaAprender, pararAprender } from './aprender.js';
+import { telaTreino, pararTreino } from './treino.js';
 
 const tela = document.getElementById('tela');
 const TONS = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
@@ -115,6 +117,7 @@ export function painelCifra(m, { tomAlvo, aoMudarTom, compacto = false } = {}) {
       const inst = estado.prefs.instrumento || 'violao';
       modal(`<div class="barra" style="justify-content:space-between;margin-top:0"><b>${esc(nome)}</b><button class="btn peq" data-fechar>Fechar</button></div>
         ${diagramas(seq.includes(nome) ? seq : [nome], inst, nome)}
+        ${inst === 'violao' ? '<p class="pequeno"><a href="#/aprender/ler-desenho" data-fechar>❓ Como ler este desenho</a> · <a href="#/aprender" data-fechar>Aprender violão</a></p>' : ''}
         <p class="pequeno suave">Escolha o instrumento em “Acordes no:”, em cima da cifra.</p>`);
       return;
     }
@@ -123,6 +126,8 @@ export function painelCifra(m, { tomAlvo, aoMudarTom, compacto = false } = {}) {
     if (b.dataset.nivel) { estado.prefs.nivel = b.dataset.nivel; salvarPrefs(); desenhar(); return; }
     if (b.dataset.instrumento !== undefined) {
       estado.prefs.instrumento = !b.dataset.instrumento || estado.prefs.instrumento === b.dataset.instrumento ? null : b.dataset.instrumento;
+      // primeira vez no violão: mostra onde aprender a ler os desenhos
+      if (estado.prefs.instrumento === 'violao' && !estado.prefs.dicaAprender) { estado.prefs.dicaAprender = true; aviso('Primeira vez? Em Afinar → Aprender violão tem como ler os desenhos e os primeiros acordes.', 6000); }
       salvarPrefs(); desenhar(); return;
     }
     if (b.hasAttribute('data-ver-original')) {
@@ -172,7 +177,8 @@ function diagramas(seq, instrumento, so = null) {
   const nivel = estado.prefs.nivel || 'medio';
   const ctx = prepararAcordes(seq, instrumento, nivel);
   const distintos = so ? [so] : [...new Set(seq)];
-  const legenda = `<div class="pequeno suave legenda-cores">${LEGENDAS[instrumento]?.[nivel] || ''}${DIGITACOES[instrumento] || ''}</div>`;
+  const dedos = instrumento === 'violao' ? ' Número na bolinha = dedo: 1 indicador, 2 médio, 3 anelar, 4 mínimo. <a href="#/aprender/ler-desenho" data-fechar>Como ler o desenho</a>' : '';
+  const legenda = `<div class="pequeno suave legenda-cores">${LEGENDAS[instrumento]?.[nivel] || ''}${DIGITACOES[instrumento] || ''}${dedos}</div>`;
   return `${legenda}<div class="lista-acordes">${distintos.map(n => cartaoAcorde(n, instrumento, ctx)).join('')}</div>`;
 }
 
@@ -726,6 +732,8 @@ const ROTAS = [
   [/^#\/importar$/, () => telaImportar(tela), 'importar'],
   [/^#\/ouvir$/, () => telaOuvir(tela), 'ouvir'],
   [/^#\/afinador$/, () => telaAfinador(tela), 'afinador'],
+  [/^#\/aprender\/?([^/]*)$/, id => telaAprender(tela, id || null), 'afinador'],
+  [/^#\/treino\/?([^/?]*)(?:\?(.*))?$/, (id, q) => telaTreino(tela, id || null, q || ''), 'afinador'],
   [/^#\/sumario$/, () => telaSumario(tela), 'sumario'],
   [/^#\/ajustes$/, () => telaAjustes(), 'ajustes'],
 ];
@@ -737,6 +745,8 @@ function rotear() {
   if (!h.startsWith('#/tocar/')) sairTocar();
   if (rotaAnterior.startsWith('#/ouvir') && !h.startsWith('#/ouvir')) pararOuvir();
   if (rotaAnterior.startsWith('#/afinador') && !h.startsWith('#/afinador')) pararAfinador();
+  if (rotaAnterior.startsWith('#/aprender')) pararAprender();
+  if (rotaAnterior.startsWith('#/treino')) pararTreino();
   for (const [re, fn, aba] of ROTAS) {
     const m = h.match(re);
     if (!m) continue;

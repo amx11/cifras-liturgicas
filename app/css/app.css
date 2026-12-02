@@ -711,3 +711,94 @@ body.modo-tocar::after { animation-play-state: paused; }
 /* player da gravação (Ouvir e editor de partitura) */
 .gravacao { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
 .gravacao audio { flex: 1 1 240px; min-width: 0; height: 40px; }
+
+/* número do dedo dentro da bolinha (violão) e corda em destaque nos exercícios */
+.d-num-dedo { fill: var(--cartao, #fff); font-size: 8.5px; font-weight: 700; font-family: system-ui, sans-serif; }
+.d-corda.destaque { stroke: var(--primaria); }
+
+/* Afinar | Aprender violão */
+.sub-abas { display: flex; gap: 4px; margin: 0 0 10px; border-bottom: 1px solid var(--linha); }
+.sub-abas a { padding: 8px 14px; text-decoration: none; color: var(--suave); border-bottom: 3px solid transparent; margin-bottom: -1px; font-weight: 600; }
+.sub-abas a.ativa { color: var(--primaria); border-bottom-color: var(--primaria); }
+.ap-lista { display: grid; gap: 8px; }
+.ap-item { display: flex; gap: 12px; align-items: center; text-decoration: none; color: inherit; margin: 0; }
+.ap-item .ap-n { flex: 0 0 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--primaria-suave); color: var(--primaria); font-weight: 700; }
+.ap-item.feita .ap-n { background: var(--primaria); color: var(--primaria-texto); }
+.aprender section h2 { margin-top: 0; font-size: 1.15rem; }
+.aprender ul, .aprender ol { padding-left: 1.2em; }
+.aprender li { margin: 3px 0; }
+.ap-desenho { width: 100%; max-width: 560px; display: block; margin: 0 auto 8px; }
+.ap-rot { fill: var(--texto); font-size: 11px; font-family: system-ui, sans-serif; }
+.ap-guia { stroke: var(--suave); stroke-width: .8; }
+.ap-corpo, .ap-corpo-meio { fill: #e2b277; }
+.ap-corpo { stroke: #9c6a33; stroke-width: 1.2; }
+.ap-braco { fill: #6b4423; }
+.ap-madeira-esc { fill: #5a381c; }
+.ap-tarraxa { fill: #c9c9c9; stroke: #777; stroke-width: .8; }
+.ap-boca { fill: #2b1a0c; }
+.ap-pestana { stroke: #f2ead8; stroke-width: 3; }
+.ap-traste { stroke: #d7d7d7; stroke-width: 1.2; }
+.ap-corda { stroke: #f4efe2; }
+.ap-mao { width: 170px; flex: 0 0 auto; }
+.ap-pele { fill: #f0c9a6; stroke: #c99a72; stroke-width: 1; }
+.ap-num { fill: var(--primaria); }
+.ap-num-txt { fill: var(--primaria-texto); font-size: 12px; font-weight: 700; font-family: system-ui, sans-serif; }
+.ap-leitura { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+.ap-leitura > div:last-child, .ap-leitura > ul { flex: 1 1 240px; min-width: 0; }
+.ap-diag-grande { flex: 0 0 auto; margin: 0 auto; }
+.ap-diag-grande .diag { width: 190px; }
+.ap-simbolos { margin: 0; }
+.ap-cordas { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 8px 0; }
+.ap-corda-item { display: flex; gap: 8px; align-items: center; }
+.ap-ex-desenho .diag { width: 150px; }
+.ap-opcoes { display: flex; flex-wrap: wrap; gap: 6px; }
+.ap-opcoes .btn.certo { background: #2e8b57; border-color: #2e8b57; color: #fff; opacity: 1; }
+.ap-opcoes .btn.errado { background: var(--perigo); border-color: var(--perigo); color: #fff; opacity: 1; }
+.ap-retorno { min-height: 1.4em; }
+.ap-retorno .btn { margin-left: 6px; }
+.ap-acorde.feito { border-color: #2e8b57; }
+.ap-selo { color: #2e8b57; }
+.ap-ok { color: #2e8b57; }
+.ap-teste { margin-top: 8px; }
+.ap-teste .medidor { margin: 6px 0; }
+.ap-fim { margin: 12px 0 24px; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 520px) { .ap-diag-grande .diag { width: 170px; } .ap-mao { width: 140px; margin: 0 auto; } }
+
+/* Lições: etiqueta teoria/prática */
+.ap-etiqueta { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 99px; margin-bottom: 2px; }
+.ap-etiqueta.teoria { background: rgba(36, 104, 176, .12); color: #2468b0; }
+.ap-etiqueta.pratica { background: rgba(180, 81, 12, .12); color: #b4510c; }
+.ap-ir-treino { margin-top: 8px; border-color: var(--primaria); }
+
+/* Treino: notas ruim / bom / excelente */
+.nota-selo { display: inline-block; font-size: 12.5px; font-weight: 700; padding: 2px 9px; border-radius: 99px; white-space: nowrap; }
+.nota-selo.vazio { color: var(--suave); background: var(--linha); }
+.nota-selo.nota-ruim { background: rgba(200, 40, 40, .13); color: #b3261e; }
+.nota-selo.nota-bom { background: rgba(214, 150, 0, .18); color: #8a5d00; }
+.nota-selo.nota-excelente { background: rgba(46, 139, 87, .15); color: #1f6e43; }
+.tr-lista { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.tr-cartao { margin: 0; display: flex; flex-direction: column; gap: 4px; }
+.tr-cartao .btn { align-self: flex-start; margin-top: auto; }
+.tr-topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tr-topo h3 { margin: 0; }
+.tr-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid var(--linha); }
+.tr-item:last-child { border-bottom: 0; }
+.tr-item .barra { margin: 0; }
+.tr-agora { border-color: var(--primaria); }
+.tr-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.tr-jogo { text-align: center; }
+.tr-placar { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: 6px; }
+.tr-relogio { height: 10px; margin-bottom: 8px; }
+.tr-palco { display: flex; justify-content: center; align-items: center; gap: 18px; flex-wrap: wrap; }
+.tr-alvo .tr-nome { font-size: 40px; font-weight: 800; color: var(--acorde); line-height: 1.1; }
+.tr-alvo .diag { width: 170px; }
+.tr-prox { display: flex; flex-direction: column; align-items: center; font-size: 22px; opacity: .75; }
+.tr-msg { min-height: 1.5em; margin: 6px 0; }
+.tr-resultado { text-align: center; }
+.tr-nota { font-size: 56px; font-weight: 800; line-height: 1; }
+.tr-classe { font-size: 20px; font-weight: 700; margin: 4px 0 6px; }
+.tr-resultado.nota-ruim { border-color: #b3261e; } .tr-resultado.nota-ruim .tr-nota { color: #b3261e; }
+.tr-resultado.nota-bom { border-color: #d69600; } .tr-resultado.nota-bom .tr-nota { color: #8a5d00; }
+.tr-resultado.nota-excelente { border-color: #2e8b57; } .tr-resultado.nota-excelente .tr-nota { color: #1f6e43; }
+@media (prefers-color-scheme: dark) { :root:not([data-tema="claro"]):not([data-tema="ceu"]) .nota-selo.nota-ruim { color: #ff8a80; } :root:not([data-tema="claro"]):not([data-tema="ceu"]) .nota-selo.nota-bom { color: #ffd166; } :root:not([data-tema="claro"]):not([data-tema="ceu"]) .nota-selo.nota-excelente { color: #7fd6a3; } }
+:root[data-tema="escuro"] .nota-selo.nota-ruim { color: #ff8a80; } :root[data-tema="escuro"] .nota-selo.nota-bom { color: #ffd166; } :root[data-tema="escuro"] .nota-selo.nota-excelente { color: #7fd6a3; }
