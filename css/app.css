@@ -347,6 +347,9 @@ h1 .num { min-width: 0; margin-right: .2em; }
 .cartao-acorde.teclado, .cartao-acorde.orgao { min-width: 150px; max-width: 220px; }
 .cartao-acorde .nome-acorde { font-weight: 700; color: var(--acorde); font-size: 15px; }
 .cartao-acorde .legenda-acorde { margin-top: 2px; line-height: 1.3; }
+.ouvir-acorde { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin-top: 6px; }
+.ouvir-acorde .btn { font-size: 12px; padding: 3px 8px; }
+.modal .ouvir-acorde .btn { font-size: 15px; padding: 8px 14px; }
 .diag { display: block; margin: 2px auto; width: 112px; height: auto; }
 .diag.teclas { width: 100%; max-width: 210px; }
 .diag.flauta { width: 16px; }

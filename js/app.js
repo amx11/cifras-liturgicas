@@ -15,6 +15,7 @@ import { telaAfinador, pararAfinador } from './afinador.js';
 import { telaSumario } from './sumario.js';
 import { INSTRUMENTOS, NIVEIS, cartaoAcorde, prepararAcordes } from './instrumentos.js';
 import { iniciarNuvem, cartaoConta, cartaoMinisterio, acaoConta } from './nuvem.js';
+import './som-acorde.js';
 
 const tela = document.getElementById('tela');
 const TONS = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
