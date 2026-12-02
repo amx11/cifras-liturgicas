@@ -1,0 +1,153 @@
+/* Página de entrada do Cifras Litúrgicas: o mesmo céu do app (azul celeste, nuvem, um fio dourado).
+   A única peça "ousada" é a folha com a cifra que muda de tom; o resto é quieto. */
+:root {
+  --ceu-alto: #cfe5f8;
+  --ceu: #eef6fd;
+  --tinta: #12324f;
+  --suave: #4d6a86;
+  --azul: #2468b0;
+  --azul-forte: #1b5591;
+  --ouro: #c8902e;
+  --cifra: #b4510c;
+  --papel: #ffffff;
+  --linha: #d3e4f3;
+  --serifa: ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", "Noto Serif", Georgia, serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ceu-alto: #0b1a2c; --ceu: #10233a; --tinta: #e6eef7; --suave: #9fb4c9; --azul: #7db4ee; --azul-forte: #a6cdf5;
+    --ouro: #e0b35a; --cifra: #ffa36b; --papel: #172d47; --linha: #24405f; color-scheme: dark;
+  }
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; font: 400 1.0625rem/1.6 var(--sans); color: var(--tinta);
+  background: var(--ceu) linear-gradient(180deg, var(--ceu-alto) 0, var(--ceu) 640px) no-repeat;
+  min-height: 100vh; position: relative;
+}
+/* nuvens paradas no alto (só decoração, atrás de tudo) */
+body::before {
+  content: ""; position: absolute; inset: 0 0 auto; height: 620px; pointer-events: none; z-index: -1;
+  background:
+    radial-gradient(38% 60px at 18% 120px, rgba(255,255,255,.75), transparent 70%),
+    radial-gradient(30% 50px at 78% 70px, rgba(255,255,255,.6), transparent 70%),
+    radial-gradient(26% 46px at 64% 300px, rgba(255,255,255,.45), transparent 70%);
+}
+@media (prefers-color-scheme: dark) { body::before { display: none; } }
+
+a { color: var(--azul); text-underline-offset: .18em; }
+a:hover { color: var(--azul-forte); }
+:focus-visible { outline: 3px solid var(--ouro); outline-offset: 3px; border-radius: 4px; }
+
+/* topo com o fio dourado, como no app */
+.topo {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  max-width: 1120px; margin: 0 auto; padding: 14px 20px;
+  border-bottom: 2px solid var(--ouro);
+}
+.marca { display: flex; align-items: center; gap: 10px; color: var(--tinta); text-decoration: none; font: 600 1.25rem/1 var(--serifa); }
+.marca img { border-radius: 8px; }
+.topo-abrir { font-weight: 600; text-decoration: none; padding: 8px 4px; }
+
+main { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+
+/* abertura: texto à esquerda, folha da cifra à direita (empilha no celular) */
+.abertura {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 56px; align-items: center;
+  padding: 72px 0 80px;
+}
+h1 {
+  font: 600 clamp(2.1rem, 4.6vw, 3.35rem)/1.12 var(--serifa); letter-spacing: -.01em;
+  margin: 0 0 20px; max-width: 18ch; text-wrap: balance;
+}
+.chamada { font-size: 1.1875rem; color: var(--suave); max-width: 36em; margin: 0 0 28px; }
+.acoes { display: flex; flex-wrap: wrap; gap: 12px; }
+.botao {
+  display: inline-block; padding: 14px 26px; border-radius: 999px; background: var(--azul); color: #fff;
+  font-weight: 600; text-decoration: none; border: 2px solid var(--azul);
+}
+.botao:hover { background: var(--azul-forte); border-color: var(--azul-forte); color: #fff; }
+.botao.secundario { background: transparent; color: var(--azul); }
+.botao.secundario:hover { background: var(--azul); color: #fff; }
+@media (prefers-color-scheme: dark) {
+  .botao, .botao:hover, .botao.secundario:hover { color: #0b1a2c; }
+  .botao.secundario { color: var(--azul); }
+}
+.nota { margin: 16px 0 0; font-size: .9375rem; color: var(--suave); }
+
+/* a folha: uma página de hinário com a cifra em cima das sílabas */
+.folha {
+  margin: 0; background: var(--papel); border: 1px solid var(--linha); border-radius: 6px;
+  padding: 28px 32px 22px; box-shadow: 0 1px 0 var(--linha), 0 24px 48px -28px rgba(18, 50, 79, .35);
+  position: relative;
+}
+.folha::before { /* fio dourado no alto da folha: a "luz" única da página */
+  content: ""; position: absolute; left: 32px; right: 32px; top: 0; height: 3px; background: var(--ouro); border-radius: 0 0 3px 3px;
+}
+.folha figcaption { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+.folha-titulo { font: 600 1.125rem var(--serifa); }
+.tom { font-size: .9375rem; color: var(--suave); }
+.tom b { color: var(--cifra); font-size: 1.0625rem; }
+.cifra {
+  font: 400 clamp(1.45rem, 2.6vw, 1.9rem)/1 var(--serifa); margin: 0 0 22px;
+  line-height: 2.75; /* espaço para o acorde em cima de cada linha */
+}
+.p { white-space: nowrap; } /* a palavra não quebra no meio por causa do acorde */
+.s { position: relative; display: inline-block; line-height: 1; }
+.c {
+  position: absolute; left: 0; bottom: 100%; margin-bottom: .3em; font: 700 .62em/1 var(--sans); color: var(--cifra);
+  white-space: nowrap; transition: opacity .18s ease, transform .18s ease;
+}
+.cifra.trocando .c { opacity: 0; transform: translateY(-4px); }
+@media (prefers-reduced-motion: reduce) { .c { transition: none; } }
+.transpor {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  border-top: 1px solid var(--linha); padding-top: 14px; font-size: .9375rem; color: var(--suave);
+}
+.transpor button {
+  font: 600 1rem var(--sans); color: var(--azul); background: transparent; border: 2px solid var(--linha);
+  border-radius: 999px; padding: 8px 16px; min-height: 44px; cursor: pointer;
+}
+.transpor button:hover { border-color: var(--azul); }
+
+/* recursos: lista de definição em duas colunas, sem cartões */
+.recursos { padding: 72px 0; border-top: 1px solid var(--linha); }
+h2 { font: 600 clamp(1.6rem, 3vw, 2.15rem)/1.2 var(--serifa); margin: 0 0 32px; }
+.recursos dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 56px; margin: 0; }
+.recursos dt { font: 600 1.25rem/1.3 var(--serifa); margin-bottom: 6px; }
+.recursos dd { margin: 0; color: var(--suave); max-width: 34em; }
+
+/* instalar: dois sistemas, passos numerados (é uma sequência de verdade) */
+.instalar { padding: 72px 0 88px; border-top: 1px solid var(--linha); }
+.instalar > p { margin: -16px 0 32px; color: var(--suave); }
+.sistemas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px; }
+h3 { font: 600 1.25rem var(--serifa); margin: 0 0 12px; }
+.sistemas ol { margin: 0; padding-left: 1.4em; }
+.sistemas li { margin-bottom: 10px; padding-left: 4px; }
+.sistemas li::marker { color: var(--ouro); font-weight: 700; }
+.tecla { display: inline-block; min-width: 1.6em; text-align: center; border: 1px solid var(--linha); border-radius: 6px; background: var(--papel); font-weight: 700; }
+
+.rodape {
+  max-width: 1120px; margin: 0 auto; padding: 28px 20px 40px; border-top: 2px solid var(--ouro);
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; font-size: .9375rem; color: var(--suave);
+}
+.rodape p { margin: 0; }
+
+@media (max-width: 860px) {
+  .abertura { grid-template-columns: 1fr; gap: 40px; padding: 44px 0 56px; }
+  .recursos dl, .sistemas { grid-template-columns: 1fr; gap: 28px; }
+  .recursos, .instalar { padding: 56px 0; }
+}
+@media (max-width: 420px) {
+  .topo { padding: 12px 16px; }
+  main { padding: 0 16px; }
+  .marca span { font-size: 1.125rem; }
+  .folha { padding: 24px 18px 18px; }
+  .folha::before { left: 18px; right: 18px; }
+  .transpor span { display: none; }
+  .botao { flex: 1 1 auto; text-align: center; }
+}
