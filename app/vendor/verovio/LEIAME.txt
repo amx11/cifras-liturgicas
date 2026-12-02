@@ -1,0 +1,4 @@
+Verovio 6.4.1 (https://www.verovio.org, https://github.com/rism-digital/verovio)
+Licença: LGPL-3.0-only (texto em https://www.gnu.org/licenses/lgpl-3.0.html).
+Arquivos sem modificação, do pacote npm "verovio" 6.4.1 (dist/verovio-module.mjs e dist/verovio.mjs).
+Usado em js/partitura-viva.js para desenhar e transpor as partituras (MusicXML).
