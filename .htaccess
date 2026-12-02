@@ -1,0 +1,9 @@
+# Cifra Orante na Hostinger: tipos certos e cache curto para o que avisa de versão nova
+AddType application/manifest+json .webmanifest
+AddType application/wasm .wasm
+AddType application/vnd.recordare.musicxml .mxl
+<IfModule mod_headers.c>
+  <FilesMatch "(sw\.js|index\.html|\.webmanifest)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
