@@ -3,6 +3,7 @@
 import { estado, salvarPrefs } from './dados.js';
 import { aviso } from './ui.js';
 import { MARIA_HTML, giroDeCents, animarMaria } from './maria.js';
+import { subAbas } from './aprender.js';
 import { criarLeitor, aceitarCordas, aceitarCorda, direcaoCedo, notaDe, cordaDe, INSTRUMENTOS, cordasDoInstrumento, nomePt, midiDe, freqDoMidi, centsEntre, PRECISOES, FILTROS_ENTRADA } from './afinador-nucleo.js';
 
 let sessao = null;
@@ -28,7 +29,7 @@ export function telaAfinador(tela) {
   const tol = () => PRECISOES[cfg.precisao].tol;
   const escalaFina = () => tol() * 2.5;                          // ampliada: ±10 (Normal), ±5 (Exigente), ±2,5 (Máxima)
   const fmtCents = c => { const v = cfg.precisao === 'normal' ? Math.round(c) : Math.round(c * 10) / 10; return (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(cfg.precisao === 'normal' ? 0 : 1).replace('.', ','); };
-  tela.innerHTML = `
+  tela.innerHTML = `${subAbas('afinador')}
     <h1>Afinador</h1>
     <div class="cartao afinador">
       <div class="barra" style="justify-content:space-between;margin-top:0">
