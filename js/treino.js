@@ -6,7 +6,7 @@
 import { estado, salvarPrefs } from './dados.js';
 import { esc } from './ui.js';
 import { svgViolao, formaViolao } from './instrumentos.js';
-import { subAbas, abrirMicrofone, pararAprender, perguntasLerDesenho, PRIMEIROS } from './aprender.js';
+import { subAbas, microfoneParaTela, pararAprender, perguntasLerDesenho, PRIMEIROS } from './aprender.js';
 import { criarConferidor } from './conferir-acorde.js';
 
 export const TREINOS = [
@@ -130,8 +130,8 @@ function escolherAcordes(area, t, pedido) {
       const d = dados(); d.ultimosAcordes ||= {}; d.ultimosAcordes[t.id] = lista; salvarPrefs();
       area.innerHTML = '<p class="suave">Abrindo o microfone…</p>';
       let mic;
-      try { mic = await abrirMicrofone(); } catch { area.innerHTML = '<p>⚠ Sem acesso ao microfone. Libere o microfone para este site nas configurações do navegador.</p>'; return; }
-      if (mic.ctx.state === 'suspended') await mic.ctx.resume();
+      try { mic = await microfoneParaTela(area); } catch { area.innerHTML = '<p>⚠ Sem acesso ao microfone. Libere o microfone para este site nas configurações do navegador.</p>'; return; }
+      if (!mic) return;
       if (t.id === 'troca') treinoTroca(area, lista, mic); else treinoLimpo(area, lista, mic);
     };
   };

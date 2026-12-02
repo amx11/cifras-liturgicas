@@ -11,12 +11,12 @@ import { desenharPDF } from './visualizar-pdf.js';
 import { telaImportar } from './importar.js';
 import { telaTocar, sairTocar } from './tocar.js';
 import { telaOuvir, pararOuvir } from './ouvir.js';
-import { telaAfinador, pararAfinador } from './afinador.js';
+import { telaAfinador, pararAfinador, afinadorLigado } from './afinador.js';
 import { telaSumario } from './sumario.js';
 import { INSTRUMENTOS, NIVEIS, cartaoAcorde, prepararAcordes } from './instrumentos.js';
 import { iniciarNuvem, cartaoConta, cartaoMinisterio, acaoConta } from './nuvem.js';
 import './som-acorde.js';
-import { telaAprender, pararAprender } from './aprender.js';
+import { telaAprender, pararAprender, microfoneAberto } from './aprender.js';
 import { telaTreino, pararTreino } from './treino.js';
 
 const tela = document.getElementById('tela');
@@ -817,6 +817,11 @@ automatica();
 setTimeout(() => import('./acervo-offline.js').then(o => o.atualizarEmSilencio()).catch(() => {}), 15000);
 let diaVisto = new Date().toDateString();
 document.addEventListener('visibilitychange', () => {
+  // tela bloqueada ou outro app na frente: Afinador, Lições e Treino desligam o microfone (não fica ouvindo escondido).
+  // Redesenha a tela para o botão voltar a "Ligar". O Ouvir não entra: ele pode estar gravando a missa.
+  if (document.visibilityState === 'hidden' && (afinadorLigado() || microfoneAberto())) {
+    pararAfinador(); pararTreino(); pararAprender(); rotear();
+  }
   if (document.visibilityState === 'visible' && new Date().toDateString() !== diaVisto) { diaVisto = new Date().toDateString(); automatica(); }
 });
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});

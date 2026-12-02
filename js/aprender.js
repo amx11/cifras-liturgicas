@@ -38,6 +38,7 @@ let microfone = null;   // { stream, ctx, conferidor, timer }
 export function pararAprender() {
   if (!microfone) return;
   clearInterval(microfone.timer);
+  microfone.trava?.release().catch(() => {});
   microfone.stream.getTracks().forEach(t => t.stop());
   microfone.ctx.close();
   microfone = null;
@@ -225,24 +226,41 @@ function cantosPossiveis(acordes) {
 
 // ---------- microfone: "toque o acorde e o app escuta" ----------
 // compartilhado com o Treino (treino.js); fecha em pararAprender (ao sair da tela)
-export async function abrirMicrofone() {
-  if (microfone) return microfone;
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-  const ctx = new (window.AudioContext || window.webkitAudioContext)();
-  // passa-alta em 70 Hz: corta o ronco de ventilador/ar-condicionado sem tocar na 6ª corda (Mi, 82 Hz)
-  const fonte = ctx.createBiquadFilter();
-  fonte.type = "highpass"; fonte.frequency.value = 70; fonte.Q.value = 0.7;
-  ctx.createMediaStreamSource(stream).connect(fonte);
-  microfone = { stream, ctx, fonte, conferidor: criarConferidor(ctx, fonte), timer: null };
-  return microfone;
+// Dois toques seguidos enquanto o celular pede permissão recebem o mesmo pedido (não abrem dois microfones).
+// Quem chama confere, depois do await, se a tela ainda está aberta (veja microfoneParaTela).
+let abrindo = null;
+export const microfoneAberto = () => !!microfone;
+export function abrirMicrofone() {
+  if (microfone) return Promise.resolve(microfone);
+  abrindo ||= (async () => {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    // passa-alta em 70 Hz: corta o ronco de ventilador/ar-condicionado sem tocar na 6ª corda (Mi, 82 Hz)
+    const fonte = ctx.createBiquadFilter();
+    fonte.type = "highpass"; fonte.frequency.value = 70; fonte.Q.value = 0.7;
+    ctx.createMediaStreamSource(stream).connect(fonte);
+    microfone = { stream, ctx, fonte, conferidor: criarConferidor(ctx, fonte), timer: null };
+    // tela acesa enquanto escuta (o treino dura 60 s sem tocar na tela; apagando, o microfone seria desligado)
+    const m = microfone;
+    navigator.wakeLock?.request('screen').then(t => { if (microfone === m) m.trava = t; else t.release(); }).catch(() => {});
+    return microfone;
+  })().finally(() => { abrindo = null; });
+  return abrindo;
+}
+// Abre o microfone para um elemento da tela; se a pessoa saiu da tela enquanto o celular pedia permissão, fecha e devolve null
+export async function microfoneParaTela(el) {
+  const mic = await abrirMicrofone();
+  if (!el.isConnected) { pararAprender(); return null; }
+  if (mic.ctx.state === 'suspended') await mic.ctx.resume();
+  return mic;
 }
 // Escuta até 20 s: a cada batida avalia corda por corda contra a forma do desenho; se algo estiver errado, diz qual
 // corda e continua ouvindo (a pessoa corrige e toca de novo)
 async function testarAcorde(alvo, saida, aoAcertar) {
   saida.innerHTML = '<span class="suave">Abrindo o microfone…</span>';
   let mic;
-  try { mic = await abrirMicrofone(); } catch { saida.innerHTML = '⚠ Sem acesso ao microfone. Libere o microfone para este site nas configurações do navegador.'; return; }
-  if (mic.ctx.state === 'suspended') await mic.ctx.resume();
+  try { mic = await microfoneParaTela(saida); } catch { saida.innerHTML = '⚠ Sem acesso ao microfone. Libere o microfone para este site nas configurações do navegador.'; return; }
+  if (!mic) return;
   clearInterval(mic.timer);
   mic.conferidor.zerar();
   const trastes = formaViolao(alvo).trastes;
