@@ -20,7 +20,7 @@ export function gerarPDF(JsPDF, missa, opcoes = {}) {
   // capa (imagem JPEG da página inteira) na 1ª página; a numeração começa na seguinte
   if (capa) { doc.addImage(capa, 'JPEG', 0, 0, 210, 297); doc.addPage(); }
   const pulo = capa ? 1 : 0;
-  doc.setProperties({ title: limpar(missa.titulo), creator: 'Cifras Liturgicas' });
+  doc.setProperties({ title: limpar(missa.titulo), creator: 'Cifra Orante' });
   const largUtil = PAG.l - PAG.esq - PAG.dir;
   const limite = PAG.a - PAG.base - 6; // deixa espaço para o rodapé
   let y = PAG.topo;

@@ -457,7 +457,7 @@ export function telaMissas(tela) {
     ${doMin.length ? `<h2 style="margin:.8em 0 .3em">☁ Ministério ${esc(conta.grupoNome || '')}</h2>${doMin.map(itemMissa).join('')}<h2 style="margin:1em 0 .3em">Minhas missas</h2>` : ''}
     ${minhas.length ? minhas.map(itemMissa).join('') : `<p class="vazio">${doMin.length ? 'Nenhuma missa sua ainda.' : 'Nenhuma missa ainda. Crie uma e escolha os cantos de cada parte.'}</p>`}
     <h2 style="margin-top:1.4em">Folhetos “O Dia do Senhor”</h2>
-    <p class="pequeno suave">Duas formas: <b>pôr o arquivo</b> (o PDF que chega no WhatsApp — ou no WhatsApp: Compartilhar → <b>Cifras Litúrgicas</b>) ou <b>ler o QR code</b> do folheto de papel com a câmera (fotografe a 1ª página inteira; pode fotografar as outras também). O app lê a data e os cantos e abre a missa daquele dia com o repertório da Arquidiocese. O folheto fica só neste aparelho.</p>
+    <p class="pequeno suave">Duas formas: <b>pôr o arquivo</b> (o PDF que chega no WhatsApp — ou no WhatsApp: Compartilhar → <b>Cifra Orante</b>) ou <b>ler o QR code</b> do folheto de papel com a câmera (fotografe a 1ª página inteira; pode fotografar as outras também). O app lê a data e os cantos e abre a missa daquele dia com o repertório da Arquidiocese. O folheto fica só neste aparelho.</p>
     <div class="barra"><button class="btn primario" id="sinc">📄 Pôr o arquivo (PDF)</button><button class="btn primario" id="qr">📷 Ler QR code do folheto</button>
       <input type="file" id="arq-folheto" accept="application/pdf,.pdf" multiple hidden><input type="file" id="foto-folheto" accept="image/*" capture="environment" multiple hidden></div>
     <p class="pequeno" id="sinc-status" aria-live="polite"></p>
@@ -500,7 +500,7 @@ export function telaMissas(tela) {
   const foto = tela.querySelector('#foto-folheto');
   tela.querySelector('#qr').onclick = () => foto.click();
   foto.onchange = () => { const arquivos = [...foto.files]; foto.value = ''; sincronizar(arquivos); };
-  // chegou pelo "Compartilhar" (WhatsApp → Cifras Litúrgicas): já lê
+  // chegou pelo "Compartilhar" (WhatsApp → Cifra Orante): já lê
   folhetosCompartilhados().then(sincronizar);
 }
 
