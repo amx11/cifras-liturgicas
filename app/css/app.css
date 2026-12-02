@@ -183,10 +183,26 @@ label.campo > span { display: block; font-size: 13px; color: var(--suave); margi
 /* Ouvir */
 .acorde-grande { font-size: 72px; font-weight: 800; text-align: center; color: var(--acorde); line-height: 1.1; min-height: 1.1em; }
 .afinador .af-ligar { display: block; width: 100%; }
-.afinador .cordas { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 10px 0 4px; }
-@media (max-width: 480px) {
-  .afinador .cordas .btn { padding: 6px 10px; min-height: 36px; font-size: 14px; }
-  .af-cents { font-size: 28px !important; }
+/* modos em cima (2 colunas) e as cordas embaixo, uma coluna para cada: cabe numa linha até em celular de 320 px */
+.afinador .cordas { display: grid; gap: 6px; margin: 10px auto 4px; max-width: 520px; }
+.af-modos { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.af-modos .btn { min-height: 36px; padding: 6px 8px; }
+.af-lista-cordas { display: grid; grid-template-columns: repeat(auto-fit, minmax(38px, 1fr)); gap: 6px; }
+.af-lista-cordas .btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 4px 2px; min-height: 44px; line-height: 1.1; }
+.af-lista-cordas .btn b { font-size: 15px; }
+.af-lista-cordas .btn small { font-size: 11px; opacity: .75; }
+/* corda reconhecida no Automático: anel na cor do estado (cinza medindo, amarelo grave, vermelho agudo, verde afinado) */
+.af-lista-cordas .btn.tocando { --anel: var(--primaria); border-color: var(--anel); box-shadow: 0 0 0 2px var(--anel); transform: scale(1.06); transition: transform .12s, box-shadow .12s; }
+.afinador[data-estado="medindo"] .af-lista-cordas .btn.tocando { --anel: var(--suave); }
+.afinador[data-estado="grave"] .af-lista-cordas .btn.tocando { --anel: #d69e2e; }
+.afinador[data-estado="agudo"] .af-lista-cordas .btn.tocando { --anel: var(--perigo); }
+.afinador[data-estado="ok"] .af-lista-cordas .btn.tocando, .afinador[data-estado="perfeito"] .af-lista-cordas .btn.tocando { --anel: #1f9d55; background: rgba(31, 157, 85, .12); }
+@media (prefers-reduced-motion: reduce) { .af-lista-cordas .btn.tocando { transform: none; } }
+@media (max-width: 480px) { .af-cents { font-size: 28px !important; } }
+@media (max-height: 700px) {
+  .af-nota { font-size: clamp(44px, 9svh, 96px); } .af-sub { font-size: 14px; }
+  .maria-quadro { width: min(100%, 20svh * 1.25) !important; }
+  .af-escala { margin: 6px 14px 18px; }
 }
 .af-nota { text-align: center; font-size: clamp(56px, 17vw, 96px); font-weight: 800; line-height: 1; margin-top: 4px; color: var(--texto); }
 .af-nota small { font-size: .34em; font-weight: 600; color: var(--suave); }
@@ -630,7 +646,7 @@ body.modo-tocar::after { animation-play-state: paused; }
 
 /* Maria é o medidor: as mãos postas giram como ponteiro (--giro, em graus) e um feixe sai das pontas dos dedos até o arco grande; afinado (verde) → imagem troca para ela sorrindo de mãos abertas */
 .maria { display: flex; justify-content: center; margin: 2px 0 0; --giro: 0; }
-.maria-quadro { position: relative; width: min(100%, 420px, 27svh * 1.25); aspect-ratio: 600 / 480; }
+.maria-quadro { position: relative; width: min(100%, 420px, 25svh * 1.25); aspect-ratio: 600 / 480; }
 .maria .m-escala { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; z-index: 2; pointer-events: none; }
 .maria .m-figura { position: absolute; left: 13.33%; top: 5.625%; width: 74%; aspect-ratio: 1; z-index: 1; }
 .maria .m-img { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; pointer-events: none; transition: opacity .3s ease; -webkit-mask-image: linear-gradient(#000 86%, transparent 99%); mask-image: linear-gradient(#000 86%, transparent 99%); }

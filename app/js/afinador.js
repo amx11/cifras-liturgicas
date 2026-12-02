@@ -7,17 +7,21 @@ import { subAbas } from './aprender.js';
 import { criarLeitor, aceitarCordas, aceitarCorda, direcaoCedo, notaDe, cordaDe, INSTRUMENTOS, cordasDoInstrumento, nomePt, midiDe, freqDoMidi, centsEntre, PRECISOES, FILTROS_ENTRADA } from './afinador-nucleo.js';
 
 let sessao = null;
+let ligando = false;   // pedido de microfone em andamento (o celular pode demorar mostrando a permissão)
 
+export const afinadorLigado = () => !!sessao;
 
 export function pararAfinador() {
   if (!sessao) return;
   clearInterval(sessao.quadro);
+  sessao.trava?.release().catch(() => {});
   sessao.stream.getTracks().forEach(t => t.stop());
   sessao.ctx.close();
   sessao = null;
 }
 
 export function telaAfinador(tela) {
+  pararAfinador();   // nunca herdar um microfone de uma tela anterior
   const prefs = estado.prefs;
   prefs.afinador ||= { la: 440, modo: 'auto' };
   const cfg = prefs.afinador;
@@ -34,7 +38,7 @@ export function telaAfinador(tela) {
       <div class="cordas" id="cordas" role="group" aria-label="Corda"></div>
       <div class="maria" aria-hidden="true">${MARIA_HTML}</div>
       <div class="af-nota"><span id="nota">—</span><small id="oitava"></small></div>
-      <div class="af-sub" id="sub">Toque uma corda solta perto do aparelho.</div>
+      <div class="af-sub" id="sub">Toque uma corda solta.</div>
       <div class="af-escala" aria-hidden="true">
         <div class="af-faixa"></div><div class="af-alvo" id="alvo-faixa"></div><div class="af-centro"></div><div class="af-ponteiro" id="ponteiro"></div>
         <span class="num" style="left:0">−50</span><span class="num" style="left:25%">−25</span><span class="num" style="left:50%">0</span><span class="num" style="left:75%">+25</span><span class="num" style="left:100%">+50</span>
@@ -65,7 +69,8 @@ export function telaAfinador(tela) {
     aceitar: cfg.filtroRuido && cfg.modo !== 'cromatico' ? (typeof cfg.modo === 'number' ? aceitarCorda(cfg.modo, cfg.la, 150, cordas()) : aceitarCordas(cfg.la, 70, cordas())) : null });
   // botões das cordas e lista de afinações dependem do instrumento escolhido
   const desenharCordas = () => {
-    $('#cordas').innerHTML = `<button class="btn peq" data-modo="auto">Automático</button>${cordas().map((c, i) => `<button class="btn peq" data-modo="${i}" title="${c.corda}ª corda">${c.corda}ª ${c.nome}${c.oitava}</button>`).join('')}<button class="btn peq" data-modo="cromatico" title="Qualquer nota">Cromático</button>`;
+    $('#cordas').innerHTML = `<div class="af-modos"><button class="btn peq" data-modo="auto" title="Reconhece a corda sozinho">Automático</button><button class="btn peq" data-modo="cromatico" title="Qualquer nota">Cromático</button></div>`
+      + `<div class="af-lista-cordas">${cordas().map((c, i) => `<button class="btn peq" data-modo="${i}" title="${c.corda}ª corda" aria-label="${c.corda}ª corda, ${c.nome}${c.oitava}"><b>${c.nome}${c.oitava}</b><small>${c.corda}ª</small></button>`).join('')}</div>`;
     const afs = INSTRUMENTOS[cfg.instrumento].afinacoes, ks = Object.keys(afs);
     $('#afinacao').innerHTML = ks.map(k => `<option value="${k}" ${cfg.afinacao === k ? 'selected' : ''}>${afs[k].nome}</option>`).join('');
     $('#campo-afinacao').hidden = ks.length < 2;
@@ -75,7 +80,9 @@ export function telaAfinador(tela) {
   const trocouInstrumento = () => { cfg.modo = 'auto'; salvarPrefs(); desenharCordas(); marcarPrecisao(); if (sessao) sessao.leitor = novoLeitor(); };
   $('#instrumento').onchange = e => { cfg.instrumento = e.target.value; cfg.afinacao = Object.keys(INSTRUMENTOS[cfg.instrumento].afinacoes)[0]; trocouInstrumento(); };
   $('#afinacao').onchange = e => { cfg.afinacao = e.target.value; trocouInstrumento(); };
-  const marcarModo = () => tela.querySelectorAll('[data-modo]').forEach(b => b.classList.toggle('primario', String(cfg.modo) === b.dataset.modo));
+  const marcarModo = () => { tela.querySelectorAll('[data-modo]').forEach(b => b.classList.toggle('primario', String(cfg.modo) === b.dataset.modo)); marcarTocando(-1); };
+  // no Automático, acende o botão da corda que o app reconheceu (i = posição na lista; −1 apaga)
+  const marcarTocando = i => tela.querySelectorAll('.af-lista-cordas [data-modo]').forEach(b => b.classList.toggle('tocando', +b.dataset.modo === i));
   // faixa verde (afinado) na escala, resumo dos ajustes e textos que dependem da precisão
   const marcarPrecisao = () => {
     const t = tol();
@@ -102,23 +109,42 @@ export function telaAfinador(tela) {
     sessao.leitor = novoLeitor(); clearInterval(sessao.quadro); sessao.quadro = setInterval(laco, PRECISOES[cfg.precisao].quadro);
   };
 
-  $('#ligar').onclick = async () => {
-    if (sessao) { pararAfinador(); $('#ligar').textContent = '🎙 Ligar microfone'; return; }
+  const botao = $('#ligar');
+  botao.onclick = async () => {
+    if (ligando) return;   // segundo toque enquanto o celular pede permissão: ignora (senão abriria dois microfones)
+    if (sessao) {
+      pararAfinador(); botao.textContent = '🎙 Ligar microfone';
+      // limpa a última leitura: com o microfone desligado não deve parecer que ainda está ouvindo
+      tela.querySelector('.afinador').dataset.estado = ''; tela.querySelector('.maria').style.setProperty('--giro', '0');
+      $('#nota').textContent = '—'; $('#oitava').textContent = ''; $('#sub').textContent = 'Toque uma corda solta.';
+      $('#cents').textContent = cfg.detalhes ? '— cents' : '—'; $('#ponteiro').style.left = '50%'; $('#nivel').style.width = '0'; marcarTocando(-1);
+      return;
+    }
+    ligando = true; botao.textContent = '🎙 Ligando…';
+    let stream = null, ctx = null;
     try {
       // sem processamento do navegador: cancelamento de eco/ruído e ganho automático distorcem a afinação
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } });
-      const ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } });
+      ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
       if (ctx.state === 'suspended') await ctx.resume();
+      // saiu da tela enquanto o celular pedia permissão: fecha o microfone em vez de deixá-lo ligado escondido
+      if (!botao.isConnected) { stream.getTracks().forEach(t => t.stop()); ctx.close(); return; }
       // entrada: passa-altas suave + notch de 50/60 Hz (zumbido da rede), os mesmos filtros do teste de sensibilidade
       let no = ctx.createMediaStreamSource(stream);
       for (const { tipo, f, q } of FILTROS_ENTRADA) { const b = ctx.createBiquadFilter(); b.type = tipo; b.frequency.value = f; b.Q.value = q; no.connect(b); no = b; }
       const an = ctx.createAnalyser(); an.fftSize = 16384; an.smoothingTimeConstant = 0;
       no.connect(an);
       sessao = { stream, ctx, an, buf: new Float32Array(an.fftSize), leitor: novoLeitor(), travado: false };
-      $('#ligar').textContent = '■ Desligar';
+      botao.textContent = '■ Desligar';
       // leitura a cada 35 ms (~28 por segundo) por relógio próprio: não depende da taxa de quadros da tela
       sessao.quadro = setInterval(laco, PRECISOES[cfg.precisao].quadro);
-    } catch (e) { aviso('Não foi possível usar o microfone: ' + e.message); }
+      // tela acesa enquanto afina: quem afina não toca na tela, e o celular apagaria (e o microfone desligaria) em ~30 s
+      const s = sessao;
+      navigator.wakeLock?.request('screen').then(t => { if (sessao === s) s.trava = t; else t.release(); }).catch(() => {});
+    } catch (e) {
+      stream?.getTracks().forEach(t => t.stop()); ctx?.close();
+      if (botao.isConnected) { botao.textContent = '🎙 Ligar microfone'; aviso('Não foi possível usar o microfone: ' + e.message); }
+    } finally { ligando = false; }
   };
 
   function mostrar(f, incerteza = 0.3, completo = true, cedo = false) {
@@ -133,6 +159,7 @@ export function telaAfinador(tela) {
       else sessao.travado = false;
     }
     $('#nota').textContent = nome; $('#oitava').textContent = oitava;
+    if (cfg.modo === 'auto' && corda) marcarTocando(cordas().findIndex(c => c.corda === corda.corda));
     tela.querySelector('.maria').style.setProperty('--giro', giroDeCents(!completo && !cedo ? 0 : cents).toFixed(1));
     const qual = `${nomePt(nome)}${corda ? ` · ${corda.corda}ª corda` : ''}`;
     if (!completo) {
@@ -165,13 +192,19 @@ export function telaAfinador(tela) {
 
   function laco() {
     if (!sessao) return;
+    if (!botao.isConnected) { pararAfinador(); return; }   // a tela do afinador foi trocada: desliga o microfone
     const { an, buf, ctx, leitor } = sessao;
     an.getFloatTimeDomainData(buf);
     const r = leitor.processar(buf, ctx.sampleRate, performance.now());
     // nível em escala de decibéis (−60 a −10 dBFS): som baixo também aparece na barra
     $('#nivel').style.width = Math.max(0, Math.min(100, (20 * Math.log10(r.rms + 1e-9) + 60) * 2)) + '%';
-    if (r.tipo === 'silencio') { tela.querySelector('.afinador').dataset.estado = ''; tela.querySelector('.maria').style.setProperty('--giro', '0'); $('#estab').textContent = 'aguardando som'; return; }
-    if (r.tipo === 'mantida') { $('#estab').textContent = r.definida ? 'valor definido (som sumindo)' : 'som fraco: aproxime do violão'; return; }
+    if (r.tipo === 'silencio') { marcarTocando(-1); tela.querySelector('.afinador').dataset.estado = ''; tela.querySelector('.maria').style.setProperty('--giro', '0'); $('#estab').textContent = 'aguardando som'; return; }
+    if (r.tipo === 'mantida') {
+      const fraco = `som fraco: aproxime o celular do ${INSTRUMENTOS[cfg.instrumento].nome.toLowerCase()}`;
+      $('#estab').textContent = r.definida ? 'valor definido (som sumindo)' : fraco;
+      if (!r.definida && !cfg.detalhes) $('#sub').textContent = fraco[0].toUpperCase() + fraco.slice(1);   // no modo simples a linha de detalhes fica escondida
+      return;
+    }
     if (r.tipo === 'medindo') {
       // toque forte no meio do ajuste: o leitor remede ~150-250 ms; nesse intervalo mantém o último valor ao vivo na tela
       // (a afinação da corda não mudou com a palhetada) em vez de piscar "… cents"; nos primeiros 160 ms o ataque da palhetada soa
