@@ -514,7 +514,7 @@ export function exportarBackup() {
 }
 
 export function importarBackup(obj) {
-  if (obj?.app !== 'cifras-liturgicas') throw new Error('Arquivo não é um backup do Cifras Litúrgicas');
+  if (obj?.app !== 'cifras-liturgicas') throw new Error('Arquivo não é um backup do Cifra Orante');
   const unir = (atual, novos, chave) => {
     const mapa = new Map(atual.map(x => [x[chave], x]));
     for (const n of novos || []) mapa.set(n[chave], n);
