@@ -1,4 +1,4 @@
-// Cifras Litúrgicas — rotas e telas principais (músicas, cifra, edição, ajustes)
+// Cifra Orante — rotas e telas principais (músicas, cifra, edição, ajustes)
 import { estado, carregarAcervo, musica, buscar, versoes, rotuloVersao, salvarPrefs, salvarTons, lembrarTom, editarMusica, desfazerEdicao,
   excluirMinha, salvarMinha, criarPersonalizada, salvarCorrecao, exportarBackup, importarBackup } from './dados.js';
 import { renderizarHTML, renderizarTexto, semitonsEntre, preferirBemol, transporTom, textoParaChordPro,
@@ -671,7 +671,7 @@ function telaAjustes() {
     } catch { r.textContent = 'Sem conexão com o servidor.'; }
   };
   cartaoOffline($);
-  $('#exportar').onclick = () => baixarArquivo(`cifras-liturgicas-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(exportarBackup(), null, 1));
+  $('#exportar').onclick = () => baixarArquivo(`cifra-orante-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(exportarBackup(), null, 1));
   $('#restaurar').onchange = async e => {
     const arq = e.target.files[0]; if (!arq) return;
     try { await importarBackup(JSON.parse(await arq.text())); aviso('Backup restaurado'); telaAjustes(); }

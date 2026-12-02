@@ -1342,7 +1342,7 @@ def partes_para_xml(score):
            '<score-partwise version="3.1">']
     if score.get('titulo'):
         out.append(f'<work><work-title>{f(score["titulo"])}</work-title></work>')
-    out.append('<identification><encoding><software>Cifras Liturgicas (pdf-musicxml)</software></encoding></identification>')
+    out.append('<identification><encoding><software>Cifra Orante (pdf-musicxml)</software></encoding></identification>')
     out.append('<part-list>' + ''.join(f'<score-part id="P{i + 1}"><part-name print-object="no">Pauta {i + 1}</part-name></score-part>' for i in ids) + '</part-list>')
     for i in ids:
         comps = partes[i]

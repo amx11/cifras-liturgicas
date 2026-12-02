@@ -523,7 +523,7 @@ export function mscxParaMusicXML(textoMscx, { titulo } = {}) {
   const compositor = cab.composer || meta.composer || '';
   x += '<identification>';
   if (compositor) x += `<creator type="composer">${esc(compositor.replace(/\n/g, ' '))}</creator>`;
-  x += '<encoding><software>Cifras Liturgicas (mscx-musicxml)</software></encoding></identification>';
+  x += '<encoding><software>Cifra Orante (mscx-musicxml)</software></encoding></identification>';
   const sub = cab.subtitle || '';
   x += `<credit page="1"><credit-type>title</credit-type><credit-words justify="center" valign="top">${esc(tituloFinal)}</credit-words></credit>`;
   if (sub) x += `<credit page="1"><credit-type>subtitle</credit-type><credit-words justify="center" valign="top">${esc(sub)}</credit-words></credit>`;

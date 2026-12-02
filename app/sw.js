@@ -1,5 +1,5 @@
 // Service worker: guarda o app e o acervo para funcionar sem internet
-const VERSAO = 'cl-v121';
+const VERSAO = 'cl-v122';
 // acervo guardado pelo botão "Usar sem internet" (js/acervo-offline.js): não é apagado quando a versão muda
 const ACERVO = 'cl-acervo';
 // arquivos grandes que não mudam de conteúdo com frequência: do aparelho primeiro (abrem na hora, mesmo offline)
@@ -14,7 +14,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSAO && k !== 'cl-compartilhados' && k !== ACERVO).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
-// PDF do folheto compartilhado de outro app (WhatsApp → Compartilhar → Cifras Litúrgicas): guarda e abre Missas,
+// PDF do folheto compartilhado de outro app (WhatsApp → Compartilhar → Cifra Orante): guarda e abre Missas,
 // que lê o folheto e liga à missa do fim de semana
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);

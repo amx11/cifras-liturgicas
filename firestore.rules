@@ -1,5 +1,5 @@
 rules_version = '2';
-// Regras do Firestore do app Cifras Litúrgicas (Console do Firebase → Firestore Database → Regras → Publicar).
+// Regras do Firestore do app Cifra Orante (Console do Firebase → Firestore Database → Regras → Publicar).
 // - CONTA: cada pessoa só lê/escreve o que é seu (/usuarios/{uid}/...): missas, cifras, nomes editados, preferências
 // - MINISTÉRIO (opcional): só membros leem; só o COORDENADOR muda e CADASTRA pessoas pelo e-mail (/cadastros/{email});
 //   a pessoa só entra no ministério se o próprio e-mail (da conta Google) estiver cadastrado, com o papel do cadastro

@@ -179,7 +179,7 @@ createServer(async (req, res) => {
     if (!res.headersSent) json(res, 500, { erro: e.message });
   }
 }).listen(PORTA, '0.0.0.0', () => {
-  console.log(`Cifras Litúrgicas rodando em http://localhost:${PORTA}`);
+  console.log(`Cifra Orante rodando em http://localhost:${PORTA}`);
   for (const lista of Object.values(networkInterfaces())) for (const i of lista || [])
     if (i.family === 'IPv4' && !i.internal) console.log(`  na rede local: http://${i.address}:${PORTA}`);
   console.log(`  YouTube: ${cache.ytdlp ? 'ok' : 'falta yt-dlp (pip install yt-dlp)'} · Letra: ${cache.whisper ? 'ok' : 'falta faster-whisper (pip install faster-whisper)'} · Partitura (Audiveris): ${cache.audiveris ? 'ok' : 'não instalado'}`);

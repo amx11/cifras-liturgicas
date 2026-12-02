@@ -1,6 +1,6 @@
 {
-  "name": "Cifras Litúrgicas",
-  "short_name": "Cifras",
+  "name": "Cifra Orante",
+  "short_name": "Cifra Orante",
   "description": "Cifras de música litúrgica: busca por tempo litúrgico, transposição e montagem de missas.",
   "lang": "pt-BR",
   "start_url": "./#/musicas",

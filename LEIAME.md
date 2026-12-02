@@ -1,4 +1,4 @@
-# Cifras Litúrgicas
+# Cifra Orante
 
 App de cifras para a liturgia: acervo da Arquidiocese de Porto Alegre, busca, transposição para qualquer tom,
 montagem de missas e reconhecimento de acordes pelo áudio.
