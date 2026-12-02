@@ -27,37 +27,34 @@ export function telaAfinador(tela) {
   if (typeof cfg.modo === 'number' && cfg.modo >= cordas().length) cfg.modo = 'auto';
   if (!PRECISOES[cfg.precisao]) cfg.precisao = 'normal';      // como nos afinadores de referência: afinado até ±4 cents
   const tol = () => PRECISOES[cfg.precisao].tol;
-  const escalaFina = () => tol() * 2.5;                          // ampliada: ±10 (Normal), ±5 (Exigente), ±2,5 (Máxima)
   const fmtCents = c => { const v = cfg.precisao === 'normal' ? Math.round(c) : Math.round(c * 10) / 10; return (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(cfg.precisao === 'normal' ? 0 : 1).replace('.', ','); };
   tela.innerHTML = `${subAbas('afinador')}
-    <h1>Afinador</h1>
-    <div class="cartao afinador">
-      <div class="barra" style="justify-content:space-between;margin-top:0">
-        <button class="btn primario" id="ligar">🎙 Ligar microfone</button>
-        <label class="pequeno">Lá = <input id="la" type="number" min="415" max="466" step="0.1" value="${cfg.la}" style="width:5.5em"> Hz</label>
-      </div>
-      <div class="barra" style="margin:4px 0 0">
-        <label class="campo" style="margin:0;flex:1 1 140px"><span>Instrumento</span><select id="instrumento">${Object.entries(INSTRUMENTOS).map(([k, v]) => `<option value="${k}" ${cfg.instrumento === k ? 'selected' : ''}>${v.nome}</option>`).join('')}</select></label>
-        <label class="campo" id="campo-afinacao" style="margin:0;flex:1 1 160px"><span>Afinação</span><select id="afinacao"></select></label>
-      </div>
+    <div class="cartao afinador${cfg.detalhes ? ' detalhes' : ''}">
+      <button class="btn primario af-ligar" id="ligar">🎙 Ligar microfone</button>
       <div class="cordas" id="cordas" role="group" aria-label="Corda"></div>
-      <label class="campo" style="margin:4px 0 0"><span>Precisão</span><select id="precisao">
-        ${Object.entries(PRECISOES).map(([k, p]) => `<option value="${k}" ${cfg.precisao === k ? 'selected' : ''}>${p.nome}</option>`).join('')}</select></label>
-      <label class="pequeno" style="display:flex;gap:8px;align-items:center;margin:6px 0 0"><input type="checkbox" id="ruido" ${cfg.filtroRuido ? 'checked' : ''}> Filtro de ruído <span class="suave">(só aceita notas perto das cordas: ignora voz, conversa e ventilador)</span></label>
       <div class="maria" aria-hidden="true">${MARIA_HTML}</div>
       <div class="af-nota"><span id="nota">—</span><small id="oitava"></small></div>
       <div class="af-sub" id="sub">Toque uma corda solta perto do aparelho.</div>
       <div class="af-escala" aria-hidden="true">
         <div class="af-faixa"></div><div class="af-alvo" id="alvo-faixa"></div><div class="af-centro"></div><div class="af-ponteiro" id="ponteiro"></div>
-        <span style="left:0">−50</span><span style="left:25%">−25</span><span style="left:50%">0</span><span style="left:75%">+25</span><span style="left:100%">+50</span>
+        <span class="num" style="left:0">−50</span><span class="num" style="left:25%">−25</span><span class="num" style="left:50%">0</span><span class="num" style="left:75%">+25</span><span class="num" style="left:100%">+50</span>
+        <span class="pal ini" style="left:0">↑ Aperte</span><span class="pal" style="left:50%">Afinado</span><span class="pal fim" style="left:100%">Afrouxe ↓</span>
       </div>
-      <div class="af-escala fina" aria-hidden="true" title="Ampliado">
-        <div class="af-faixa"></div><div class="af-alvo" id="alvo-fino"></div><div class="af-centro"></div><div class="af-ponteiro" id="ponteiro-fino"></div>
-        <span style="left:0" id="fino-min"></span><span style="left:50%">0</span><span style="left:100%" id="fino-max"></span>
-      </div>
-      <div class="af-cents" id="cents" aria-live="polite">— cents</div>
+      <div class="af-cents" id="cents" aria-live="polite">${cfg.detalhes ? '— cents' : '—'}</div>
       <div class="af-info"><span id="hz">— Hz</span> · alvo <span id="alvo">—</span> · <span id="estab">—</span></div>
       <div class="medidor" aria-hidden="true" title="Nível do som"><div id="nivel"></div></div>
+      <details class="af-ajustes">
+        <summary>⚙ Ajustes: <span id="af-resumo"></span></summary>
+        <div class="af-ajustes-corpo">
+          <label class="campo"><span>Instrumento</span><select id="instrumento">${Object.entries(INSTRUMENTOS).map(([k, v]) => `<option value="${k}" ${cfg.instrumento === k ? 'selected' : ''}>${v.nome}</option>`).join('')}</select></label>
+          <label class="campo" id="campo-afinacao"><span>Afinação</span><select id="afinacao"></select></label>
+          <label class="campo"><span>Precisão</span><select id="precisao">
+            ${Object.entries(PRECISOES).map(([k, p]) => `<option value="${k}" ${cfg.precisao === k ? 'selected' : ''}>${p.nome}</option>`).join('')}</select></label>
+          <label class="campo"><span>Referência (Lá)</span><span class="af-la"><input id="la" type="number" min="415" max="466" step="0.1" value="${cfg.la}"> Hz</span></label>
+          <label class="af-check"><input type="checkbox" id="ruido" ${cfg.filtroRuido ? 'checked' : ''}><span>Filtro de ruído <small class="suave">(só aceita notas perto das cordas: ignora voz, conversa e ventilador)</small></span></label>
+          <label class="af-check"><input type="checkbox" id="detalhes" ${cfg.detalhes ? 'checked' : ''}><span>Mostrar detalhes <small class="suave">(cents e Hz, para quem afina com precisão)</small></span></label>
+        </div>
+      </details>
       <p class="pequeno suave" id="dica"></p>
     </div>`;
   const $ = s => tela.querySelector(s);
@@ -79,19 +76,24 @@ export function telaAfinador(tela) {
   $('#instrumento').onchange = e => { cfg.instrumento = e.target.value; cfg.afinacao = Object.keys(INSTRUMENTOS[cfg.instrumento].afinacoes)[0]; trocouInstrumento(); };
   $('#afinacao').onchange = e => { cfg.afinacao = e.target.value; trocouInstrumento(); };
   const marcarModo = () => tela.querySelectorAll('[data-modo]').forEach(b => b.classList.toggle('primario', String(cfg.modo) === b.dataset.modo));
-  // faixa verde (afinado) nas duas escalas e textos que dependem da precisão
+  // faixa verde (afinado) na escala, resumo dos ajustes e textos que dependem da precisão
   const marcarPrecisao = () => {
-    const t = tol(), ef = escalaFina();
-    $('#alvo-faixa').style.cssText = `left:${50 - t}%;width:${2 * t}%`;
-    $('#alvo-fino').style.cssText = `left:${50 - 50 * t / ef}%;width:${100 * t / ef}%`;
-    $('#fino-min').textContent = '−' + String(ef).replace('.', ','); $('#fino-max').textContent = '+' + String(ef).replace('.', ',');
-    $('#dica').textContent = `Afinado = até ${String(t).replace('.', ',')} cent${t > 1 ? 's' : ''} da nota (${PRECISOES[cfg.precisao].nome.split(' ')[0]}). Toque uma corda solta de cada vez, com o aparelho perto do ${INSTRUMENTOS[cfg.instrumento].nome.toLowerCase()}, e deixe a nota soar.`;
+    const t = tol();
+    $('#alvo-faixa').style.cssText = `left:${50 - t}%;width:${Math.max(1, 2 * t)}%`;
+    const afs = INSTRUMENTOS[cfg.instrumento].afinacoes;
+    $('#af-resumo').textContent = [INSTRUMENTOS[cfg.instrumento].nome, Object.keys(afs).length > 1 ? afs[cfg.afinacao].nome.split(' (')[0] : null, PRECISOES[cfg.precisao].nome.split(' ')[0], cfg.la !== 440 ? `Lá ${String(cfg.la).replace('.', ',')}` : null].filter(Boolean).join(' · ');
+    $('#dica').textContent = !cfg.detalhes ? `Toque uma corda solta de cada vez, com o aparelho perto do ${INSTRUMENTOS[cfg.instrumento].nome.toLowerCase()}, e deixe a nota soar. Gire a tarraxa até aparecer ✓ Afinado (a Maria fica verde) e passe para a próxima corda.` : `Afinado = até ${String(t).replace('.', ',')} cent${t > 1 ? 's' : ''} da nota (${PRECISOES[cfg.precisao].nome.split(' ')[0]}). Toque uma corda solta de cada vez, com o aparelho perto do ${INSTRUMENTOS[cfg.instrumento].nome.toLowerCase()}, e deixe a nota soar.`;
   };
   desenharCordas(); marcarPrecisao();
-  $('#la').onchange = e => { const v = +e.target.value; if (v >= 415 && v <= 466) { cfg.la = v; salvarPrefs(); if (sessao) sessao.leitor = novoLeitor(); } else e.target.value = cfg.la; };
+  $('#la').onchange = e => { const v = +e.target.value; if (v >= 415 && v <= 466) { cfg.la = v; salvarPrefs(); marcarPrecisao(); if (sessao) sessao.leitor = novoLeitor(); } else e.target.value = cfg.la; };
   $('#ruido').onchange = e => {
     cfg.filtroRuido = e.target.checked; salvarPrefs();
     if (sessao) sessao.leitor = novoLeitor();
+  };
+  $('#detalhes').onchange = e => {
+    cfg.detalhes = e.target.checked; salvarPrefs();
+    tela.querySelector('.afinador').classList.toggle('detalhes', cfg.detalhes);
+    $('#cents').textContent = cfg.detalhes ? '— cents' : '—'; marcarPrecisao();
   };
   $('#precisao').onchange = e => {
     cfg.precisao = e.target.value; salvarPrefs(); marcarPrecisao();
@@ -137,20 +139,26 @@ export function telaAfinador(tela) {
       // ainda não definido (o ataque da palhetada não acomodou): fica em cinza, com "~" no valor, e só diz para que lado
       // girar quando a corda está claramente fora da nota. A cor e o valor final só aparecem quando o som estabiliza.
       const dir = cedo ? direcaoCedo(cents, tol()) : null;
-      $('#sub').textContent = `${qual} · ${dir === 'aperte' ? 'Aperte…' : dir === 'afrouxe' ? 'Afrouxe…' : 'medindo…'}`;
-      $('#cents').textContent = cedo ? `~${fmtCents(cents)} cents` : '… cents';
+      if (cfg.detalhes) {
+        $('#sub').textContent = `${qual} · ${dir === 'aperte' ? 'Aperte…' : dir === 'afrouxe' ? 'Afrouxe…' : 'medindo…'}`;
+        $('#cents').textContent = cedo ? `~${fmtCents(cents)} cents` : '… cents';
+      } else {
+        // modo simples: só a ação (o músico não precisa saber de cents)
+        $('#sub').textContent = qual;
+        $('#cents').textContent = dir === 'aperte' ? 'Aperte ↑' : dir === 'afrouxe' ? 'Afrouxe ↓' : 'Ouvindo…';
+      }
       tela.querySelector('.afinador').dataset.estado = 'medindo';
-      if (cedo) { const c0 = Math.max(-50, Math.min(50, cents)), ef0 = escalaFina(), cf0 = Math.max(-ef0, Math.min(ef0, cents)); $('#ponteiro').style.left = (50 + c0) + '%'; $('#ponteiro-fino').style.left = (50 + 50 * cf0 / ef0) + '%'; $('#hz').textContent = f.toFixed(2).replace('.', ',') + ' Hz'; $('#alvo').textContent = alvo.toFixed(2).replace('.', ',') + ' Hz'; }
+      if (cedo) { const c0 = Math.max(-50, Math.min(50, cents)); $('#ponteiro').style.left = (50 + c0) + '%'; $('#hz').textContent = f.toFixed(2).replace('.', ',') + ' Hz'; $('#alvo').textContent = alvo.toFixed(2).replace('.', ',') + ' Hz'; }
       return;
     }
     const t = tol(), afinada = Math.abs(cents) <= t;
-    $('#sub').textContent = `${qual} · ${afinada ? 'Afinado' : Math.abs(cents) > 50 ? (cents > 0 ? 'muito aguda: afrouxe' : 'muito grave: aperte') : cents > 0 ? 'Afrouxe' : 'Aperte'}`;
-    const c = Math.max(-50, Math.min(50, cents)), ef = escalaFina(), cf = Math.max(-ef, Math.min(ef, cents));
+    if (cfg.detalhes) $('#sub').textContent = `${qual} · ${afinada ? 'Afinado' : Math.abs(cents) > 50 ? (cents > 0 ? 'muito aguda: afrouxe' : 'muito grave: aperte') : cents > 0 ? 'Afrouxe' : 'Aperte'}`;
+    else $('#sub').textContent = `${qual}${afinada ? '' : Math.abs(cents) > 50 ? (cents > 0 ? ' · muito aguda' : ' · muito grave') : Math.abs(cents) <= 3 * t ? ' · quase lá' : ''}`;
+    const c = Math.max(-50, Math.min(50, cents));
     $('#ponteiro').style.left = (50 + c) + '%';
-    $('#ponteiro-fino').style.left = (50 + 50 * cf / ef) + '%';
     // verde = afinado; amarelo = grave (aperte); vermelho = agudo (afrouxe)
     tela.querySelector('.afinador').dataset.estado = afinada ? (Math.abs(cents) <= t / 4 ? 'perfeito' : 'ok') : cents < 0 ? 'grave' : 'agudo';
-    $('#cents').textContent = `${fmtCents(cents)} cents`;
+    $('#cents').textContent = cfg.detalhes ? `${fmtCents(cents)} cents` : afinada ? '✓ Afinado' : cents > 0 ? 'Afrouxe ↓' : 'Aperte ↑';
     $('#hz').textContent = f.toFixed(2).replace('.', ',') + ' Hz';
     $('#alvo').textContent = alvo.toFixed(2).replace('.', ',') + ' Hz';
   }

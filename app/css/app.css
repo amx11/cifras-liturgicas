@@ -182,12 +182,33 @@ label.campo > span { display: block; font-size: 13px; color: var(--suave); margi
 
 /* Ouvir */
 .acorde-grande { font-size: 72px; font-weight: 800; text-align: center; color: var(--acorde); line-height: 1.1; min-height: 1.1em; }
-.afinador .cordas { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
-.af-nota { text-align: center; font-size: 96px; font-weight: 800; line-height: 1; margin-top: 8px; color: var(--texto); }
-.af-nota small { font-size: 32px; font-weight: 600; color: var(--suave); }
-.af-sub { text-align: center; color: var(--suave); min-height: 1.4em; margin-bottom: 10px; }
-.af-escala { position: relative; height: 34px; margin: 10px 14px 22px; }
-.af-escala.fina { height: 22px; }
+.afinador .af-ligar { display: block; width: 100%; }
+.afinador .cordas { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 10px 0 4px; }
+@media (max-width: 480px) {
+  .afinador .cordas .btn { padding: 6px 10px; min-height: 36px; font-size: 14px; }
+  .af-cents { font-size: 28px !important; }
+}
+.af-nota { text-align: center; font-size: clamp(56px, 17vw, 96px); font-weight: 800; line-height: 1; margin-top: 4px; color: var(--texto); }
+.af-nota small { font-size: .34em; font-weight: 600; color: var(--suave); }
+.af-sub { text-align: center; color: var(--suave); min-height: 1.4em; margin-bottom: 4px; }
+.af-escala { position: relative; height: 30px; margin: 8px 14px 22px; }
+/* modo simples (padrão): só "Aperte / Afinado / Afrouxe"; cents e Hz só com "Mostrar detalhes" */
+.afinador:not(.detalhes) .af-escala .num, .afinador:not(.detalhes) .af-info { display: none; }
+.afinador.detalhes .af-escala .pal { display: none; }
+.af-escala .pal.ini { transform: none; }
+.af-escala .pal.fim { transform: translateX(-100%); }
+.afinador:not(.detalhes) .af-escala .pal { font-size: 12px; font-weight: 600; white-space: nowrap; }
+.af-ajustes { margin: 14px 0 0; border: 1px solid var(--linha); border-radius: 12px; }
+.af-ajustes summary { padding: 10px 12px; cursor: pointer; font-weight: 600; color: var(--texto); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.af-ajustes summary span { font-weight: 400; color: var(--suave); }
+.af-ajustes-corpo { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px 12px; padding: 0 12px 12px; }
+.af-ajustes-corpo .campo { margin: 0; min-width: 0; }
+.af-ajustes-corpo .campo select { width: 100%; }
+.af-la { display: flex; align-items: center; gap: 6px; }
+.af-la input { width: 6.5em; }
+.af-check { grid-column: 1 / -1; display: flex; gap: 10px; align-items: flex-start; font-size: 14px; }
+.af-check input { margin-top: 3px; flex: none; }
+.af-check small { display: block; }
 .af-escala .af-faixa { position: absolute; inset: 40% 0; background: var(--linha); border-radius: 99px; }
 .af-escala .af-centro { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: var(--suave); transform: translateX(-1px); }
 .af-escala .af-ponteiro { position: absolute; left: 50%; top: -2px; bottom: -2px; width: 4px; border-radius: 2px; background: var(--acorde); transform: translateX(-2px); transition: left .08s linear; }
@@ -609,7 +630,7 @@ body.modo-tocar::after { animation-play-state: paused; }
 
 /* Maria é o medidor: as mãos postas giram como ponteiro (--giro, em graus) e um feixe sai das pontas dos dedos até o arco grande; afinado (verde) → imagem troca para ela sorrindo de mãos abertas */
 .maria { display: flex; justify-content: center; margin: 2px 0 0; --giro: 0; }
-.maria-quadro { position: relative; width: min(100%, 420px); aspect-ratio: 600 / 480; }
+.maria-quadro { position: relative; width: min(100%, 420px, 27svh * 1.25); aspect-ratio: 600 / 480; }
 .maria .m-escala { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; z-index: 2; pointer-events: none; }
 .maria .m-figura { position: absolute; left: 13.33%; top: 5.625%; width: 74%; aspect-ratio: 1; z-index: 1; }
 .maria .m-img { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; pointer-events: none; transition: opacity .3s ease; -webkit-mask-image: linear-gradient(#000 86%, transparent 99%); mask-image: linear-gradient(#000 86%, transparent 99%); }
