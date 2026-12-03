@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.cifraorante.app",
+      "sha256_cert_fingerprints": [
+        "21:E4:75:27:62:EF:DB:CF:67:64:CB:6B:4E:E4:A0:B2:84:8E:88:FA:8F:D1:90:CC:09:0E:A8:94:CD:E7:1E:FD"
+      ]
+    }
+  }
+]
