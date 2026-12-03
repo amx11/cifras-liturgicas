@@ -5,20 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Cifra Orante: as cifras da missa no celular</title>
   <meta name="description" content="1.158 cantos litúrgicos com cifra, pelo tempo litúrgico e pelas partes da missa. Mude o tom, monte a missa de domingo e toque com a tela rolando sozinha. Funciona sem internet.">
-  <meta name="theme-color" content="#2468b0">
+  <meta name="theme-color" content="#f4f8fd">
+  <meta name="color-scheme" content="light">
   <link rel="canonical" href="https://cifraorante.com/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Cifra Orante">
   <meta property="og:description" content="As cifras da missa no celular: procure pelo tempo litúrgico, mude o tom e monte a missa de domingo.">
   <meta property="og:url" content="https://cifraorante.com/">
   <meta property="og:image" content="https://cifraorante.com/app/icone-512.png">
-  <link rel="icon" href="app/icone.svg" type="image/svg+xml">
+  <link rel="icon" href="logo.svg?v=1" type="image/svg+xml">
   <link rel="apple-touch-icon" href="app/icone-192.png">
-  <link rel="stylesheet" href="estilo.css?v=1">
+  <link rel="stylesheet" href="estilo.css?v=2">
 </head>
 <body>
   <header class="topo">
-    <a class="marca" href="./"><img src="app/icone.svg" alt="" width="32" height="32"><span>Cifra Orante</span></a>
+    <a class="marca" href="./"><img src="logo.svg?v=1" alt="" width="40" height="40"><span>Cifra Orante</span></a>
     <a class="topo-abrir" href="app/">Abrir o app</a>
   </header>
 
@@ -34,32 +35,60 @@
         <p class="nota">Grátis, direto no navegador. Não precisa baixar da loja.</p>
       </div>
 
-      <figure class="folha" aria-labelledby="folha-titulo">
-        <figcaption>
-          <span id="folha-titulo" class="folha-titulo">Glória</span>
-          <span class="tom">Tom <b id="tom-atual">C</b></span>
-        </figcaption>
-        <p class="cifra" id="cifra" aria-live="polite">
-          <span class="p"><span class="s"><b class="c" data-n="C">C</b>Gló</span>ria</span> a <span class="s"><b class="c" data-n="G">G</b>Deus</span> nas <span class="p">al<span class="s"><b class="c" data-n="Am">Am</b>tu</span>ras,</span><br>
-          e <span class="s"><b class="c" data-n="F">F</b>paz</span> na <span class="p"><span class="s"><b class="c" data-n="C">C</b>ter</span>ra</span> aos <span class="p"><span class="s"><b class="c" data-n="G">G</b>ho</span>mens</span> por Ele <span class="p">a<span class="s"><b class="c" data-n="C">C</b>ma</span>dos.</span>
-        </p>
-        <div class="transpor" role="group" aria-label="Mudar o tom do exemplo">
-          <button type="button" data-passo="-1" aria-label="Descer meio tom">−½ tom</button>
-          <span>Experimente mudar o tom</span>
-          <button type="button" data-passo="1" aria-label="Subir meio tom">+½ tom</button>
-        </div>
-      </figure>
+      <div class="aparelho">
+        <figure class="tela" aria-labelledby="folha-titulo">
+          <figcaption class="tela-topo">
+            <span id="folha-titulo" class="folha-titulo">Glória</span>
+            <span class="tom">Tom <b id="tom-atual">C</b></span>
+          </figcaption>
+          <p class="cifra" id="cifra" aria-live="polite">
+            <span class="p"><span class="s"><b class="c" data-n="C">C</b>Gló</span>ria</span> a <span class="s"><b class="c" data-n="G">G</b>Deus</span> nas <span class="p">al<span class="s"><b class="c" data-n="Am">Am</b>tu</span>ras,</span><br>
+            e <span class="s"><b class="c" data-n="F">F</b>paz</span> na <span class="p"><span class="s"><b class="c" data-n="C">C</b>ter</span>ra</span> aos <span class="p"><span class="s"><b class="c" data-n="G">G</b>ho</span>mens</span> por Ele <span class="p">a<span class="s"><b class="c" data-n="C">C</b>ma</span>dos.</span>
+          </p>
+          <p class="proximo"><span>Próximo canto</span><b>Salmo responsorial</b></p>
+          <div class="transpor" role="group" aria-label="Mudar o tom do exemplo">
+            <button type="button" data-passo="-1" aria-label="Descer meio tom">−½</button>
+            <span>Toque para mudar o tom</span>
+            <button type="button" data-passo="1" aria-label="Subir meio tom">+½</button>
+          </div>
+        </figure>
+      </div>
+    </section>
+
+    <section class="numeros" aria-label="O acervo em números">
+      <p><b>1.158</b> cantos com cifra</p>
+      <p><b>1.117</b> partituras que mudam de tom</p>
+      <p><b>12</b> tons, com um toque</p>
+      <p><b>Offline</b> depois de guardar o acervo</p>
     </section>
 
     <section class="recursos" aria-labelledby="recursos-titulo">
       <h2 id="recursos-titulo">Para quem toca na missa</h2>
       <dl>
-        <div><dt>Achar o canto certo</dt><dd>Procure pelo tempo litúrgico, como Advento, Quaresma e Páscoa, e pela parte da missa: entrada, salmo, ofertório, comunhão.</dd></div>
-        <div><dt>Tocar no tom do grupo</dt><dd>A cifra muda de tom com um toque. 1.117 cantos têm partitura, e ela muda de tom junto.</dd></div>
-        <div><dt>Montar a missa</dt><dd>Escolha um canto para cada momento e toque tudo em sequência, com a tela rolando sozinha. Gere PDF e slides para o telão.</dd></div>
-        <div><dt>Combinar com o ministério</dt><dd>O coordenador monta a missa e cada pessoa do grupo vê no próprio celular.</dd></div>
-        <div><dt>Afinar e aprender violão</dt><dd>Afinador pelo microfone, aulas do básico e treinos que dão nota: ruim, bom ou excelente.</dd></div>
-        <div><dt>Usar sem internet</dt><dd>Guarde o acervo no aparelho e toque mesmo onde o sinal não chega.</dd></div>
+        <div>
+          <dt><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>Achar o canto certo</dt>
+          <dd>Procure pelo tempo litúrgico, como Advento, Quaresma e Páscoa, e pela parte da missa: entrada, salmo, ofertório, comunhão.</dd>
+        </div>
+        <div>
+          <dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20V6m0 0-3.5 3.5M7 6l3.5 3.5M17 4v14m0 0-3.5-3.5M17 18l3.5-3.5"/></svg>Tocar no tom do grupo</dt>
+          <dd>A cifra muda de tom com um toque. 1.117 cantos têm partitura, e ela muda de tom junto.</dd>
+        </div>
+        <div>
+          <dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h9"/><path d="m16 15.5 4.5 2.5-4.5 2.5z"/></svg>Montar a missa</dt>
+          <dd>Escolha um canto para cada momento e toque tudo em sequência, com a tela rolando sozinha. Gere PDF e slides para o telão.</dd>
+        </div>
+        <div>
+          <dt><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="8" height="14" rx="2"/><rect x="13" y="6" width="8" height="14" rx="2"/></svg>Combinar com o ministério</dt>
+          <dd>O coordenador monta a missa e cada pessoa do grupo vê no próprio celular.</dd>
+        </div>
+        <div>
+          <dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h3l2-6 4 12 3-9 2 3h4"/></svg>Afinar e aprender violão</dt>
+          <dd>Afinador pelo microfone, aulas do básico e treinos que dão nota: ruim, bom ou excelente.</dd>
+        </div>
+        <div>
+          <dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4"/><path d="M5 19h14"/></svg>Usar sem internet</dt>
+          <dd>Guarde o acervo no aparelho e toque mesmo onde o sinal não chega.</dd>
+        </div>
       </dl>
     </section>
 
@@ -88,10 +117,10 @@
   </main>
 
   <footer class="rodape">
-    <p>Os cantos vêm do acervo de música litúrgica da <a href="https://www.arquipoa.com/musica-liturgica/musicas" rel="noopener">Arquidiocese de Porto Alegre</a>.</p>
+    <p class="rodape-marca"><img src="logo.svg?v=1" alt="" width="28" height="28">Sob a proteção de Santa Cecília, padroeira da música.</p>
     <p><a href="app/">Abrir o app</a></p>
   </footer>
 
-  <script src="entrada.js?v=1" defer></script>
+  <script src="entrada.js?v=2" defer></script>
 </body>
 </html>
