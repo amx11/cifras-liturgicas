@@ -1,11 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Santa Cecília, padroeira da música">
-  <!-- Santa Cecília: auréola dourada, véu e manto, e os tubos do órgão, que também são barras de som -->
+  <!-- Santa Cecília: auréola dourada, véu e manto, e os tubos do órgão, que também são barras de som;
+       no centro dos tubos, uma cruz pequena com luz saindo dela -->
   <defs>
     <linearGradient id="fundo" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#2f7ad6"/>
       <stop offset="1" stop-color="#16478d"/>
     </linearGradient>
     <clipPath id="borda"><rect width="64" height="64" rx="15"/></clipPath>
+    <radialGradient id="luz-cruz" cx="32" cy="48.6" r="9.5" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fffdf2"/>
+      <stop offset=".35" stop-color="#fff3c9" stop-opacity=".9"/>
+      <stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/>
+    </radialGradient>
   </defs>
   <g clip-path="url(#borda)">
     <rect width="64" height="64" fill="url(#fundo)"/>
@@ -20,6 +26,13 @@
       <rect x="35.4" y="41" width="5" height="18" rx=".8"/>
       <rect x="41.4" y="46" width="5" height="13" rx=".8"/>
       <rect x="15.5" y="58.2" width="33" height="3.6" rx="1"/>
+    </g>
+    <g transform="matrix(.82 0 0 .82 5.76 8.75)">
+      <g stroke="#fffaf0" stroke-width=".7" stroke-linecap="round" opacity=".9">
+        <path d="M32 40.6V38.4M32 56.6v2M24 48.6h-2.2M40 48.6h2.2M26.3 42.9l-1.6-1.6M37.7 42.9l1.6-1.6M26.3 54.3l-1.6 1.6M37.7 54.3l1.6 1.6"/>
+      </g>
+      <circle cx="32" cy="48.6" r="9.5" fill="url(#luz-cruz)"/>
+      <path d="M31 43.2h2v3.9h3.7v2h-3.7v6.7h-2v-6.7h-3.7v-2h3.7z" fill="#fff" stroke="#16478d" stroke-width=".75" stroke-linejoin="round"/>
     </g>
   </g>
 </svg>
