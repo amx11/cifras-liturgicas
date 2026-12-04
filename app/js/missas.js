@@ -181,7 +181,7 @@ export function personalizarItem(x, i, voltar = '#/missa/' + x.id) {
 }
 
 // Tempo litúrgico aproximado pela data (para já sugerir o filtro certo)
-function tempoPorData(d) {
+export function tempoPorData(d) {
   const ano = d.getFullYear();
   const pascoa = (() => { // algoritmo de Meeus
     const a = ano % 19, b = Math.floor(ano / 100), c = ano % 100, dd = Math.floor(b / 4), e = b % 4,
@@ -348,11 +348,11 @@ function cartaoFolheto(fol, x) {
   const faltam = x ? cantos.filter(c => c.m && !c.naMissa).length + (fol.oe && !x.itens.some(it => it.tipo === 'oe' && it.oe === fol.oe) ? 1 : 0) : 0;
   return `<div class="cartao folheto-cartao" data-folheto="${esc(fol.data)}">
     <div class="barra" style="margin:0;justify-content:space-between;align-items:center">
-      <div><b>📄 Folheto O Dia do Senhor</b> · ${esc(fol.titulo)} <span class="pequeno suave">(${esc(dataCurta(fol.data))})</span></div>
+      <div><b>Folheto O Dia do Senhor</b> · ${esc(fol.titulo)} <span class="pequeno suave">(${esc(dataCurta(fol.data))})</span></div>
       <div class="barra" style="margin:0">
-        <button class="btn peq primario" data-folheto-acao="ver">Folheto ▾</button>
+        <button class="btn peq primario" data-folheto-acao="ver">Ver folheto</button>
         ${faltam ? `<button class="btn peq" data-folheto-acao="por">Pôr na missa os ${faltam} que faltam</button>` : ''}
-        ${x ? '' : `<button class="btn peq" data-folheto-acao="missa">Montar a missa</button><button class="btn peq perigo" data-folheto-acao="remover" title="Tirar do aparelho">✕</button>`}
+        ${x ? '' : `<button class="btn peq" data-folheto-acao="missa">Montar a missa</button><button class="btn peq perigo" data-folheto-acao="remover" title="Tirar do aparelho"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>`}
       </div></div>
     ${fol.oe ? `<div class="pequeno" style="margin-top:.4em"><b>${esc(nomeOracao(fol.oe))}</b>${x && !x.itens.some(it => it.tipo === 'oe' && it.oe === fol.oe) ? ' <span class="suave">(fora da missa)</span>' : x ? ' ✓' : ''}</div>` : ''}
     <div class="pequeno" style="margin-top:.4em">${cantos.length ? cantos.map(c => `<span class="folheto-canto${x && !c.naMissa ? ' falta' : ''}">nº ${c.num}${c.m ? ` ${c.m.chave ? `<a href="#/musica/${esc(c.m.chave)}">${esc(c.m.nome)}</a>` : ''}` : ' (não está no acervo)'}${c.parte && ROTULO_PARTE[c.parte] ? ` <span class="suave">· ${esc(ROTULO_PARTE[c.parte])}</span>` : ''}${x ? (c.naMissa ? ' ✓' : c.m ? ' <span class="suave">(fora da missa)</span>' : '') : ''}</span>`).join('') : '<span class="suave">Não achei cantos indicados neste folheto.</span>'}</div>
@@ -368,7 +368,7 @@ function ligarFolheto(raiz, fol, { aoPor, aoRemover } = {}) {
     const acao = b.dataset.folhetoAcao;
     if (acao === 'ver') {
       pags.hidden = !pags.hidden;
-      b.textContent = pags.hidden ? 'Folheto ▾' : 'Fechar folheto ▴';
+      b.textContent = pags.hidden ? 'Ver folheto' : 'Fechar folheto';
       if (!pags.hidden && !pags.dataset.ok) {
         pags.dataset.ok = '1';
         const { pdf, paginas } = await arquivosDoFolheto(fol.data);
@@ -444,7 +444,7 @@ export async function missaAutomatica() {
 
 // ---------- Lista de missas ----------
 const itemMissa = x => `<a class="item" href="#/missa/${x.id}">
-      <span class="info"><span class="nome">${esc(x.titulo)}${x.automatica ? ' <span class="selo folheto" title="Montada sozinha pela data, com o repertório da Arquidiocese">automática</span>' : ''}${x.grupo ? ` <span class="selo" title="Missa do ministério ${esc(conta.grupoNome)}">☁ ministério</span>` : ''}</span>
+      <span class="info"><span class="nome">${esc(x.titulo)}${x.automatica ? ' <span class="selo folheto" title="Montada sozinha pela data, com o repertório da Arquidiocese">automática</span>' : ''}${x.grupo ? ` <span class="selo" title="Missa do ministério ${esc(conta.grupoNome)}">ministério</span>` : ''}</span>
         <div class="comp">${x.data ? new Date(x.data + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' }) : ''} · ${x.itens.filter(i => i.chave).length} cantos</div>
         <div class="selos">${x.tempo ? `<span class="selo tempo" style="--cor:${COR_TEMPO[x.tempo]}">${esc(nomeTempo(x.tempo))}</span>` : ''}${x.ano ? `<span class="selo">${esc(estado.taxonomia.anos[x.ano] || '')}</span>` : ''}</div>
       </span></a>`;
@@ -453,16 +453,36 @@ export function telaMissas(tela) {
   const doMin = missas.filter(x => x.grupo), minhas = missas.filter(x => !x.grupo);
   tela.innerHTML = `
     <div class="barra" style="justify-content:space-between"><h1 style="margin:0">Missas</h1>
-      <button class="btn primario" id="nova">✚ Nova missa</button></div>
-    ${doMin.length ? `<h2 style="margin:.8em 0 .3em">☁ Ministério ${esc(conta.grupoNome || '')}</h2>${doMin.map(itemMissa).join('')}<h2 style="margin:1em 0 .3em">Minhas missas</h2>` : ''}
+      <button class="btn primario" id="nova">Nova missa</button></div>
+    ${doMin.length ? `<h2 style="margin:.8em 0 .3em">Ministério ${esc(conta.grupoNome || '')}</h2>${doMin.map(itemMissa).join('')}<h2 style="margin:1em 0 .3em">Minhas missas</h2>` : ''}
     ${minhas.length ? minhas.map(itemMissa).join('') : `<p class="vazio">${doMin.length ? 'Nenhuma missa sua ainda.' : 'Nenhuma missa ainda. Crie uma e escolha os cantos de cada parte.'}</p>`}
     <h2 style="margin-top:1.4em">Folhetos “O Dia do Senhor”</h2>
     <p class="pequeno suave">Duas formas: <b>pôr o arquivo</b> (o PDF que chega no WhatsApp — ou no WhatsApp: Compartilhar → <b>Cifra Orante</b>) ou <b>ler o QR code</b> do folheto de papel com a câmera (fotografe a 1ª página inteira; pode fotografar as outras também). O app lê a data e os cantos e abre a missa daquele dia com o repertório da Arquidiocese. O folheto fica só neste aparelho.</p>
-    <div class="barra"><button class="btn primario" id="sinc">📄 Pôr o arquivo (PDF)</button><button class="btn primario" id="qr">📷 Ler QR code do folheto</button>
+    <div class="barra"><button class="btn primario" id="sinc">Pôr o arquivo (PDF)</button><button class="btn primario" id="qr">Ler QR code do folheto</button>
       <input type="file" id="arq-folheto" accept="application/pdf,.pdf" multiple hidden><input type="file" id="foto-folheto" accept="image/*" capture="environment" multiple hidden></div>
+    <div class="barra"><button class="btn primario" id="abrir-cal" aria-expanded="false" aria-controls="calendario">Calendário litúrgico</button></div>
+    <div id="calendario" class="painel-cal" hidden></div>
+    <div class="barra"><button class="btn primario" id="abrir-lit" aria-expanded="false" aria-controls="liturgia">Liturgia diária</button></div>
+    <div id="liturgia" class="painel-cal" hidden></div>
     <p class="pequeno" id="sinc-status" aria-live="polite"></p>
     <div id="lista-folhetos"></div>`;
   tela.querySelector('#nova').onclick = () => novaMissa();
+  // calendário litúrgico e liturgia diária: sempre fechados ao entrar; só montam (e baixam o módulo) quando o botão é
+  // tocado; tocar de novo fecha, e abrir um fecha o outro
+  const paineis = [['#abrir-cal', '#calendario', 'montarCalendario'], ['#abrir-lit', '#liturgia', 'montarLiturgiaDiaria']]
+    .map(([b, c, f]) => ({ botao: tela.querySelector(b), caixa: tela.querySelector(c), f }));
+  const fechar = p => { p.caixa.hidden = true; p.botao.setAttribute('aria-expanded', 'false'); };
+  paineis.forEach(p => p.botao.onclick = async () => {
+    if (!p.caixa.hidden) return fechar(p);
+    paineis.forEach(fechar);
+    p.caixa.hidden = false; p.botao.setAttribute('aria-expanded', 'true');
+    if (!p.caixa.dataset.ok) {
+      p.caixa.dataset.ok = '1';
+      const c = await import('./calendario.js');
+      c[p.f](p.caixa, { aoMontar: data => novaMissa(null, { data }) });
+    }
+    p.botao.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
   const lista = tela.querySelector('#lista-folhetos'), status = tela.querySelector('#sinc-status'), arq = tela.querySelector('#arq-folheto');
   const mostrar = async () => {
     const fs = await listarFolhetos();
@@ -491,7 +511,7 @@ export function telaMissas(tela) {
         location.hash = '#/missa/' + x.id;
         return;
       }
-      status.innerHTML = [r.novos.length ? `✓ ${r.novos.length} folheto(s) lido(s): ${r.novos.map(f => `${esc(f.titulo)} (${esc(dataCurta(f.data))}, ${f.cantos.length} cantos)`).join('; ')}` : '',
+      status.innerHTML = [r.novos.length ? `${r.novos.length} folheto(s) lido(s): ${r.novos.map(f => `${esc(f.titulo)} (${esc(dataCurta(f.data))}, ${f.cantos.length} cantos)`).join('; ')}` : '',
         r.pulados.length ? `${r.pulados.length} já estava(m) no aparelho` : '', ...r.falhas.map(f => `<span style="color:var(--perigo, #b00020)">${esc(f)}</span>`)].filter(Boolean).join('<br>');
     } finally { botao.disabled = false; }
     mostrar();
@@ -594,18 +614,18 @@ export function telaMissa(tela, id, modo) {
     <div class="nao-imprimir"><a href="#/missas" class="pequeno">‹ Missas</a></div>
     <h1>${esc(x.titulo)}</h1>
     <div class="pequeno suave">${x.data ? new Date(x.data + 'T12:00').toLocaleDateString('pt-BR', { dateStyle: 'full' }) : ''}${x.tempo ? ' · ' + esc(nomeTempo(x.tempo)) : ''}${x.ano ? ' · ' + esc(tx.anos[x.ano] || '') : ''}</div>
-    ${x.grupo ? `<p class="pequeno nao-imprimir" style="margin:.3em 0">☁ Missa do ministério <b>${esc(conta.grupoNome || '')}</b>${soLer ? ' — só o coordenador muda. Para mexer, use Duplicar (fica uma cópia sua).' : ' — o que você mudar aparece para todos do ministério.'}</p>` : ''}
+    ${x.grupo ? `<p class="pequeno nao-imprimir" style="margin:.3em 0">Missa do ministério <b>${esc(conta.grupoNome || '')}</b>${soLer ? ' — só o coordenador muda. Para mexer, use Duplicar (fica uma cópia sua).' : ' — o que você mudar aparece para todos do ministério.'}</p>` : ''}
     <div class="barra nao-imprimir">
       ${soLer ? '' : `<button class="btn ${modo === 'montar' ? 'primario' : ''}" data-modo="montar">Montar</button>`}
       <button class="btn ${modo === 'ler' ? 'primario' : ''}" data-modo="ler">Ver cifras</button>
-      <a class="btn primario" href="#/tocar/${x.id}/0" style="background:var(--acorde);border-color:var(--acorde)">▶ Tocar</a>
-      <button class="btn primario" id="pdf">⬇ Exportar PDF</button>
-      <button class="btn primario" id="apresentacao" title="Só a letra, para o telão: apresentar, PowerPoint ou PDF">📽 Apresentação</button>
+      <a class="btn primario" href="#/tocar/${x.id}/0" style="background:var(--acorde);border-color:var(--acorde)"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>Tocar</a>
+      <button class="btn primario" id="pdf">Exportar PDF</button>
+      <button class="btn primario" id="apresentacao" title="Só a letra, para o telão: apresentar, PowerPoint ou PDF">Apresentação</button>
       <button class="btn" id="imprimir">Imprimir</button>
       <button class="btn" id="compartilhar">Compartilhar lista</button>
       ${soLer ? '' : '<button class="btn" id="dados">Editar dados</button>'}
       <button class="btn" id="duplicar">Duplicar</button>
-      ${!x.grupo && coordenador() ? '<button class="btn primario" id="enviar-grupo" title="A missa passa a ser do ministério: todos os membros veem">☁ Enviar para o ministério</button>' : ''}
+      ${!x.grupo && coordenador() ? '<button class="btn primario" id="enviar-grupo" title="A missa passa a ser do ministério: todos os membros veem">Enviar para o ministério</button>' : ''}
       ${soLer ? '' : '<button class="btn perigo" id="excluir">Excluir</button>'}
     </div>
     <div id="folheto" class="nao-imprimir"></div>
@@ -631,13 +651,13 @@ export function telaMissa(tela, id, modo) {
         <div class="info" style="flex:1;min-width:0">
           <div class="parte">${esc(it.rotulo || 'Oração Eucarística')}</div>
           <select data-acao="oe" aria-label="Qual Oração Eucarística"><option value="">— escolher a oração —</option>${ORACOES.map(([k, v]) => `<option value="${k}" ${it.oe === k ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>
-          ${it.oe ? `<div class="pequeno" style="margin-top:.3em">${it.sugerida ? '<span class="selo" title="Escolhida pela data: domingo e solenidade III, dia de semana II">sugerida, confirme com o padre</span> ' : ''}<button class="link-versao" data-acao="ver-oe">Ver o texto ▾</button></div>` : ''}
+          ${it.oe ? `<div class="pequeno" style="margin-top:.3em">${it.sugerida ? '<span class="selo" title="Escolhida pela data: domingo e solenidade III, dia de semana II">sugerida, confirme com o padre</span> ' : ''}<button class="link-versao" data-acao="ver-oe">Ver o texto</button></div>` : ''}
           <div class="oe-texto" hidden></div>
         </div>
         <div class="acoes">
           <button class="btn peq" data-acao="subir" title="Subir" ${i === 0 ? 'disabled' : ''}>↑</button>
           <button class="btn peq" data-acao="descer" title="Descer" ${i === x.itens.length - 1 ? 'disabled' : ''}>↓</button>
-          <button class="btn peq perigo" data-acao="remover" title="Remover">✕</button>
+          <button class="btn peq perigo" data-acao="remover" title="Remover"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
         </div></div>`;
       const m = it.chave && musica(it.chave);
       const def = defParte(it.parte);
@@ -650,7 +670,7 @@ export function telaMissa(tela, id, modo) {
           <div class="parte">${esc(it.rotulo || nomeParte(it.parte) || 'Canto')}${def?.opcional ? ' <span class="selo">opcional</span>' : ''}</div>
           ${chaveModo}
           ${reza ? '<div class="pequeno suave">Rezada: o povo responde falando, sem canto.</div>'
-            : m ? `<a href="#/musica/${esc(m.chave)}" class="nome" style="font-weight:600">${esc(m.nome)}</a>${m.complemento ? `<div class="comp pequeno suave">${esc(m.complemento)}</div>` : ''}${m.totalVersoes > 1 ? `<div class="pequeno"><button class="link-versao" data-acao="versao">${esc(rotuloVersao(m).titulo)} de ${m.totalVersoes} ▾</button></div>` : ''}`
+            : m ? `<a href="#/musica/${esc(m.chave)}" class="nome" style="font-weight:600">${esc(m.nome)}</a>${m.complemento ? `<div class="comp pequeno suave">${esc(m.complemento)}</div>` : ''}${m.totalVersoes > 1 ? `<div class="pequeno"><button class="link-versao" data-acao="versao">${esc(rotuloVersao(m).titulo)} de ${m.totalVersoes}</button></div>` : ''}`
             : it.chave ? '<span class="suave">Música não encontrada</span>' : `<span class="suave">— escolher canto${def?.opcional ? ' (ou deixar sem)' : ''} —</span>`}
         </div>
         ${m?.tom && !reza ? `<span class="tom" title="Tom">${esc(it.tom || estado.tons[m.chave] || m.tom)}</span>` : ''}
@@ -658,11 +678,11 @@ export function telaMissa(tela, id, modo) {
           ${reza ? '' : `<button class="btn peq primario" data-acao="trocar">${m ? 'Trocar' : 'Escolher'}</button>`}
           <button class="btn peq" data-acao="subir" title="Subir" ${i === 0 ? 'disabled' : ''}>↑</button>
           <button class="btn peq" data-acao="descer" title="Descer" ${i === x.itens.length - 1 ? 'disabled' : ''}>↓</button>
-          ${m && !reza ? '<button class="btn peq" data-acao="pers" title="Personalizar a cifra ou a letra (fica como versão personalizada)">✎ Personalizar</button>' : ''}
+          ${m && !reza ? '<button class="btn peq" data-acao="pers" title="Personalizar a cifra ou a letra (fica como versão personalizada)">Personalizar</button>' : ''}
           <button class="btn peq" data-acao="renomear" title="Renomear parte">Aa</button>
-          <button class="btn peq perigo" data-acao="remover" title="Remover">✕</button>
+          <button class="btn peq perigo" data-acao="remover" title="Remover"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
         </div></div>`;
-    }).join('') + `<button class="btn" id="add-parte">✚ Adicionar parte</button>`;
+    }).join('') + `<button class="btn" id="add-parte">Adicionar parte</button>`;
 
     corpo.addEventListener('change', e => {
       if (e.target.dataset.acao !== 'oe') return;
@@ -725,7 +745,7 @@ export function telaMissa(tela, id, modo) {
         const sec = document.createElement('section');
         sec.className = 'missa-cancao nao-imprimir';
         sec.innerHTML = `<div class="parte pequeno suave" style="text-transform:uppercase;letter-spacing:.04em">${esc(it.rotulo || 'Oração Eucarística')}</div>
-          <h2>${esc(nomeOracao(it.oe))}</h2><button class="btn peq" data-ver-oe>Ver o texto ▾</button><div class="oe-texto" hidden></div>`;
+          <h2>${esc(nomeOracao(it.oe))}</h2><button class="btn peq" data-ver-oe>Ver o texto</button><div class="oe-texto" hidden></div>`;
         sec.querySelector('[data-ver-oe]').onclick = e => mostrarOracao(e.currentTarget, sec.querySelector('.oe-texto'), it.oe);
         corpo.append(sec);
         continue;
@@ -736,7 +756,7 @@ export function telaMissa(tela, id, modo) {
       sec.className = 'missa-cancao';
       sec.id = 'canto-' + n++;
       sec.innerHTML = `<div class="barra" style="justify-content:space-between;margin:0"><div class="parte pequeno suave" style="text-transform:uppercase;letter-spacing:.04em">${esc(it.rotulo)}</div>
-        <button class="btn peq nao-imprimir" data-pers="${x.itens.indexOf(it)}">✎ Personalizar</button></div><h2>${esc(m.nome)}</h2>`;
+        <button class="btn peq nao-imprimir" data-pers="${x.itens.indexOf(it)}">Personalizar</button></div><h2>${esc(m.nome)}</h2>`;
       sec.querySelector('[data-pers]').onclick = e => personalizarItem(x, +e.currentTarget.dataset.pers);
       sec.append(painelCifra(m, { tomAlvo: it.tom || estado.tons[m.chave] || m.tom, compacto: true,
         aoMudarTom: t => { it.tom = t; salvar(); lembrarTom(m, t); } }));
@@ -803,11 +823,11 @@ export function telaMissa(tela, id, modo) {
 // Texto da Oração Eucarística dentro do app (página do Católico Orante, já na oração), como o vídeo
 function mostrarOracao(botao, alvo, id) {
   alvo.hidden = !alvo.hidden;
-  botao.textContent = alvo.hidden ? 'Ver o texto ▾' : 'Fechar o texto ▴';
+  botao.textContent = alvo.hidden ? 'Ver o texto' : 'Fechar o texto';
   if (!alvo.hidden && alvo.dataset.oe !== id) {
     alvo.dataset.oe = id;
     alvo.innerHTML = `<iframe class="oe-quadro" src="${esc(urlOracao(id))}" title="${esc(nomeOracao(id))}" loading="lazy" referrerpolicy="no-referrer"></iframe>
-      <div class="pequeno suave">Texto do <a href="${esc(urlOracao(id))}" target="_blank" rel="noopener">Católico Orante ↗</a> (sem internet não abre).</div>`;
+      <div class="pequeno suave">Texto do <a href="${esc(urlOracao(id))}" target="_blank" rel="noopener">Católico Orante</a> (sem internet não abre).</div>`;
   }
 }
 
@@ -823,7 +843,7 @@ function escolherCanto(x, it, aoEscolher) {
       <select id="p"><option value="">Todas as partes</option>${Object.entries(tx.partes).map(([k, v]) => `<option value="${k}" ${f.parte === +k ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>
     </div>
     <div class="barra" style="margin-top:8px">
-      <button class="btn peq primario" id="minha" title="Digitar ou colar uma cifra sua; ela entra nesta parte da missa">✚ Colocar uma cifra minha</button>
+      <button class="btn peq primario" id="minha" title="Digitar ou colar uma cifra sua; ela entra nesta parte da missa">Colocar uma cifra minha</button>
       ${it.chave ? '<button class="btn peq perigo" id="limpar">Deixar sem canto</button>' : ''}
     </div>
     <p class="pequeno suave" id="n"></p><div id="r"></div>`);
@@ -887,7 +907,7 @@ export function escolherMissaPara(m, tom) {
       ${x.itens.map((it, i) => `<button class="item" style="width:100%;text-align:left" data-i="${i}"><span class="info"><span class="nome">${esc(it.rotulo)}</span>
         <div class="comp">${it.chave && musica(it.chave) ? 'Substituir: ' + esc(musica(it.chave).nome) : 'vazio'}</div></span>
         ${(m.partes || []).includes(it.parte) ? '<span class="selo">sugerido</span>' : ''}</button>`).join('')}
-      <button class="btn" id="nova-parte">✚ Nova parte no fim</button>`);
+      <button class="btn" id="nova-parte">Nova parte no fim</button>`);
     const pronto = () => { salvar(); fechar(); aviso(`Adicionada a “${x.titulo}”`); };
     el.addEventListener('click', e => {
       const b = e.target.closest('[data-i]'); if (!b) return;
@@ -904,7 +924,7 @@ export function escolherMissaPara(m, tom) {
   const { el, fechar } = modal(`<h2 style="margin-top:0">Pôr “${esc(m.nome)}” na missa</h2>
     ${missas.map(x => `<button class="item" style="width:100%;text-align:left" data-id="${x.id}"><span class="info"><span class="nome">${esc(x.titulo)}</span>
       <div class="comp">${x.data ? new Date(x.data + 'T12:00').toLocaleDateString('pt-BR') : ''}</div></span></button>`).join('')}
-    <div class="barra"><button class="btn primario" id="nova">✚ Nova missa</button><button class="btn" data-fechar>Cancelar</button></div>`);
+    <div class="barra"><button class="btn primario" id="nova">Nova missa</button><button class="btn" data-fechar>Cancelar</button></div>`);
   el.addEventListener('click', e => {
     const b = e.target.closest('[data-id]'); if (!b) return;
     fechar(); colocar(achar(b.dataset.id));

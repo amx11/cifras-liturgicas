@@ -362,6 +362,46 @@ h1 .num { min-width: 0; margin-right: .2em; }
 .sum-item { display: flex; gap: .5em; align-items: baseline; padding: .3em .2em; border-bottom: 1px solid var(--borda, #e5e1d8); color: inherit; text-decoration: none; }
 .sum-item:hover { background: var(--realce, rgba(0,0,0,.04)); }
 .sum-nome { flex: 1; }
+/* Calendário litúrgico e Liturgia diária (Missas): cada um abre pelo seu botão, abaixo do "Ler QR code" */
+.painel-cal { scroll-margin-top: 90px; margin: .2em 0 1em; }
+.cal-nav { display: flex; align-items: center; gap: .5em; margin: .4em 0 .2em; }
+.cal-nav .cal-titulo { flex: 1; margin: 0; text-align: center; font-size: 1.1em; }
+.cal-nav [data-mes] { min-width: 44px; font-size: 1.2em; }
+.cal-lista { border-top: 1px solid var(--linha); }
+.cal-dia { border-bottom: 1px solid var(--linha); }
+.cal-dia > summary { display: flex; align-items: center; gap: .7em; padding: .55em .2em; cursor: pointer; list-style: none; }
+.cal-dia > summary::-webkit-details-marker { display: none; }
+.cal-num { display: flex; flex-direction: column; align-items: center; min-width: 2.6em; line-height: 1.1; }
+.cal-num b { font-size: 1.15em; font-variant-numeric: tabular-nums; }
+.cal-num small { color: var(--suave); font-size: .78em; }
+.cal-dia.dom .cal-num { color: var(--perigo); }
+.cal-cor { flex: none; width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, .25); }
+.cal-txt { flex: 1; display: flex; flex-direction: column; line-height: 1.3; }
+.cal-txt small { color: var(--suave); font-size: .82em; }
+.cal-dia.hoje > summary { background: var(--primaria-suave); border-radius: 10px; }
+.cal-corpo { padding: .2em .4em .9em 3.9em; }
+.cal-corpo p { margin: .35em 0; }
+.cal-outras { margin: .3em 0; padding-left: 1.1em; font-size: .92em; }
+@media (max-width: 420px) { .cal-corpo { padding-left: .6em; } }
+.lit { padding: .4em .2em; }
+.lit p { margin: .35em 0; }
+.lit-nome { display: flex; align-items: center; gap: .55em; font-size: 1.08em; margin: .2em 0 .4em !important; }
+.lit-nome small { display: block; font-size: .8em; }
+.lit-tit { font-size: 1em; margin: 1.1em 0 .3em; }
+.lit-abas { display: flex; flex-wrap: wrap; gap: .4em; margin: .5em 0 .2em; }
+.lit-texto { padding: .3em .1em; line-height: 1.6; font-size: 1.04em; }
+.lit-texto p { margin: .55em 0; }
+.lit-ref { font-weight: 700; color: var(--primaria); }
+.lit-refrao { font-weight: 700; }
+.lit-v { font-size: .62em; color: var(--suave); margin-right: .15em; }
+/* Sugestões de repertório no Sumário: um item por data, aberto como os tempos */
+.sum-rep { border-bottom: 1px solid var(--linha); }
+.sum-rep > summary { cursor: pointer; padding: .55em .2em; line-height: 1.45; }
+.sum-rep-data { color: var(--suave); text-transform: capitalize; }
+.sum-rep-tempo { display: inline-block; font-size: .8em; padding: 0 .55em; margin-left: .2em; border-radius: 99px; border: 1px solid var(--cor); color: var(--cor); white-space: nowrap; }
+.sum-rep-corpo { padding: 0 0 .8em .9em; }
+.sum-rep-corpo .sum-parte { margin-top: .7em; }
+.sum-rep-usar { margin-top: .8em; }
 
 /* Folheto "O Dia do Senhor" */
 .folheto-cartao { margin: .6em 0; }
@@ -839,3 +879,41 @@ body.modo-tocar::after { animation-play-state: paused; }
 .tr-resultado.nota-excelente { border-color: #2e8b57; } .tr-resultado.nota-excelente .tr-nota { color: #1f6e43; }
 @media (prefers-color-scheme: dark) { :root:not([data-tema="claro"]):not([data-tema="ceu"]) .nota-selo.nota-ruim { color: #ff8a80; } :root:not([data-tema="claro"]):not([data-tema="ceu"]) .nota-selo.nota-bom { color: #ffd166; } :root:not([data-tema="claro"]):not([data-tema="ceu"]) .nota-selo.nota-excelente { color: #7fd6a3; } }
 :root[data-tema="escuro"] .nota-selo.nota-ruim { color: #ff8a80; } :root[data-tema="escuro"] .nota-selo.nota-bom { color: #ffd166; } :root[data-tema="escuro"] .nota-selo.nota-excelente { color: #7fd6a3; }
+
+/* Ícones de traço (sprite no index.html): só em botões sem texto e nos controles de mídia */
+.ic { width: 1.15em; height: 1.15em; flex: none; vertical-align: -.2em; margin-right: .4em; }
+.ic:only-child, button > .ic:last-child:first-child { margin-right: 0; }
+.topo-missa .ic { width: 14px; height: 14px; margin-right: 0; vertical-align: 0; }
+/* Botões translúcidos: o fundo (céu) aparece através deles, com desfoque, como a barra de abas */
+:root { --btn-vidro: color-mix(in srgb, var(--cartao) 52%, transparent); --btn-vidro-primario: color-mix(in srgb, var(--primaria) 80%, transparent); }
+.btn { background: var(--btn-vidro); border-color: color-mix(in srgb, var(--linha) 70%, transparent); -webkit-backdrop-filter: blur(10px) saturate(1.3); backdrop-filter: blur(10px) saturate(1.3); }
+.btn.primario { background: var(--btn-vidro-primario); border-color: rgba(255, 255, 255, .3); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 2px 8px var(--anel); }
+.btn:hover { border-color: var(--primaria); }
+.segmento .btn { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.barra-cifra .btn[aria-pressed=true] { background: var(--primaria-suave); }
+.ap-opcoes .btn.certo { background: #2e8b57; } .ap-opcoes .btn.errado { background: var(--perigo); }
+.chip { background: var(--btn-vidro); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.chip[aria-pressed=true] { background: var(--cor, var(--primaria)); }
+.segmento, .tons button:not(.atual) { background: var(--btn-vidro); -webkit-backdrop-filter: blur(10px) saturate(1.3); backdrop-filter: blur(10px) saturate(1.3); }
+/* Botões azuis: luz dourada vinda do alto (o dourado da cruz do logo), como sol atravessando as nuvens.
+   Ao tocar, uma faixa de luz passa pelo botão — só como resposta ao toque, nunca sozinha. */
+:root { --luz: 255, 210, 122; }
+.btn.primario {
+  position: relative; overflow: hidden; isolation: isolate;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, 0) 48%),
+    linear-gradient(180deg, color-mix(in srgb, var(--primaria) 62%, #7fc0ff 38%), color-mix(in srgb, var(--primaria) 90%, #000 10%));
+  border: 1px solid rgba(var(--luz), .8);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 0 0 3px rgba(var(--luz), .16), 0 0 14px rgba(var(--luz), .32), 0 4px 12px var(--anel);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, .2);
+}
+.btn.primario::after {
+  content: ""; position: absolute; inset: -20% auto -20% -60%; width: 45%; z-index: -1; pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(var(--luz), .3), rgba(255, 255, 255, .65), rgba(var(--luz), .3), transparent);
+  transform: skewX(-18deg); opacity: 0;
+}
+.btn.primario.luz::after { animation: luz-passa .6s ease-out; }
+@keyframes luz-passa { 0% { left: -60%; opacity: 1; } 100% { left: 125%; opacity: 0; } }
+@media (hover: hover) { .btn.primario:hover { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 0 0 3px rgba(var(--luz), .26), 0 0 20px rgba(var(--luz), .45), 0 6px 16px var(--anel); } }
+.btn.primario:active { transform: translateY(1px); }
+@media (prefers-reduced-motion: reduce) { .btn.primario.luz::after { animation: none; } .btn.primario:active { transform: none; } }

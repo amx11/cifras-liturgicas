@@ -113,9 +113,9 @@ export function apresentacaoMissa(x) {
     <img id="prev-capa" alt="Prévia da capa" style="width:100%;max-width:360px;border-radius:6px;display:block;margin:4px 0 8px">
     <label style="display:block;margin:6px 0">Cores: <select id="tema"><option value="tempo" selected>projetor na parede: fundo preto, refrão na cor do tempo (recomendado)</option><option value="escuro">fundo preto, refrão dourado</option><option value="claro">fundo branco, letra preta (só para TV ou tela)</option><option value="azul">fundo azul, letra branca</option></select></label>
     <div class="barra" style="flex-wrap:wrap">
-      <button class="btn primario" id="agora">▶ Apresentar agora</button>
-      <button class="btn" id="pptx">⬇ PowerPoint (.pptx)</button>
-      <button class="btn" id="pdf">⬇ PDF (slides)</button>
+      <button class="btn primario" id="agora"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>Apresentar agora</button>
+      <button class="btn" id="pptx">Baixar PowerPoint (.pptx)</button>
+      <button class="btn" id="pdf">Baixar PDF (slides)</button>
       <button class="btn" data-fechar>Fechar</button>
     </div>
     <p id="msg" class="pequeno suave">No telão: toque/clique ou use as setas para passar; Esc para sair; B deixa a tela preta.</p>`);
@@ -135,13 +135,13 @@ export function apresentacaoMissa(x) {
   el.querySelector('#agora').onclick = () => { const s = slidesDaMissa(x, opcoes()); fechar(); apresentar(s, tema()); };
   el.querySelector('#pptx').onclick = async e => {
     e.target.disabled = true; msg.textContent = 'Gerando o PowerPoint...';
-    try { await gerarPptx(slidesDaMissa(x, opcoes()), tema(), nomeArq('pptx')); msg.textContent = '✓ PowerPoint baixado.'; }
+    try { await gerarPptx(slidesDaMissa(x, opcoes()), tema(), nomeArq('pptx')); msg.textContent = 'PowerPoint baixado.'; }
     catch (err) { msg.textContent = 'Não foi possível gerar o PowerPoint: ' + err.message; }
     e.target.disabled = false;
   };
   el.querySelector('#pdf').onclick = async e => {
     e.target.disabled = true; msg.textContent = 'Gerando o PDF...';
-    try { await gerarPdfSlides(slidesDaMissa(x, opcoes()), tema(), nomeArq('pdf')); msg.textContent = '✓ PDF baixado.'; }
+    try { await gerarPdfSlides(slidesDaMissa(x, opcoes()), tema(), nomeArq('pdf')); msg.textContent = 'PDF baixado.'; }
     catch (err) { msg.textContent = 'Não foi possível gerar o PDF: ' + err.message; }
     e.target.disabled = false;
   };

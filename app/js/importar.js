@@ -114,7 +114,7 @@ export function telaImportar(tela) {
     <h1>Colocar cifra</h1>
     <p class="pequeno suave" style="margin-top:-.4em">Digite ou cole a sua cifra, ou leia de foto, PDF, partitura, áudio ou YouTube. Ela fica nas suas músicas e pode entrar em qualquer missa.</p>
     <div class="cartao">
-      <h2 style="margin-top:0">🎼 Escrever partitura</h2>
+      <h2 style="margin-top:0">Escrever partitura</h2>
       <p class="pequeno suave">Escreva a melodia nota por nota no teclado de piano (ou no teclado do computador), com a letra embaixo de cada nota e os acordes. O app toca para você conferir, gera a cifra junto e deixa trocar o tom da partitura.</p>
       <a class="btn primario" href="#/partitura/nova">Escrever partitura</a>
     </div>
@@ -123,7 +123,7 @@ export function telaImportar(tela) {
       <p class="pequeno suave">Tire uma foto da folha de cifra (ou escolha a imagem / o PDF escaneado): o app lê a letra e os acordes, coloca cada acorde na sílaba certa e abre para você conferir com o original ao lado. Funciona sem internet. Várias fotos de uma vez = páginas da mesma música, na ordem escolhida.</p>
       <p class="pequeno suave">Dica: foto de frente, folha inteira e reta, boa luz, sem sombra.</p>
       <div class="barra">
-        <label class="btn primario">📷 Tirar foto<input type="file" id="foto-cam" accept="image/*" capture="environment" hidden></label>
+        <label class="btn primario">Tirar foto<input type="file" id="foto-cam" accept="image/*" capture="environment" hidden></label>
         <label class="btn">Escolher fotos ou PDF<input type="file" id="foto" accept="image/*,application/pdf,.pdf" multiple hidden></label>
       </div>
       <div id="res-foto" class="pequeno" style="white-space:pre-wrap"></div>

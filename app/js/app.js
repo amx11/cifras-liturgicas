@@ -75,26 +75,26 @@ export function painelCifra(m, { tomAlvo, aoMudarTom, compacto = false } = {}) {
         <div class="tons" role="group" aria-label="Escolher tom">${botoesTom}<span class="tons-semi"><button type="button" data-semi="-1" title="Meio tom abaixo" aria-label="Meio tom abaixo">−½</button><button type="button" data-semi="1" title="Meio tom acima" aria-label="Meio tom acima">+½</button></span></div>
         </div>` : ''}
       ${m.chordpro && original ? `<div class="barra controles-extra nao-imprimir">
-          <span class="instrumentos" role="group" aria-label="Ver os acordes no instrumento"><span class="pequeno suave">Acordes no:</span>${INSTRUMENTOS.map(([k, v]) => `<button type="button" class="btn peq${estado.prefs.instrumento === k ? ' primario' : ''}" data-instrumento="${k}" aria-pressed="${estado.prefs.instrumento === k}">${v}</button>`).join('')}${estado.prefs.instrumento ? '<button type="button" class="btn peq" data-instrumento="" title="Ocultar os desenhos dos acordes">✕ Ocultar</button>' : ''}</span>
+          <span class="instrumentos" role="group" aria-label="Ver os acordes no instrumento"><span class="pequeno suave">Acordes no:</span>${INSTRUMENTOS.map(([k, v]) => `<button type="button" class="btn peq${estado.prefs.instrumento === k ? ' primario' : ''}" data-instrumento="${k}" aria-pressed="${estado.prefs.instrumento === k}">${v}</button>`).join('')}${estado.prefs.instrumento ? '<button type="button" class="btn peq" data-instrumento="" title="Ocultar os desenhos dos acordes">Ocultar</button>' : ''}</span>
           ${estado.prefs.instrumento ? `<span class="instrumentos niveis" role="group" aria-label="Nível">${NIVEIS.map(([k, v]) => `<button type="button" class="btn peq${(estado.prefs.nivel || 'medio') === k ? ' primario' : ''}" data-nivel="${k}" aria-pressed="${(estado.prefs.nivel || 'medio') === k}">${v}</button>`).join('')}</span>` : ''}
           <span class="pequeno suave">Original: <b>${esc(original)}</b>${m.outrosTons?.length ? ` (o PDF da arquidiocese traz também em ${m.outrosTons.map(esc).join(', ')})` : ''}${ultimoTom() && ultimoTom() !== original ? ` · Última vez: <b>${esc(ultimoTom())}</b>` : ''}${alvo !== original ? ` · ${capo(alvo)}` : ''}</span>
         </div>` : ''}
-      ${m.chordpro && original && estado.prefs.instrumento ? `<div class="diagramas nao-imprimir" aria-label="Acordes da música no ${esc(INSTRUMENTOS.find(([k]) => k === estado.prefs.instrumento)?.[1] || '')}"><div class="barra" style="justify-content:space-between;margin:0 0 4px"><b class="pequeno">Acordes no ${esc(INSTRUMENTOS.find(([k]) => k === estado.prefs.instrumento)?.[1] || '')}</b><button type="button" class="btn peq" data-instrumento="">✕ Ocultar desenhos</button></div>${diagramas(acordesDaMusica(m.chordpro, semi, bemol), estado.prefs.instrumento)}</div>` : ''}
-      ${m.museScore && !m.daPartitura?.formato?.startsWith('musescore') ? `<p class="pequeno suave nao-imprimir" style="margin:4px 0">✓ Acordes conferidos com o arquivo MuseScore da arquidiocese (acorde e sílaba nota a nota)${m.museScore.movidos ? ` — ${m.museScore.movidos} ${m.museScore.movidos === 1 ? 'acorde corrigido' : 'acordes corrigidos'}` : ''}${m.museScore.estrofes ? ` — acordes de ${m.museScore.estrofes} ${m.museScore.estrofes === 1 ? 'estrofe completados' : 'estrofes completados'}` : ''}.</p>` : ''}
-      ${m.conferida && !m.daPartitura && !m.museScore ? `<p class="pequeno suave nao-imprimir" style="margin:4px 0">✓ Acordes conferidos com a partitura${m.conferida.movidos ? ` (${m.conferida.movidos} ${m.conferida.movidos === 1 ? 'acorde corrigido' : 'acordes corrigidos'} para a sílaba da nota)` : ''}.</p>` : ''}
+      ${m.chordpro && original && estado.prefs.instrumento ? `<div class="diagramas nao-imprimir" aria-label="Acordes da música no ${esc(INSTRUMENTOS.find(([k]) => k === estado.prefs.instrumento)?.[1] || '')}"><div class="barra" style="justify-content:space-between;margin:0 0 4px"><b class="pequeno">Acordes no ${esc(INSTRUMENTOS.find(([k]) => k === estado.prefs.instrumento)?.[1] || '')}</b><button type="button" class="btn peq" data-instrumento="">Ocultar desenhos</button></div>${diagramas(acordesDaMusica(m.chordpro, semi, bemol), estado.prefs.instrumento)}</div>` : ''}
+      ${m.museScore && !m.daPartitura?.formato?.startsWith('musescore') ? `<p class="pequeno suave nao-imprimir" style="margin:4px 0">Acordes conferidos com o arquivo MuseScore da arquidiocese (acorde e sílaba nota a nota)${m.museScore.movidos ? ` — ${m.museScore.movidos} ${m.museScore.movidos === 1 ? 'acorde corrigido' : 'acordes corrigidos'}` : ''}${m.museScore.estrofes ? ` — acordes de ${m.museScore.estrofes} ${m.museScore.estrofes === 1 ? 'estrofe completados' : 'estrofes completados'}` : ''}.</p>` : ''}
+      ${m.conferida && !m.daPartitura && !m.museScore ? `<p class="pequeno suave nao-imprimir" style="margin:4px 0">Acordes conferidos com a partitura${m.conferida.movidos ? ` (${m.conferida.movidos} ${m.conferida.movidos === 1 ? 'acorde corrigido' : 'acordes corrigidos'} para a sílaba da nota)` : ''}.</p>` : ''}
       ${m.daPartitura && m.originalPdf ? `<div class="ocr-aviso nao-imprimir">
-          <span>${m.daPartitura.transcrita ? (m.daPartitura.sugeridos ? '⚠ A partitura não traz acordes: os acordes desta cifra são sugeridos' : '🎼 Cifra transcrita da partitura' + (m.daPartitura.duvidas?.length ? ` — confira: <b>${esc(m.daPartitura.duvidas.join('; '))}</b>` : '')) : m.daPartitura.formato === 'musescore' ? '🎼 Cifra montada do arquivo MuseScore da arquidiocese (acorde e sílaba exatos, nota a nota)' : m.daPartitura.revisar ? '⚠ Cifra montada a partir da partitura, com pontos a conferir' : m.daPartitura.revisada ? '✓ Cifra montada a partir da partitura e revisada' : '🎼 Cifra montada a partir da partitura (acordes na sílaba da nota)'}.</span>
+          <span>${m.daPartitura.transcrita ? (m.daPartitura.sugeridos ? 'A partitura não traz acordes: os acordes desta cifra são sugeridos' : 'Cifra transcrita da partitura' + (m.daPartitura.duvidas?.length ? ` — confira: <b>${esc(m.daPartitura.duvidas.join('; '))}</b>` : '')) : m.daPartitura.formato === 'musescore' ? 'Cifra montada do arquivo MuseScore da arquidiocese (acorde e sílaba exatos, nota a nota)' : m.daPartitura.revisar ? 'Cifra montada a partir da partitura, com pontos a conferir' : m.daPartitura.revisada ? 'Cifra montada a partir da partitura e revisada' : 'Cifra montada a partir da partitura (acordes na sílaba da nota)'}.</span>
           <button type="button" class="btn peq" data-ver-original>Ver original</button>
           ${m.origem === 'arquipoa' ? `<button type="button" class="btn peq${m.daPartitura.revisar ? ' primario' : ''}" data-revisar>Revisar</button>` : ''}
         </div><div class="original-escaneado" hidden></div>` : ''}
       ${m.ocr && m.pdfImagem ? `<div class="ocr-aviso nao-imprimir">
-          <span>${m.ocr.revisar ? '⚠ Convertida automaticamente do PDF escaneado, com acordes a conferir' + (m.ocr.duvidas?.length ? `: <b>${esc(m.ocr.duvidas.slice(0, 6).join(', '))}</b>` : '') : m.ocr.revisada ? '✓ Convertida do PDF escaneado e revisada' : 'Convertida automaticamente do PDF escaneado'}.</span>
+          <span>${m.ocr.revisar ? 'Convertida automaticamente do PDF escaneado, com acordes a conferir' + (m.ocr.duvidas?.length ? `: <b>${esc(m.ocr.duvidas.slice(0, 6).join(', '))}</b>` : '') : m.ocr.revisada ? 'Convertida do PDF escaneado e revisada' : 'Convertida automaticamente do PDF escaneado'}.</span>
           <button type="button" class="btn peq" data-ver-original>Ver original</button>
           ${m.origem === 'arquipoa' ? `<button type="button" class="btn peq${m.ocr.revisar ? ' primario' : ''}" data-revisar>Revisar</button>` : ''}
         </div><div class="original-escaneado" hidden></div>` : ''}
       ${m.cabecalho?.length ? `<div class="cabecalho">${m.cabecalho.map(esc).join('<br>')}</div>` : ''}
       ${m.chordpro ? `<div class="cifra${estado.prefs.mono ? ' mono' : ''}">${renderizarHTML(m.chordpro, { semitons: semi, bemol, mostrarAcordes: mostrar })}</div>`
-        : m.pdfImagem ? `<p class="escaneada-aviso nao-imprimir">Cifra escaneada (imagem do PDF original): aparece como no papel e <b>não dá para trocar o tom</b>. Para transpor, digite a cifra olhando o original.${m.origem === 'arquipoa' ? ' <button type="button" class="btn peq primario" data-revisar>✎ Digitar a cifra</button>' : ''}</p><div class="escaneada"></div>`
+        : m.pdfImagem ? `<p class="escaneada-aviso nao-imprimir">Cifra escaneada (imagem do PDF original): aparece como no papel e <b>não dá para trocar o tom</b>. Para transpor, digite a cifra olhando o original.${m.origem === 'arquipoa' ? ' <button type="button" class="btn peq primario" data-revisar>Digitar a cifra</button>' : ''}</p><div class="escaneada"></div>`
         : `<p class="vazio">Esta música não tem cifra nem letra no acervo.${m.partitura ? ' Veja a partitura.' : ''}</p>`}`;
     const esc_ = wrap.querySelector('.escaneada');
     if (esc_) requestAnimationFrame(() => desenharPDF(m.pdfImagem, esc_));
@@ -117,7 +117,7 @@ export function painelCifra(m, { tomAlvo, aoMudarTom, compacto = false } = {}) {
       const inst = estado.prefs.instrumento || 'violao';
       modal(`<div class="barra" style="justify-content:space-between;margin-top:0"><b>${esc(nome)}</b><button class="btn peq" data-fechar>Fechar</button></div>
         ${diagramas(seq.includes(nome) ? seq : [nome], inst, nome)}
-        ${inst === 'violao' ? '<p class="pequeno"><a href="#/aprender/ler-desenho" data-fechar>❓ Como ler este desenho</a> · <a href="#/aprender" data-fechar>Aprender violão</a></p>' : ''}
+        ${inst === 'violao' ? '<p class="pequeno"><a href="#/aprender/ler-desenho" data-fechar>Como ler este desenho</a> · <a href="#/aprender" data-fechar>Aprender violão</a></p>' : ''}
         <p class="pequeno suave">Escolha o instrumento em “Acordes no:”, em cima da cifra.</p>`);
       return;
     }
@@ -216,11 +216,11 @@ function telaMusicas() {
   }
   tela.innerHTML = `
     <div class="barra" style="justify-content:space-between;align-items:center;margin:0"><h1 style="margin:0">Músicas</h1>
-      <a class="btn primario" href="#/importar" title="Digitar, colar, ou ler de foto, PDF, partitura, áudio ou YouTube">✚ Colocar cifra</a></div>
+      <a class="btn primario" href="#/importar" title="Digitar, colar, ou ler de foto, PDF, partitura, áudio ou YouTube">Colocar cifra</a></div>
     ${x ? `<div class="montando"><span>Montando <b>${esc(x.titulo)}</b>${slot ? ` · escolhendo <b>${esc(slot.rotulo)}</b>` : ''}</span>
-      <span class="suave">Toque no <b>＋</b> para pôr o canto na missa.</span>
+      <span class="suave">Toque no <b>+</b> para pôr o canto na missa.</span>
       ${slot ? '<button class="chip" id="sem-foco">Ver todas as partes</button>' : ''}</div>`
-      : `<div class="montando"><span>Para montar uma missa, crie uma: o tempo litúrgico vem da data.</span><button class="chip" id="criar-missa">✚ Nova missa</button></div>`}
+      : `<div class="montando"><span>Para montar uma missa, crie uma: o tempo litúrgico vem da data.</span><button class="chip" id="criar-missa">Nova missa</button></div>`}
     <input type="search" id="busca" placeholder="Buscar por título ou trecho da letra" value="${esc(filtro.termo || '')}" autocomplete="off">
     <div class="chips" role="group" aria-label="Tempo litúrgico">
       <button class="chip" data-tempo="" aria-pressed="${filtro.tempo == null}">Todos</button>
@@ -249,7 +249,7 @@ function telaMusicas() {
     if (filtro.partitura) res = res.filter(m => m.daPartitura);
     document.getElementById('contagem').textContent = `${res.length} ${res.length === 1 ? 'música' : 'músicas'}${parcial ? ' com parte das palavras (nenhuma tem todas)' : ''}`;
     // Com busca por texto, mantém a ordem de relevância; sem busca, ordem alfabética com letras
-    const opcoes = m => ({ extra: x ? `<button class="add-missa" data-add="${esc(m.chave)}" title="Pôr na missa${slot ? ' (' + esc(slot.rotulo) + ')' : ''}" aria-label="Pôr ${esc(m.nome)} na missa">＋</button>` : '' });
+    const opcoes = m => ({ extra: x ? `<button class="add-missa" data-add="${esc(m.chave)}" title="Pôr na missa${slot ? ' (' + esc(slot.rotulo) + ')' : ''}" aria-label="Pôr ${esc(m.nome)} na missa"><svg class="ic" aria-hidden="true"><use href="#i-mais"/></svg></button>` : '' });
     document.getElementById('resultados').innerHTML = filtro.termo
       ? (res.length ? res.slice(0, 300).map(m => itemMusica(m, opcoes(m))).join('') : '<p class="vazio">Nenhuma música encontrada.</p>')
       : listaAlfabetica(res, opcoes);
@@ -294,37 +294,37 @@ function telaMusica(chave) {
   const partes = (m.partes || []).map(nomeParte).filter(Boolean).join(' · ');
   tela.innerHTML = `
     <div class="cifra-topo">
-      <div><h1>${m.num ? `<span class="num">${m.num}</span> ` : ''}${esc(m.nome)} <button class="btn peq nao-imprimir" id="renomear" title="Editar o nome e a linha de baixo (autor, complemento)">✎ Nome</button></h1>
+      <div><h1>${m.num ? `<span class="num">${m.num}</span> ` : ''}${esc(m.nome)} <button class="btn peq nao-imprimir" id="renomear" title="Editar o nome e a linha de baixo (autor, complemento)" aria-label="Editar o nome"><svg class="ic" aria-hidden="true"><use href="#i-lapis"/></svg></button></h1>
         ${m.complemento ? `<div class="suave">${esc(m.complemento)}</div>` : ''}
         <div class="pequeno suave">${esc((m.tempos || []).map(nomeTempo).join(' · '))}${partes ? ' — ' + esc(partes) : ''}</div></div>
     </div>
     ${barraVersoes(m)}
     <div class="barra barra-cifra nao-imprimir">
-      <button class="btn primario" id="add-missa">✚ Pôr na missa</button>
+      <button class="btn primario" id="add-missa">Pôr na missa</button>
       <span class="segmento" role="group" aria-label="Tamanho da letra">
         <button class="btn" id="fonte-menos" aria-label="Diminuir letra" title="Diminuir letra">A−</button>
         <span class="seg-valor" id="fonte-valor" aria-live="polite">${estado.prefs.fonte}</span>
         <button class="btn" id="fonte-mais" aria-label="Aumentar letra" title="Aumentar letra">A+</button>
       </span>
       <button class="btn" id="acordes" aria-pressed="${!estado.prefs.mostrarAcordes}">${estado.prefs.mostrarAcordes ? 'Ocultar acordes' : 'Mostrar acordes'}</button>
-      <button class="btn" id="rolar">▶ Rolar</button>
+      <button class="btn" id="rolar"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>Rolar</button>
       <details class="menu-mais">
         <summary class="btn" aria-label="Mais opções">⋯ Mais</summary>
         <div class="menu">
           <button type="button" class="menu-item" id="copiar">Copiar a cifra</button>
-          <button type="button" class="menu-item" id="editar" title="${m.origem === 'minha' ? 'Editar esta música' : 'Alterar a cifra ou a letra; fica salva como versão personalizada e o original não muda'}">✎ ${m.origem === 'minha' ? 'Editar' : 'Personalizar'}</button>
-          ${m.pdf ? `<a class="menu-item" href="${esc(m.pdf)}" target="_blank" rel="noopener">PDF da arquidiocese ↗</a>` : ''}
-          ${m.partituraEditor ? `<a class="menu-item" href="#/partitura/${esc(encodeURIComponent(m.chave))}">✎ Editar partitura</a>` : m.chordpro ? `<a class="menu-item" href="#/partitura/nova/${esc(encodeURIComponent(m.chave))}">🎼 Escrever a partitura desta música</a>` : ''}
-          ${m.partituraLocal || m.musicxml || m.partituraEditor ? `<button type="button" class="menu-item" id="ver-partitura">Partitura${m.musicxml || m.partituraEditor ? ' (troca o tom)' : ''}</button>` : m.partitura ? `<a class="menu-item" href="${esc(m.partitura)}" target="_blank" rel="noopener">Partitura no site ↗</a>` : ''}
+          <button type="button" class="menu-item" id="editar" title="${m.origem === 'minha' ? 'Editar esta música' : 'Alterar a cifra ou a letra; fica salva como versão personalizada e o original não muda'}">${m.origem === 'minha' ? 'Editar' : 'Personalizar'}</button>
+          ${m.pdf ? `<a class="menu-item" href="${esc(m.pdf)}" target="_blank" rel="noopener">PDF da arquidiocese</a>` : ''}
+          ${m.partituraEditor ? `<a class="menu-item" href="#/partitura/${esc(encodeURIComponent(m.chave))}">Editar partitura</a>` : m.chordpro ? `<a class="menu-item" href="#/partitura/nova/${esc(encodeURIComponent(m.chave))}">Escrever a partitura desta música</a>` : ''}
+          ${m.partituraLocal || m.musicxml || m.partituraEditor ? `<button type="button" class="menu-item" id="ver-partitura">Partitura${m.musicxml || m.partituraEditor ? ' (troca o tom)' : ''}</button>` : m.partitura ? `<a class="menu-item" href="${esc(m.partitura)}" target="_blank" rel="noopener">Partitura no site</a>` : ''}
           ${m.youtube ? `<button type="button" class="menu-item" id="yt">Vídeo do YouTube</button>` : ''}
-          ${(m.audios || (m.audio ? [m.audio] : [])).map((u, i, l) => `<button type="button" class="menu-item" data-audio="${esc(u)}">Ouvir o áudio${l.length > 1 ? ' ' + (i + 1) : ''}</button><a class="menu-item" href="${esc(u)}" target="_blank" rel="noopener">Abrir o áudio${l.length > 1 ? ' ' + (i + 1) : ''} ↗${m.audioQuebrado ? ' (erro no site da arquidiocese)' : ''}</a>`).join('')}
+          ${(m.audios || (m.audio ? [m.audio] : [])).map((u, i, l) => `<button type="button" class="menu-item" data-audio="${esc(u)}">Ouvir o áudio${l.length > 1 ? ' ' + (i + 1) : ''}</button><a class="menu-item" href="${esc(u)}" target="_blank" rel="noopener">Abrir o áudio${l.length > 1 ? ' ' + (i + 1) : ''}${m.audioQuebrado ? ' (erro no site da arquidiocese)' : ''}</a>`).join('')}
         </div>
       </details>
     </div>
     <div id="midia"></div>
     <div id="partitura-box" class="cartao nao-imprimir" hidden><div class="barra" style="justify-content:space-between;margin:0 0 8px"><span><b>Partitura</b> <span class="pequeno suave" id="part-info"></span></span>
       ${m.musicxml || m.partituraEditor ? `<span class="barra instrumentos" role="group" aria-label="Partitura para" id="part-inst" style="margin:0;flex-basis:100%"><span class="pequeno suave">Para:</span>${INSTR_PARTITURA.map(([k, v]) => `<button type="button" class="btn peq${k === instrumentoPartitura() ? ' primario' : ''}" data-part-inst="${k}" aria-pressed="${k === instrumentoPartitura()}">${v}</button>`).join('')}</span>` : ''}
-      <span class="barra" style="margin:0">${m.musicxml && m.partituraLocal ? '<button type="button" class="btn peq" id="part-pdf">Ver o PDF original</button>' : ''}${m.partitura ? `<a class="pequeno" href="${esc(m.partitura)}" target="_blank" rel="noopener">abrir no site da arquidiocese ↗</a>` : ''}</span></div><div id="partitura-pdf"></div></div>
+      <span class="barra" style="margin:0">${m.musicxml && m.partituraLocal ? '<button type="button" class="btn peq" id="part-pdf">Ver o PDF original</button>' : ''}${m.partitura ? `<a class="pequeno" href="${esc(m.partitura)}" target="_blank" rel="noopener">abrir no site da arquidiocese</a>` : ''}</span></div><div id="partitura-pdf"></div></div>
     <div id="painel"></div>`;
   const painel = painelCifra(m, {
     tomAlvo: estado.tons[chave],
@@ -463,14 +463,14 @@ function rolagem(botao) {
   botao.onclick = () => {
     v = (v + 1) % velocidades.length;
     cancelAnimationFrame(rolando);
-    botao.textContent = v ? `⏸ Rolar ${v}x` : '▶ Rolar';
+    botao.innerHTML = v ? `<svg class="ic" aria-hidden="true"><use href="#i-pausa"/></svg>Rolar ${v}x` : '<svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>Rolar';
     if (!v) return;
     let ultimo = performance.now(), acumulado = 0;
     const passo = agora => {
       acumulado += (agora - ultimo) / 1000 * velocidades[v];
       ultimo = agora;
       if (acumulado >= 1) { window.scrollBy(0, Math.floor(acumulado)); acumulado %= 1; }
-      if (window.innerHeight + window.scrollY >= document.body.scrollHeight - 2) { botao.textContent = '▶ Rolar'; v = 0; return; }
+      if (window.innerHeight + window.scrollY >= document.body.scrollHeight - 2) { botao.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>Rolar'; v = 0; return; }
       rolando = requestAnimationFrame(passo);
     };
     rolando = requestAnimationFrame(passo);
@@ -512,9 +512,9 @@ export function telaEditar(chave, inicial = {}, opts = {}) {
       <label class="campo"><span>Cifra em ChordPro (acordes entre colchetes: <code>[G]Senhor, ten[D]de piedade</code>). Pode colar também cifra com acordes em cima da letra.</span>
         <textarea name="chordpro" spellcheck="false">${esc(d.chordpro)}</textarea></label>
       <div class="barra">
-        <button class="btn primario" type="submit">${revisar ? '✓ Salvar correção' : derivada ? 'Salvar versão personalizada' : 'Salvar'}</button>
+        <button class="btn primario" type="submit">${revisar ? 'Salvar correção' : derivada ? 'Salvar versão personalizada' : 'Salvar'}</button>
         <button class="btn" type="button" id="converter">Converter acordes em cima da letra</button>
-        ${!m ? '<label class="btn">📷 Ler de foto ou PDF<input type="file" id="ler-foto" accept="image/*,application/pdf,.pdf" multiple hidden></label>' : ''}
+        ${!m ? '<label class="btn">Ler de foto ou PDF<input type="file" id="ler-foto" accept="image/*,application/pdf,.pdf" multiple hidden></label>' : ''}
         <button class="btn" type="button" id="previa">Pré-visualizar</button>
         ${m?.origem === 'minha' ? '<button class="btn perigo" type="button" id="excluir">Excluir</button>' : ''}
         <button class="btn" type="button" id="cancelar">Cancelar</button>
@@ -690,7 +690,7 @@ async function cartaoOffline($) {
       const s = await off.situacao();
       if (!document.body.contains(info)) return;
       const livre = s.espaco?.quota ? ` · espaço livre no aparelho: ${off.mb(s.espaco.quota - s.espaco.usage)}` : '';
-      if (!s.faltam.length) { info.innerHTML = `✓ <b>Acervo inteiro guardado</b> (${s.total} arquivos, ${off.mb(s.bytes)}): cifras, partituras e PDFs abrem sem internet. As novidades são baixadas sozinhas quando houver internet.`; botao.hidden = true; return; }
+      if (!s.faltam.length) { info.innerHTML = `<b>Acervo inteiro guardado</b> (${s.total} arquivos, ${off.mb(s.bytes)}): cifras, partituras e PDFs abrem sem internet. As novidades são baixadas sozinhas quando houver internet.`; botao.hidden = true; return; }
       const parcial = s.faltam.length < s.total;
       info.innerHTML = parcial ? `Guardados ${s.total - s.faltam.length} de ${s.total} arquivos. Faltam <b>${off.mb(s.bytesFaltam)}</b>${livre}.`
         : `Guarda no aparelho todas as cifras, partituras e PDFs (<b>${off.mb(s.bytes)}</b>) para abrir tudo sem internet. Use o Wi-Fi${livre}.`;
@@ -825,3 +825,11 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && new Date().toDateString() !== diaVisto) { diaVisto = new Date().toDateString(); automatica(); }
 });
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+// botões azuis: a faixa de luz dourada passa a cada toque (CSS .btn.primario.luz); a classe sai quando a animação acaba
+document.addEventListener('pointerdown', e => {
+  const b = e.target.closest?.('.btn.primario');
+  if (!b) return;
+  b.classList.remove('luz'); void b.offsetWidth; b.classList.add('luz');
+}, { passive: true });
+document.addEventListener('animationend', e => { if (e.animationName === 'luz-passa') e.target.classList.remove('luz'); });

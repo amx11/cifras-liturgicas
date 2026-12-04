@@ -14,19 +14,19 @@ export function renderPainel() {
   const seletor = `<select id="pn-troca" aria-label="Missa em montagem">
       ${x ? '' : '<option value="">Escolha uma missa…</option>'}
       ${missas.map(m => `<option value="${esc(m.id)}" ${x?.id === m.id ? 'selected' : ''}>${esc(m.titulo)}${m.data ? ' — ' + new Date(m.data + 'T12:00').toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : ''}</option>`).join('')}
-      <option value="__nova">＋ Nova missa…</option></select>`;
+      <option value="__nova">Nova missa…</option></select>`;
   atualizarBotao(x);
 
   if (!x) {
-    el.innerHTML = `<div class="pn-cab"><b>Missa</b><button class="pn-fechar" data-pn="fechar" aria-label="Fechar painel">✕</button></div>
+    el.innerHTML = `<div class="pn-cab"><b>Missa</b><button class="pn-fechar" data-pn="fechar" aria-label="Fechar painel"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div>
       ${missas.length ? seletor : ''}
-      <p class="pequeno suave">Crie uma missa: o tempo litúrgico vem da data e a lista de cantos já fica filtrada. Depois é só tocar no <b>＋</b> de cada canto.</p>
-      <button class="btn primario" data-pn="nova" style="width:100%">✚ Nova missa</button>`;
+      <p class="pequeno suave">Crie uma missa: o tempo litúrgico vem da data e a lista de cantos já fica filtrada. Depois é só tocar no <b>+</b> de cada canto.</p>
+      <button class="btn primario" data-pn="nova" style="width:100%">Nova missa</button>`;
     return;
   }
   const feitos = x.itens.filter(it => it.chave && musica(it.chave)).length;
   el.innerHTML = `
-    <div class="pn-cab"><b>Missa</b><button class="pn-fechar" data-pn="fechar" aria-label="Fechar painel">✕</button></div>
+    <div class="pn-cab"><b>Missa</b><button class="pn-fechar" data-pn="fechar" aria-label="Fechar painel"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div>
     ${seletor}
     <div class="pn-info">
       ${x.data ? `<span>${esc(new Date(x.data + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: 'short' }))}</span>` : ''}
@@ -34,7 +34,7 @@ export function renderPainel() {
       ${x.ano ? `<span class="selo">${esc(estado.taxonomia.anos[x.ano] || '')}</span>` : ''}
       <span class="suave">${feitos}/${x.itens.length}</span>
     </div>
-    <p class="pequeno suave pn-dica">${foco.idx != null && x.itens[foco.idx] ? `Escolhendo: <b>${esc(x.itens[foco.idx].rotulo)}</b>. Toque no <b>＋</b> de um canto.` : 'Toque numa parte para ver só os cantos dela.'}</p>
+    <p class="pequeno suave pn-dica">${foco.idx != null && x.itens[foco.idx] ? `Escolhendo: <b>${esc(x.itens[foco.idx].rotulo)}</b>. Toque no <b>+</b> de um canto.` : 'Toque numa parte para ver só os cantos dela.'}</p>
     <ol class="pn-lista">
       ${x.itens.map((it, i) => {
         const m = it.chave && musica(it.chave);
@@ -49,16 +49,16 @@ export function renderPainel() {
           </div>
           ${m && !reza ? `<div class="pn-acoes">
             ${tom ? `<span class="tom">${esc(tom)}</span>` : ''}
-            ${nv > 1 ? '<button class="btn peq" data-pn="versao" title="Escolher outra versão (melodia)">🎼</button>' : ''}
-            <button class="btn peq" data-pn="pers" title="Personalizar a cifra ou a letra">✎</button>
-            <button class="btn peq" data-pn="tirar" title="Tirar o canto desta parte">✕</button>
+            ${nv > 1 ? '<button class="btn peq" data-pn="versao" title="Escolher outra versão (melodia)"><svg class="ic" aria-hidden="true"><use href="#i-notas"/></svg></button>' : ''}
+            <button class="btn peq" data-pn="pers" title="Personalizar a cifra ou a letra"><svg class="ic" aria-hidden="true"><use href="#i-lapis"/></svg></button>
+            <button class="btn peq" data-pn="tirar" title="Tirar o canto desta parte"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
           </div>` : ''}
         </li>`;
       }).join('')}
     </ol>
     <div class="pn-botoes">
-      <a class="btn primario" href="#/tocar/${esc(x.id)}/0">▶ Tocar</a>
-      <button class="btn" data-pn="pdf">⬇ PDF</button>
+      <a class="btn primario" href="#/tocar/${esc(x.id)}/0"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>Tocar</a>
+      <button class="btn" data-pn="pdf">PDF</button>
       <a class="btn" href="#/missa/${esc(x.id)}">Montar</a>
     </div>`;
 }
@@ -68,7 +68,7 @@ function atualizarBotao(x) {
   if (!b) return;
   const feitos = x ? x.itens.filter(it => it.chave && musica(it.chave)).length : 0;
   // botão da missa fica no topo: nome curto da missa + quantos cantos já estão escolhidos
-  b.innerHTML = x ? `<span aria-hidden="true">✚</span><span class="tm-nome">${esc(x.titulo || 'Missa')}</span><b>${feitos}/${x.itens.length}</b>` : '<span aria-hidden="true">✚</span><span class="tm-nome">Missa</span>';
+  b.innerHTML = x ? `<svg class="ic" aria-hidden="true"><use href="#i-mais"/></svg><span class="tm-nome">${esc(x.titulo || 'Missa')}</span><b>${feitos}/${x.itens.length}</b>` : '<svg class="ic" aria-hidden="true"><use href="#i-mais"/></svg><span class="tm-nome">Missa</span>';
   b.title = x ? `Missa em montagem: ${x.titulo || ''} (${feitos} de ${x.itens.length} cantos)` : 'Missa em montagem';
   b.setAttribute('aria-label', b.title);
 }
