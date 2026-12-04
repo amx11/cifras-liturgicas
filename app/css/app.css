@@ -547,8 +547,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: non
   .cartao, .item { box-shadow: none !important; }
 }
 main:focus-visible { outline: none; }
-.marca-icone { width: 30px; height: 30px; flex: none; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .25)); }
-.marca-fundo { fill: rgba(255, 255, 255, .16); stroke: rgba(255, 255, 255, .35); stroke-width: 2; }
+.marca-icone { width: 30px; height: 30px; flex: none; border-radius: 7px; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .25)); }
 .chips, .tons { scrollbar-width: thin; scrollbar-color: var(--linha) transparent; }
 .chips::-webkit-scrollbar, .tons::-webkit-scrollbar { height: 4px; }
 .chips::-webkit-scrollbar-thumb, .tons::-webkit-scrollbar-thumb { background: var(--linha); border-radius: 99px; }
