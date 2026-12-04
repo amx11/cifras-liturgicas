@@ -14,7 +14,7 @@ export const LICOES = [
   { id: 'ler-desenho', tipo: 'teoria', titulo: 'Como ler o desenho do acorde', resumo: 'Cordas, casas, bolinhas, números dos dedos, ○, × e pestana.' },
   { id: 'primeiros-acordes', tipo: 'pratica', titulo: 'Primeiros acordes', resumo: 'Em, Am, E, A, D, G e C — e o app escuta se saiu certo.' },
 ];
-export const ETIQUETA = { teoria: '📖 Teoria', pratica: '🎸 Prática' };
+export const ETIQUETA = { teoria: 'Teoria', pratica: 'Prática' };
 const ABERTAS = [40, 45, 50, 55, 59, 64];
 const CORDAS = [
   { n: 6, nome: 'Mi', letra: 'E', midi: 40, obs: 'a mais grossa, em cima' },
@@ -116,8 +116,8 @@ function montarExercicio(box, gerar, aoTerminar) {
   const mostrar = () => {
     if (i >= perguntas.length) {
       const tudo = acertos === perguntas.length;
-      box.innerHTML = `<p><b>${tudo ? '🎉 Acertou tudo!' : `Você acertou ${acertos} de ${perguntas.length}.`}</b> ${tudo ? '' : 'Releia a parte que errou e tente de novo.'}</p>
-        <button class="btn" data-de-novo>↻ Fazer de novo</button>`;
+      box.innerHTML = `<p><b>${tudo ? 'Acertou tudo!' : `Você acertou ${acertos} de ${perguntas.length}.`}</b> ${tudo ? '' : 'Releia a parte que errou e tente de novo.'}</p>
+        <button class="btn" data-de-novo>Fazer de novo</button>`;
       box.querySelector('[data-de-novo]').onclick = () => { perguntas = gerar(); i = 0; acertos = 0; mostrar(); };
       if (tudo) aoTerminar?.();
       return;
@@ -133,7 +133,7 @@ function montarExercicio(box, gerar, aoTerminar) {
       if (certo) acertos++;
       box.querySelectorAll('[data-op]').forEach(x => { x.disabled = true; if (+x.dataset.op === p.certa) x.classList.add('certo'); });
       if (!certo) b.classList.add('errado');
-      box.querySelector('.ap-retorno').innerHTML = `${certo ? '✓ Certo.' : '✗ Não.'} ${p.porque || ''} <button class="btn peq primario" data-prox>${i + 1 < perguntas.length ? 'Próxima' : 'Ver resultado'}</button>`;
+      box.querySelector('.ap-retorno').innerHTML = `${certo ? 'Certo.' : 'Não.'} ${p.porque || ''} <button class="btn peq primario" data-prox>${i + 1 < perguntas.length ? 'Próxima' : 'Ver resultado'}</button>`;
       box.querySelector('[data-prox]').onclick = () => { i++; mostrar(); };
     });
   };
@@ -259,29 +259,29 @@ export async function microfoneParaTela(el) {
 async function testarAcorde(alvo, saida, aoAcertar) {
   saida.innerHTML = '<span class="suave">Abrindo o microfone…</span>';
   let mic;
-  try { mic = await microfoneParaTela(saida); } catch { saida.innerHTML = '⚠ Sem acesso ao microfone. Libere o microfone para este site nas configurações do navegador.'; return; }
+  try { mic = await microfoneParaTela(saida); } catch { saida.innerHTML = 'Sem acesso ao microfone. Libere o microfone para este site nas configurações do navegador.'; return; }
   if (!mic) return;
   clearInterval(mic.timer);
   mic.conferidor.zerar();
   const trastes = formaViolao(alvo).trastes;
   let inicio = Date.now(), silencio = 0, ultimo = null;
-  saida.innerHTML = `<div>🎙 Toque o <b>${esc(alvo)}</b> agora: uma batida em todas as cordas que tocam, e deixe soar.</div><div class="medidor"><div></div></div><div class="ap-ouvi pequeno"></div>`;
+  saida.innerHTML = `<div>Toque o <b>${esc(alvo)}</b> agora: uma batida em todas as cordas que tocam, e deixe soar.</div><div class="medidor"><div></div></div><div class="ap-ouvi pequeno"></div>`;
   const barra = saida.querySelector('.medidor div'), ouvi = saida.querySelector('.ap-ouvi');
   mic.timer = setInterval(() => {
     const r = mic.conferidor.ler(trastes);
     barra.style.width = Math.round(r.nivel * 100) + '%';
-    if (r.calibrando) { ouvi.textContent = '🤫 Silêncio por 1 segundo: medindo o ruído do ambiente…'; inicio = Date.now(); return; }
-    if (ouvi.textContent === '🤫 Silêncio por 1 segundo: medindo o ruído do ambiente…') ouvi.textContent = 'Pode tocar!';
+    if (r.calibrando) { ouvi.textContent = 'Silêncio por 1 segundo: medindo o ruído do ambiente…'; inicio = Date.now(); return; }
+    if (ouvi.textContent === 'Silêncio por 1 segundo: medindo o ruído do ambiente…') ouvi.textContent = 'Pode tocar!';
     silencio = r.nivel < 0.3 ? silencio + 1 : 0;
     if (r.pronto) {
       if (r.ok) {
         clearInterval(mic.timer);
-        saida.innerHTML = `<b class="ap-ok">✓ Isso! O ${esc(alvo)} saiu certo.</b>`;
+        saida.innerHTML = `<b class="ap-ok">Isso! O ${esc(alvo)} saiu certo.</b>`;
         aoAcertar?.();
         return;
       }
       if (!r.inseguro) ultimo = r.problemas;
-      ouvi.innerHTML = r.inseguro ? `⚠ ${esc(r.problema.texto)}.` : `Quase: ${esc(r.problema.texto)}. <b>Corrija e toque de novo.</b>`;
+      ouvi.innerHTML = r.inseguro ? `${esc(r.problema.texto)}.` : `Quase: ${esc(r.problema.texto)}. <b>Corrija e toque de novo.</b>`;
       mic.conferidor.zerar();
       inicio = Date.now();
     }
@@ -292,7 +292,7 @@ async function testarAcorde(alvo, saida, aoAcertar) {
         <ul class="pequeno"><li>Aperte com a <b>ponta</b> dos dedos, logo atrás do traste, com o dedo em pé para não encostar na corda vizinha.</li>
         <li>Toque <b>corda por corda</b>: a que sair abafada (“tuc”) é a que está mal apertada. Compare com o botão <b>Nota por nota</b>.</li>
         <li>Confira se o violão está afinado (lição 2).</li></ul>
-        <button class="btn peq" data-testar-de-novo>🎙 Tentar de novo</button>`;
+        <button class="btn peq" data-testar-de-novo><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg>Tentar de novo</button>`;
       saida.querySelector('[data-testar-de-novo]').onclick = () => testarAcorde(alvo, saida, aoAcertar);
     }
   }, 100);
@@ -310,10 +310,10 @@ export function telaAprender(tela, id = null) {
     <h1>${n + 1}. ${esc(licao.titulo)}</h1>
     <div class="aprender">${CONTEUDO[licao.id]()}</div>
     <div class="barra ap-fim">
-      <button class="btn ${feita(licao.id) ? '' : 'primario'}" id="ap-feita">${feita(licao.id) ? '✓ Lição feita' : '✓ Marcar como feita'}</button>
-      ${prox ? `<a class="btn" href="#/aprender/${prox.id}">Próxima: ${esc(prox.titulo)} →</a>` : '<a class="btn primario" href="#/treino">Ir para o Treino →</a>'}
+      <button class="btn ${feita(licao.id) ? '' : 'primario'}" id="ap-feita">${feita(licao.id) ? 'Lição feita' : 'Marcar como feita'}</button>
+      ${prox ? `<a class="btn" href="#/aprender/${prox.id}">Próxima: ${esc(prox.titulo)}</a>` : '<a class="btn primario" href="#/treino">Ir para o Treino →</a>'}
     </div>`;
-  const marcarBotao = () => { const b = tela.querySelector('#ap-feita'); b.textContent = feita(licao.id) ? '✓ Lição feita' : '✓ Marcar como feita'; b.classList.toggle('primario', !feita(licao.id)); };
+  const marcarBotao = () => { const b = tela.querySelector('#ap-feita'); b.textContent = feita(licao.id) ? 'Lição feita' : 'Marcar como feita'; b.classList.toggle('primario', !feita(licao.id)); };
   tela.querySelector('#ap-feita').onclick = () => { marcar(licao.id, !feita(licao.id)); marcarBotao(); };
   tela.querySelectorAll('[data-som]').forEach(b => b.onclick = () => tocarAcorde(b.dataset.som.split(',').map(Number), 'violao', b.dataset.modo || 'junto'));
   const ex = tela.querySelector('[data-exercicio]');
@@ -328,7 +328,7 @@ function telaLista(tela) {
     <p>Do zero até tocar na missa. Cada lição tem desenho, som e um exercício. <span class="suave">${feitas} de ${LICOES.length} feitas.</span></p>
     <div class="ap-lista">${LICOES.map((l, i) => `<a class="cartao ap-item ${feita(l.id) ? 'feita' : ''}" href="#/aprender/${l.id}">
       <span class="ap-n">${feita(l.id) ? '✓' : i + 1}</span><span><span class="ap-etiqueta ${l.tipo}">${ETIQUETA[l.tipo]}</span><br><b>${esc(l.titulo)}</b><br><span class="pequeno suave">${esc(l.resumo)}</span></span></a>`).join('')}</div>
-    <a class="cartao ap-item ap-ir-treino" href="#/treino"><span class="ap-n">⏱</span><span><b>Treino</b><br><span class="pequeno suave">Depois das lições: treinos com nota (ruim, bom, excelente) que mostram onde você precisa treinar mais.</span></span></a>
+    <a class="cartao ap-item ap-ir-treino" href="#/treino"><span class="ap-n"><svg class="ic" aria-hidden="true"><use href="#i-relogio"/></svg></span><span><b>Treino</b><br><span class="pequeno suave">Depois das lições: treinos com nota (ruim, bom, excelente) que mostram onde você precisa treinar mais.</span></span></a>
     <p class="pequeno suave">O progresso fica salvo neste aparelho (e na sua conta, se você entrou nela em Ajustes).</p>`;
 }
 
@@ -342,12 +342,12 @@ const CONTEUDO = {
       A <b>boca</b> é o buraco do corpo, e o <b>cavalete</b> é onde as cordas se prendem embaixo.</p></section>
     <section class="cartao"><h2>As 6 cordas</h2>
       <p>Com o violão no colo, a <b>1ª corda</b> é a mais fina, embaixo, e a <b>6ª</b> é a mais grossa, em cima. Toque para ouvir cada uma solta:</p>
-      <div class="ap-cordas">${CORDAS.map(c => `<div class="ap-corda-item">${botaoSom([c.midi], `▶ ${c.n}ª`)}<div><b>${c.nome}</b> <span class="suave">(${c.letra})</span>${c.obs ? `<br><span class="pequeno suave">${c.obs}</span>` : ''}</div></div>`).join('')}</div>
+      <div class="ap-cordas">${CORDAS.map(c => `<div class="ap-corda-item">${botaoSom([c.midi], `<svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>${c.n}ª`)}<div><b>${c.nome}</b> <span class="suave">(${c.letra})</span>${c.obs ? `<br><span class="pequeno suave">${c.obs}</span>` : ''}</div></div>`).join('')}</div>
       <p class="pequeno suave">Da 6ª à 1ª: Mi, Lá, Ré, Sol, Si, Mi — na cifra, E A D G B E.</p></section>
     <section class="cartao"><h2>As casas</h2>
       <p>Apertar uma corda numa casa encurta o pedaço que vibra, e o som fica mais agudo: <b>cada casa sobe meio tom</b>.
       A 1ª casa é a mais perto da cabeça.</p>
-      ${botaoSom([40, 41, 42, 43, 44, 45], '▶ 6ª corda: solta, 1ª, 2ª, 3ª, 4ª e 5ª casa', 'nota')}
+      ${botaoSom([40, 41, 42, 43, 44, 45], '<svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>6ª corda: solta, 1ª, 2ª, 3ª, 4ª e 5ª casa', 'nota')}
       <p class="pequeno suave">Na 5ª casa, a 6ª corda dá a mesma nota da 5ª corda solta (Lá).</p></section>
     <section class="cartao ap-maos"><h2>Os dedos</h2>
       <div class="ap-leitura">${svgMao()}
@@ -368,7 +368,7 @@ const CONTEUDO = {
       <p>Com o violão desafinado, até o acorde certo soa errado — e na missa ele briga com o órgão e com o canto.
       Afine sempre antes de tocar e confira antes da missa começar: a temperatura da igreja muda a afinação.</p></section>
     <section class="cartao"><h2>Com o afinador do app</h2><ol>
-      <li>Abra o <a href="#/afinador"><b>Afinador</b></a> e toque em <b>🎙 Ligar microfone</b>. Deixe o instrumento em “Violão” e as cordas em “Automático”.</li>
+      <li>Abra o <a href="#/afinador"><b>Afinador</b></a> e toque em <b>Ligar microfone</b>. Deixe o instrumento em “Violão” e as cordas em “Automático”.</li>
       <li>Toque a <b>6ª corda solta</b> perto do celular e deixe soar. O afinador mostra a nota: deve ser <b>Mi</b>.</li>
       <li>Ponteiro à <b>esquerda</b> (número negativo): o som está <b>baixo</b> → gire a tarraxa para <b>apertar</b>, devagar.
       À <b>direita</b> (positivo): está <b>alto</b> → afrouxe um pouco abaixo da nota e suba de novo até ela.</li>
@@ -379,7 +379,7 @@ const CONTEUDO = {
       <a class="btn primario" href="#/afinador">Abrir o afinador</a></section>
     <section class="cartao"><h2>De ouvido</h2>
       <p>Sem afinador, toque o som de referência e gire a tarraxa até a corda soar igual, sem “ondulação”:</p>
-      <div class="ap-cordas">${CORDAS.map(c => `<div class="ap-corda-item">${botaoSom([c.midi], `▶ ${c.n}ª ${c.nome}`)}</div>`).join('')}</div></section>
+      <div class="ap-cordas">${CORDAS.map(c => `<div class="ap-corda-item">${botaoSom([c.midi], `<svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>${c.n}ª ${c.nome}`)}</div>`).join('')}</div></section>
     <section class="cartao"><h2>Exercício</h2><div data-exercicio></div></section>`,
 
   'ler-desenho': () => {
@@ -398,7 +398,7 @@ const CONTEUDO = {
       </ul></div></section>
     <section class="cartao"><h2>Lendo o Lá maior (A), corda por corda</h2>
       <ul>${passoAPasso(A).map(s => `<li>${s}</li>`).join('')}</ul>
-      <div class="barra">${botaoSom(notasDaForma(A), '▶ Ouvir o A')}${botaoSom(notasDaForma(A), 'Nota por nota', 'nota')}</div></section>
+      <div class="barra">${botaoSom(notasDaForma(A), '<svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>Ouvir o A')}${botaoSom(notasDaForma(A), 'Nota por nota', 'nota')}</div></section>
     <section class="cartao"><h2>Pestana: o dedo deitado</h2>
       <div class="ap-leitura"><div class="ap-diag-grande">${svgViolao('F', F)}</div>
       <div><p>A <b>barra comprida</b> é a <b>pestana</b>: o dedo 1 deitado apertando várias cordas na mesma casa. No Fá (F) ele aperta as 6 cordas na 1ª casa,
@@ -415,7 +415,7 @@ const CONTEUDO = {
     const p = progresso();
     return `
     <section class="cartao"><p>Comece por estes sete, nesta ordem. Para cada um: monte o acorde olhando o desenho, toque <b>Nota por nota</b> no app e compare
-    corda por corda com o seu violão; depois toque em <b>🎙 Testar</b> e faça a batida — o app escuta e diz se saiu certo.</p>
+    corda por corda com o seu violão; depois toque em <b>Testar</b> e faça a batida — o app escuta e diz se saiu certo.</p>
     <p class="pequeno suave">Dica: monte o acorde, solte a mão, monte de novo, dez vezes. A mão decora o “desenho” e a troca fica rápida.</p>
     <div id="ap-cantos">${resumoCantos(PRIMEIROS.filter(a => p.acordes?.[a.nome]).map(a => a.nome))}</div></section>
     ${PRIMEIROS.map(a => {
@@ -424,7 +424,7 @@ const CONTEUDO = {
         <h2>${a.nome} <span class="suave">· ${a.pt}</span> <span class="ap-selo">${ok ? '✓' : ''}</span></h2>
         <div class="ap-leitura"><div class="ap-diag-grande">${svgViolao(a.nome, f)}</div>
         <div><p>${a.dica}</p><ul class="pequeno">${passoAPasso(f).map(s => `<li>${s}</li>`).join('')}</ul>
-        <div class="barra">${botaoSom(notas, '▶ Ouvir')}${botaoSom(notas, 'Nota por nota', 'nota')}<button class="btn primario" data-testar="${a.nome}">🎙 Testar</button></div>
+        <div class="barra">${botaoSom(notas, '<svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>Ouvir')}${botaoSom(notas, 'Nota por nota', 'nota')}<button class="btn primario" data-testar="${a.nome}"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg>Testar</button></div>
         <div class="ap-teste" aria-live="polite"></div></div></div></section>`;
     }).join('')}`;
   },

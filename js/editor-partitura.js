@@ -110,7 +110,7 @@ export async function telaEditorPartitura(tela, chave = null, { deMusica = null 
       <label class="campo"><span>Compasso</span><select id="ed-compasso">${COMPASSOS.map(c => `<option value="${c.join('/')}" ${c.join('/') === md.compasso.join('/') ? 'selected' : ''}>${c.join('/')}</option>`).join('')}</select></label>
       <label class="campo"><span>Clave</span><select id="ed-clave"><option value="G" ${md.clave !== 'F' ? 'selected' : ''}>Sol</option><option value="F" ${md.clave === 'F' ? 'selected' : ''}>Fá</option></select></label>
       <label class="campo"><span>Andamento</span><input type="number" id="ed-andamento" min="30" max="240" value="${md.andamento}"></label>
-      <button type="button" class="btn peq" id="ed-escala" title="Leva as notas fora da escala para a nota da escala mais perto">🧹 Ajustar à escala</button>
+      <button type="button" class="btn peq" id="ed-escala" title="Leva as notas fora da escala para a nota da escala mais perto">Ajustar à escala</button>
     </div>
     <div id="ed-gravacao" class="nao-imprimir"></div>
     <div class="cartao editor-folha"><h2 class="so-imprimir">${esc(md.titulo)}</h2><div id="ed-svg" class="partitura-viva"></div>
@@ -124,8 +124,8 @@ export async function telaEditorPartitura(tela, chave = null, { deMusica = null 
         <button type="button" class="btn peq" data-acao="ligar" title="Ligar à próxima nota (tecla L)">Ligar</button>
         <button type="button" class="btn peq" data-acao="baixo" title="Meio tom abaixo (↓)" aria-label="Meio tom abaixo">♭ ↓</button>
         <button type="button" class="btn peq" data-acao="cima" title="Meio tom acima (↑)" aria-label="Meio tom acima">♯ ↑</button>
-        <button type="button" class="btn peq perigo" data-acao="apagar" title="Apagar a nota selecionada (Backspace)" aria-label="Apagar nota">⌫</button>
-        <button type="button" class="btn peq primario" data-acao="tocar" id="ed-tocar">▶ Tocar</button>
+        <button type="button" class="btn peq perigo" data-acao="apagar" title="Apagar a nota selecionada (Backspace)" aria-label="Apagar nota"><svg class="ic" aria-hidden="true"><use href="#i-apagar"/></svg></button>
+        <button type="button" class="btn peq primario" data-acao="tocar" id="ed-tocar"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>Tocar</button>
       </div>
       <div class="ed-piano-linha">
         <button type="button" class="btn peq" data-acao="oitava-" aria-label="Oitava abaixo">−</button>
@@ -136,7 +136,7 @@ export async function telaEditorPartitura(tela, chave = null, { deMusica = null 
       <div class="barra ed-nota" role="group" aria-label="Letra e acorde da nota escolhida">
         <button type="button" class="btn peq" data-acao="melisma" title="Esta nota continua a sílaba da nota anterior">⌒ continua a sílaba</button>
         <button type="button" class="btn peq" data-acao="juntar" title="Esta nota leva duas sílabas (elisão)">‿ duas sílabas</button>
-        <button type="button" class="btn peq" data-acao="conferida" hidden title="A nota ouvida do áudio está certa">✓ conferida</button>
+        <button type="button" class="btn peq" data-acao="conferida" hidden title="A nota ouvida do áudio está certa">conferida</button>
         <label class="campo ed-acorde"><span>Acorde</span><input type="text" id="ed-acorde" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ex.: G7"></label>
       </div>
     </div>
@@ -208,18 +208,18 @@ export async function telaEditorPartitura(tela, chave = null, { deMusica = null 
     const comNota = total - sobra;
     if (sobra) {
       const restantes = silabasDoTexto(texto).slice(-sobra).map(x => x.s).join(' ');
-      el.innerHTML = `⚠ ${sobra === 1 ? 'Sobrou' : 'Sobraram'} <b>${sobra}</b> ${sobra === 1 ? 'sílaba' : 'sílabas'} sem nota (<i>${esc(restantes)}</i>): escreva mais notas, ou marque “duas sílabas” onde couber.`;
+      el.innerHTML = `${sobra === 1 ? 'Sobrou' : 'Sobraram'} <b>${sobra}</b> ${sobra === 1 ? 'sílaba' : 'sílabas'} sem nota (<i>${esc(restantes)}</i>): escreva mais notas, ou marque “duas sílabas” onde couber.`;
       el.className = 'pequeno aviso-letra';
     } else {
       const livres = estrofe === 0 ? r.semLetra : 0;
-      el.textContent = `✓ ${comNota} ${comNota === 1 ? 'sílaba encaixada' : 'sílabas encaixadas'} nas notas${livres ? ` · ${livres} ${livres === 1 ? 'nota ficou' : 'notas ficaram'} sem sílaba no fim` : ''}.`;
+      el.textContent = `${comNota} ${comNota === 1 ? 'sílaba encaixada' : 'sílabas encaixadas'} nas notas${livres ? ` · ${livres} ${livres === 1 ? 'nota ficou' : 'notas ficaram'} sem sílaba no fim` : ''}.`;
       el.className = 'pequeno suave';
     }
   };
   const desenharAbas = () => {
     const usadas = md.letras.filter(t => t?.trim()).length;
     const n = Math.min(8, Math.max(1, usadas + 1, estrofe + 1));
-    $('#ed-abas').innerHTML = Array.from({ length: n }, (_, k) => `<button type="button" role="tab" class="chip" data-estrofe="${k}" aria-pressed="${k === estrofe}">${k < usadas || k === 0 || k === estrofe ? `Estrofe ${k + 1}` : '✚ Estrofe'}</button>`).join('');
+    $('#ed-abas').innerHTML = Array.from({ length: n }, (_, k) => `<button type="button" role="tab" class="chip" data-estrofe="${k}" aria-pressed="${k === estrofe}">${k < usadas || k === 0 || k === estrofe ? `Estrofe ${k + 1}` : 'Nova estrofe'}</button>`).join('');
     $('#ed-letra').value = md.letras[estrofe] || '';
   };
   const atualizarCampos = () => {
@@ -227,7 +227,7 @@ export async function telaEditorPartitura(tela, chave = null, { deMusica = null 
     const alt = ev && lerAltura(ev.a);
     const sil = ev && aplicarLetras(md).eventos[sel]?.s?.[estrofe];
     $('#ed-sel-info').textContent = !ev ? (md.eventos.length ? 'Nenhuma nota selecionada: a próxima entra no começo.' : '')
-      : `Nota ${sel + 1} de ${md.eventos.length} (${alt ? NOMES_NOTA[alt.passo] + (alt.alt > 0 ? '♯' : alt.alt < 0 ? '♭' : '') + alt.oitava : 'pausa'}${sil ? `, sílaba “${sil}”` : ''}). ${ev.duvida ? '⚠ O app ficou em dúvida nesta nota: ouça, corrija ou marque “conferida”. ' : ''}${escolhida ? 'As figuras, o ponto e ♯ ♭ mudam esta nota; o piano escreve a próxima depois dela.' : 'O piano escreve a próxima nota depois dela.'}`;
+      : `Nota ${sel + 1} de ${md.eventos.length} (${alt ? NOMES_NOTA[alt.passo] + (alt.alt > 0 ? '♯' : alt.alt < 0 ? '♭' : '') + alt.oitava : 'pausa'}${sil ? `, sílaba “${sil}”` : ''}). ${ev.duvida ? 'O app ficou em dúvida nesta nota: ouça, corrija ou marque “conferida”. ' : ''}${escolhida ? 'As figuras, o ponto e ♯ ♭ mudam esta nota; o piano escreve a próxima depois dela.' : 'O piano escreve a próxima nota depois dela.'}`;
     if (document.activeElement !== $('#ed-acorde')) $('#ed-acorde').value = ev?.c || '';
     $('#ed-acorde').disabled = !ev?.a;
     tela.querySelector('[data-acao="melisma"]').classList.toggle('primario', !!ev?.mel);
@@ -302,7 +302,7 @@ export async function telaEditorPartitura(tela, chave = null, { deMusica = null 
     tocando.osc.forEach(o => { try { o.stop(); } catch { /* já parou */ } });
     tocando.timers.forEach(clearTimeout);
     tocando = null;
-    const b = $('#ed-tocar'); if (b) b.textContent = '▶ Tocar';
+    const b = $('#ed-tocar'); if (b) b.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>Tocar';
     marcar();
   };
   const tocar = () => {
@@ -319,7 +319,7 @@ export async function telaEditorPartitura(tela, chave = null, { deMusica = null 
     const fim = linha.at(-1);
     timers.push(setTimeout(parar, (fim.inicio + fim.dur - t0) * 1000 + 150));
     tocando = { osc, timers };
-    $('#ed-tocar').textContent = '■ Parar';
+    $('#ed-tocar').innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-parar"/></svg>Parar';
   };
   const usarParagrafos = textos => {
     md.letras = [...textos];
@@ -425,7 +425,7 @@ export async function telaEditorPartitura(tela, chave = null, { deMusica = null 
     }
     if (!ajustadas) { aviso(`Todas as notas já estão na escala (${escala.nome})`); return; }
     mudou();
-    const { el, fechar } = modal(`<p>🧹 ${ajustadas} ${ajustadas === 1 ? 'nota ajustada' : 'notas ajustadas'} à escala de <b>${esc(escala.nome)}</b>.</p>
+    const { el, fechar } = modal(`<p>${ajustadas} ${ajustadas === 1 ? 'nota ajustada' : 'notas ajustadas'} à escala de <b>${esc(escala.nome)}</b>.</p>
       <div class="barra" style="justify-content:flex-end"><button class="btn" id="desfazer">Desfazer</button> <button class="btn primario" data-fechar>OK</button></div>`);
     el.querySelector('#desfazer').onclick = () => { md.eventos = antes; mudou(); fechar(); };
   };
@@ -478,7 +478,7 @@ export async function telaEditorPartitura(tela, chave = null, { deMusica = null 
     $('#ed-tom').value = `${md.fifths}|${md.modo}`; $('#ed-compasso').value = md.compasso.join('/'); $('#ed-andamento').value = md.andamento;
     desenharAbas();
     mudou();
-    aviso('Exemplo aberto: toque ▶ Tocar, mude a letra ou veja no violão, teclado e órgão');
+    aviso('Exemplo aberto: toque em Tocar, mude a letra ou veja no violão, teclado e órgão');
   };
   $('#ed-da-musica').onclick = procurarMusica;
   $('#ed-salvar').onclick = async () => {
@@ -511,7 +511,7 @@ export async function telaEditorPartitura(tela, chave = null, { deMusica = null 
     if (!grav || !document.body.contains(folha)) return;
     const el = g.playerGravacao(grav.blob, grav.nome);
     el.classList.add('cartao');
-    el.insertAdjacentHTML('beforeend', '<span class="pequeno suave">Ouça a gravação e compare com ▶ Tocar da partitura.</span>');
+    el.insertAdjacentHTML('beforeend', '<span class="pequeno suave">Ouça a gravação e compare com o Tocar da partitura.</span>');
     $('#ed-gravacao').replaceChildren(el);
   }).catch(() => {});
 

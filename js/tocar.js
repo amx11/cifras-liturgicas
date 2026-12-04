@@ -38,19 +38,19 @@ export function telaTocar(tela, id, pos) {
 
   tela.innerHTML = `
     <div class="tocar-topo nao-imprimir">
-      <a class="btn peq" href="#/missa/${esc(id)}" title="Voltar à montagem">✕ Sair</a>
+      <a class="btn peq" href="#/missa/${esc(id)}" title="Voltar à montagem">Sair</a>
       <button class="btn peq" id="ant" ${i === 0 ? 'disabled' : ''} aria-label="Canto anterior">‹</button>
       <button class="btn peq tocar-indice" id="indice"><b>${i + 1}/${lista.length}</b> · ${esc(it.rotulo || '')}</button>
       <button class="btn peq" id="prox" ${i === lista.length - 1 ? 'disabled' : ''} aria-label="Próximo canto">›</button>
       <button class="btn peq" id="menos" aria-label="Diminuir letra">A−</button>
       <button class="btn peq" id="mais" aria-label="Aumentar letra">A+</button>
-      <button class="btn peq" id="pers" title="Personalizar a cifra ou a letra (fica como versão personalizada)">✎</button>
+      <button class="btn peq" id="pers" title="Personalizar a cifra ou a letra (fica como versão personalizada)"><svg class="ic" aria-hidden="true"><use href="#i-lapis"/></svg></button>
     </div>
     <div class="tocar-titulo">
       <h1>${esc(m.nome)}</h1>
       ${m.complemento ? `<div class="suave pequeno">${esc(m.complemento)}</div>` : ''}
     </div>
-    ${versoes(m).length > 1 ? `<div class="barra nao-imprimir"><button class="btn" id="versao">🎼 Versão ${m.versao} de ${m.totalVersoes} — trocar</button></div>` : ''}
+    ${versoes(m).length > 1 ? `<div class="barra nao-imprimir"><button class="btn" id="versao">Versão ${m.versao} de ${m.totalVersoes} — trocar</button></div>` : ''}
     <div id="painel"></div>
     <div class="tocar-rodape nao-imprimir">
       ${i < lista.length - 1

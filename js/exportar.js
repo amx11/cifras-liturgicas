@@ -49,7 +49,7 @@ export function exportarMissa(x) {
     <label style="display:block;margin:8px 0"><input type="checkbox" id="gr"> Letra maior (mais fácil de ler no estante)</label>
     <label style="display:block;margin:8px 0">Capa: <select id="capa"></select></label>
     <img id="prev-capa" alt="Prévia da capa" style="width:140px;border-radius:4px;display:block;margin:4px 0 8px;box-shadow:0 1px 4px #0003">
-    <div class="barra" style="justify-content:flex-end"><button class="btn" data-fechar>Cancelar</button><button class="btn primario" id="ok">⬇ Baixar PDF</button></div>
+    <div class="barra" style="justify-content:flex-end"><button class="btn" data-fechar>Cancelar</button><button class="btn primario" id="ok">Baixar PDF</button></div>
     <p id="msg" class="pequeno suave"></p>`);
   const selCapa = el.querySelector('#capa'), prev = el.querySelector('#prev-capa'), auto = capaAutomatica(x);
   selCapa.innerHTML = `<option value="auto">Automática: ${esc(auto.nome)}</option>${CAPAS.map(c => `<option value="${c.id}">${esc(c.nome)}</option>`).join('')}<option value="nenhuma">Sem capa</option>`;

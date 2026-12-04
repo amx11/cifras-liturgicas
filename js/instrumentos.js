@@ -472,5 +472,5 @@ function botoesOuvir(notas, instrumento) {
   if (!notas.length) return '';
   const b = (modo, txt) => `<button type="button" class="btn peq" data-ouvir-acorde="${notas.join(',')}" data-inst="${instrumento}" data-modo="${modo}">${txt}</button>`;
   const mono = instrumento === 'flauta' || instrumento === 'transversal';
-  return `<div class="ouvir-acorde nao-imprimir">${b('junto', '▶ Ouvir')}${mono ? '' : b('nota', 'Nota por nota')}</div>`;
+  return `<div class="ouvir-acorde nao-imprimir">${b('junto', '<svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>Ouvir')}${mono ? '' : b('nota', 'Nota por nota')}</div>`;
 }
