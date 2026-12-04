@@ -276,7 +276,7 @@ export function cartaoConta() {
   return `<div class="cartao">${cab}
     <p>${u.foto ? `<img src="${esc(u.foto)}" alt="" width="28" height="28" style="border-radius:50%;vertical-align:middle;margin-right:6px">` : ''}<b>${esc(u.nome)}</b> <span class="pequeno suave">${esc(u.email)}</span></p>
     <p class="pequeno suave">Suas missas, cifras, nomes editados, tons, paróquia e instrumento ficam guardados na sua conta e aparecem em qualquer aparelho em que você entrar. Os folhetos continuam só no aparelho.</p>
-    ${conta.aviso ? `<p class="pequeno">✓ ${esc(conta.aviso)}</p>` : ''}
+    ${conta.aviso ? `<p class="pequeno">${esc(conta.aviso)}</p>` : ''}
     <button class="btn" data-conta="sair">Sair da conta</button>
     ${conta.erro ? `<p class="pequeno" style="color:var(--perigo,#b00020)">${esc(conta.erro)}</p>` : ''}</div>`;
 }

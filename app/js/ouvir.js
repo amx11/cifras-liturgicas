@@ -21,7 +21,7 @@ export function telaOuvir(tela) {
     <h1>Ouvir</h1>
     <div class="cartao">
       <div class="barra" style="justify-content:space-between;margin-top:0">
-        <button class="btn primario" id="ligar">🎙 Ligar microfone</button>
+        <button class="btn primario" id="ligar"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg>Ligar microfone</button>
         <span class="pequeno suave">Tom provável: <b id="tom">—</b></span>
       </div>
       <div class="acorde-grande" id="acorde" aria-live="polite"></div>
@@ -33,15 +33,15 @@ export function telaOuvir(tela) {
     <div class="cartao">
       <h2 style="margin-top:0">Gravar e cifrar</h2>
       <p class="pequeno suave">Grave a música inteira (ou um trecho). Os acordes são reconhecidos aqui no aparelho; a letra é transcrita se o servidor com Whisper estiver ligado.</p>
-      <div class="barra"><button class="btn" id="gravar" disabled>⏺ Gravar</button><span id="tempo" class="pequeno suave"></span></div>
+      <div class="barra"><button class="btn" id="gravar" disabled><svg class="ic" aria-hidden="true"><use href="#i-gravar"/></svg>Gravar</button><span id="tempo" class="pequeno suave"></span></div>
       <h2>Que música é esta?</h2>
       <p class="pequeno suave">Grava ~15 segundos e procura no acervo pela melodia — aqui no aparelho, sem internet. Com o servidor do computador ligado, procura também pela letra.</p>
-      <button class="btn" id="reconhecer" disabled>🔎 Reconhecer pelo canto</button>
+      <button class="btn" id="reconhecer" disabled>Reconhecer pelo canto</button>
       <div id="prog" class="progresso"></div>
       <div id="achadas"></div>
     </div>
     <div class="cartao" id="partitura-audio">
-      <h2 style="margin-top:0">🎼 Fazer partitura pela melodia</h2>
+      <h2 style="margin-top:0">Fazer partitura pela melodia</h2>
       <p class="pequeno suave">Toque a melodia nota por nota (violão, flauta, teclado) ou cante sozinho. O app escreve as notas e o ritmo; no editor você cola a letra e ela se encaixa nas notas. Funciona aqui no aparelho, sem internet.</p>
       <div class="editor-cabecalho">
         <label class="campo"><span>Gravado em</span><select id="pa-inst">
@@ -51,9 +51,9 @@ export function telaOuvir(tela) {
         <label class="campo"><span>Compasso</span><select id="pa-compasso">${['4/4', '3/4', '2/4', '6/8'].map(c => `<option ${c === (estado.prefs.paCompasso || '4/4') ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
       </div>
       <div class="barra">
-        <button class="btn primario" id="pa-gravar">⏺ Gravar com metrônomo</button>
-        <label class="btn">📁 Arquivo de áudio<input type="file" id="pa-arquivo" accept="audio/*,video/*" hidden></label>
-        ${navigator.mediaDevices?.getDisplayMedia ? '<button class="btn" id="pa-aba" title="Grava o som de outra aba do navegador (por exemplo, um vídeo do YouTube)">🔊 Som de uma aba (YouTube)</button>' : ''}
+        <button class="btn primario" id="pa-gravar"><svg class="ic" aria-hidden="true"><use href="#i-gravar"/></svg>Gravar com metrônomo</button>
+        <label class="btn">Arquivo de áudio<input type="file" id="pa-arquivo" accept="audio/*,video/*" hidden></label>
+        ${navigator.mediaDevices?.getDisplayMedia ? '<button class="btn" id="pa-aba" title="Grava o som de outra aba do navegador (por exemplo, um vídeo do YouTube)">Som de uma aba (YouTube)</button>' : ''}
       </div>
       <label class="pequeno"><input type="checkbox" id="pa-clique"> Metrônomo tocando durante a gravação (use fone de ouvido; sem fone, só a contagem inicial toca)</label>
       <details class="pequeno"><summary>Link do YouTube (com o servidor do computador ligado)</summary>
@@ -76,14 +76,14 @@ export function telaOuvir(tela) {
   };
 
   $('#ligar').onclick = async () => {
-    if (sessao) { pararOuvir(); $('#ligar').textContent = '🎙 Ligar microfone'; $('#gravar').disabled = $('#reconhecer').disabled = true; return; }
+    if (sessao) { pararOuvir(); $('#ligar').innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg>Ligar microfone'; $('#gravar').disabled = $('#reconhecer').disabled = true; return; }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
       const ctx = new (window.AudioContext || window.webkitAudioContext)();
       const fonte = ctx.createMediaStreamSource(stream);
       const det = criarDetectorAoVivo(ctx, fonte);
       sessao = { stream, ctx, det };
-      $('#ligar').textContent = '⏹ Desligar';
+      $('#ligar').innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-parar"/></svg>Desligar';
       $('#gravar').disabled = $('#reconhecer').disabled = false;
       let ultimo = 0;
       const passo = agora => {
@@ -134,9 +134,9 @@ export function telaOuvir(tela) {
   $('#gravar').onclick = async () => {
     if (sessao?.gravador?.state === 'recording') { sessao.gravador.stop(); return; }
     prog.textContent = '';
-    $('#gravar').textContent = '⏹ Parar e cifrar';
+    $('#gravar').innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-parar"/></svg>Parar e cifrar';
     const blob = await gravar(0, s => { $('#tempo').textContent = `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`; });
-    $('#gravar').textContent = '⏺ Gravar';
+    $('#gravar').innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-gravar"/></svg>Gravar';
     try {
       log('Reconhecendo acordes...');
       const ctx = new AudioContext();
@@ -227,14 +227,14 @@ function cartaoPartituraAudio(tela) {
     const { modeloParaMusicXML } = await import('./partitura-modelo.js');
     const { ESCALAS, infoEscala } = await import('./escalas.js');
     const esc0 = r.escala, limpar = op.limpar || 'duvidosas';
-    prog.innerHTML = `✓ <b>${notas}</b> notas · escala <b>${esc(esc0.nome)}</b> · andamento <b>${m.andamento}</b>${m.limpas ? ` · 🧹 <b>${m.limpas}</b> ${m.limpas === 1 ? 'nota ajustada' : 'notas ajustadas'} à escala` : ''}${duvidas ? ` · <b>${duvidas}</b> ${duvidas === 1 ? 'nota duvidosa' : 'notas duvidosas'} (ficam em amarelo no editor)` : ''}`
-      + (ultimo.comAcompanhamento ? '<br>⚠ Esta gravação tem acompanhamento (instrumentos, coro ou banda): o app ouve a voz misturada com eles e erra bastante as notas e o ritmo. Para uma partitura boa, grave a melodia sozinha — voz ou violão dedilhado, nota por nota.' : '');
+    prog.innerHTML = `<b>${notas}</b> notas · escala <b>${esc(esc0.nome)}</b> · andamento <b>${m.andamento}</b>${m.limpas ? ` · <b>${m.limpas}</b> ${m.limpas === 1 ? 'nota ajustada' : 'notas ajustadas'} à escala` : ''}${duvidas ? ` · <b>${duvidas}</b> ${duvidas === 1 ? 'nota duvidosa' : 'notas duvidosas'} (ficam em amarelo no editor)` : ''}`
+      + (ultimo.comAcompanhamento ? '<br>Esta gravação tem acompanhamento (instrumentos, coro ou banda): o app ouve a voz misturada com eles e erra bastante as notas e o ritmo. Para uma partitura boa, grave a melodia sozinha — voz ou violão dedilhado, nota por nota.' : '');
     const NOMES_T = ['Dó', 'Dó♯', 'Ré', 'Mi♭', 'Mi', 'Fá', 'Fá♯', 'Sol', 'Lá♭', 'Lá', 'Si♭', 'Si'];
     res.innerHTML = `<div id="pa-previa" class="partitura-viva"></div>
       <div class="editor-cabecalho pa-ajustes">
         <label class="campo"><span>Escala</span><select id="pa-tonica">${NOMES_T.map((n, i) => `<option value="${i}" ${i === esc0.tonica ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
         <label class="campo"><span>&nbsp;</span><select id="pa-tipo">${Object.entries(ESCALAS).map(([k, e]) => `<option value="${k}" ${k === esc0.tipo ? 'selected' : ''}>${e.nome}</option>`).join('')}</select></label>
-        <label class="campo"><span>🧹 Limpar notas fora da escala</span><select id="pa-limpar">
+        <label class="campo"><span>Limpar notas fora da escala</span><select id="pa-limpar">
           <option value="duvidosas" ${limpar === 'duvidosas' ? 'selected' : ''}>Só as que parecem desafinadas</option>
           <option value="todas" ${limpar === 'todas' ? 'selected' : ''}>Todas (força a escala)</option>
           <option value="nao" ${limpar === 'nao' ? 'selected' : ''}>Não limpar</option></select></label>
@@ -263,7 +263,7 @@ function cartaoPartituraAudio(tela) {
         const certa = opcoes[0].certeza === 'alta';
         const caixa = document.createElement('div');
         caixa.className = 'cartao pa-acervo';
-        caixa.innerHTML = `<b>${certa ? '🎯 Parece ser esta música do acervo:' : '🎯 Pode ser uma destas músicas do acervo:'}</b>
+        caixa.innerHTML = `<b>${certa ? 'Parece ser esta música do acervo:' : 'Pode ser uma destas músicas do acervo:'}</b>
           ${(certa ? opcoes.slice(0, 1) : opcoes).map(a => `<div class="barra" style="justify-content:space-between"><span><b>${esc(a.m.nome)}</b>${a.m.complemento ? ` <span class="pequeno suave">${esc(a.m.complemento)}</span>` : ''}</span>
             <button class="btn peq primario" data-acervo="${esc(a.chave)}" data-tom="${esc(tomDe(a))}">Abrir a partitura${tomDe(a) ? ` em ${esc(tomDe(a))}` : ''}</button></div>`).join('')}
           <p class="pequeno suave">A partitura do acervo vem exata, com letra e acordes, no tom em que foi tocada. Se não for nenhuma destas, use a partitura ouvida abaixo.</p>`;
@@ -339,14 +339,14 @@ function cartaoPartituraAudio(tela) {
     const relogio = setInterval(() => {
       const agora = ctx.currentTime, s = agora - inicio;
       if (s < contagem) $('#pa-tempo').textContent = `Prepare-se: ${tempos - Math.floor(s / batida)}`;
-      else { const g = s - contagem; $('#pa-tempo').textContent = `Gravando ${Math.floor(g / 60)}:${String(Math.floor(g % 60)).padStart(2, '0')} — toque ⏹ para terminar`; }
+      else { const g = s - contagem; $('#pa-tempo').textContent = `Gravando ${Math.floor(g / 60)}:${String(Math.floor(g % 60)).padStart(2, '0')} — toque em Parar e escrever para terminar`; }
       const fase = (s % batida) / batida;
       pulso.classList.toggle('aceso', s >= 0 && fase < 0.18);
       while (comClique && proximoClique < agora + 0.2) { clique(proximoClique, Math.round((proximoClique - inicio) / batida) % tempos === 0); proximoClique += batida; }
     }, 40);
     // o gravador começa junto da contagem: o 1º tempo da música fica em "contagem" segundos do começo do áudio
     setTimeout(() => gravador.start(), Math.max(0, (inicio - ctx.currentTime) * 1000));
-    botao.textContent = '⏹ Parar e escrever';
+    botao.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-parar"/></svg>Parar e escrever';
     res.innerHTML = ''; prog.textContent = '';
     gravacaoPa = {
       parar: () => {
@@ -359,7 +359,7 @@ function cartaoPartituraAudio(tela) {
           catch (e) { prog.textContent = 'Não consegui ler a gravação: ' + e.message; }
         };
         if (gravador.state === 'recording') gravador.stop(); else gravador.onstop();
-        gravacaoPa = null; botao.textContent = '⏺ Gravar com metrônomo';
+        gravacaoPa = null; botao.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-gravar"/></svg>Gravar com metrônomo';
       },
     };
   };
@@ -387,16 +387,16 @@ function cartaoPartituraAudio(tela) {
     const partes = [];
     gravador.ondataavailable = ev => partes.push(ev.data);
     const ini = Date.now();
-    const relogio = setInterval(() => { const s = (Date.now() - ini) / 1000; $('#pa-tempo').textContent = `Gravando o som da aba ${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')} — dê play no vídeo; toque ⏹ para terminar`; }, 250);
+    const relogio = setInterval(() => { const s = (Date.now() - ini) / 1000; $('#pa-tempo').textContent = `Gravando o som da aba ${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')} — dê play no vídeo; toque em Parar e escrever para terminar`; }, 250);
     gravador.onstop = async () => {
       clearInterval(relogio); audio.forEach(t => t.stop()); $('#pa-tempo').textContent = '';
-      b.textContent = '🔊 Som de uma aba (YouTube)'; b.parar = null;
+      b.textContent = 'Som de uma aba (YouTube)'; b.parar = null;
       try { await ouvirBlob(new Blob(partes, { type: gravador.mimeType }), { compasso: op.compasso, oitava: op.oitava }, 'som da aba'); }
       catch (err) { prog.textContent = 'Não consegui ler o som gravado: ' + err.message; }
     };
     audio[0].addEventListener('ended', () => gravador.state === 'recording' && gravador.stop());
     b.parar = () => gravador.state === 'recording' && gravador.stop();
-    b.textContent = '⏹ Parar e escrever';
+    b.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-parar"/></svg>Parar e escrever';
     res.innerHTML = ''; prog.textContent = '';
     gravador.start();
   });

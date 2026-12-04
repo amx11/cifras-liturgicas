@@ -34,7 +34,7 @@ export function telaAfinador(tela) {
   const fmtCents = c => { const v = cfg.precisao === 'normal' ? Math.round(c) : Math.round(c * 10) / 10; return (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(cfg.precisao === 'normal' ? 0 : 1).replace('.', ','); };
   tela.innerHTML = `${subAbas('afinador')}
     <div class="cartao afinador${cfg.detalhes ? ' detalhes' : ''}">
-      <button class="btn primario af-ligar" id="ligar">🎙 Ligar microfone</button>
+      <button class="btn primario af-ligar" id="ligar"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg>Ligar microfone</button>
       <div class="cordas" id="cordas" role="group" aria-label="Corda"></div>
       <div class="maria" aria-hidden="true">${MARIA_HTML}</div>
       <div class="af-nota"><span id="nota">—</span><small id="oitava"></small></div>
@@ -48,7 +48,7 @@ export function telaAfinador(tela) {
       <div class="af-info"><span id="hz">— Hz</span> · alvo <span id="alvo">—</span> · <span id="estab">—</span></div>
       <div class="medidor" aria-hidden="true" title="Nível do som"><div id="nivel"></div></div>
       <details class="af-ajustes">
-        <summary>⚙ Ajustes: <span id="af-resumo"></span></summary>
+        <summary>Ajustes: <span id="af-resumo"></span></summary>
         <div class="af-ajustes-corpo">
           <label class="campo"><span>Instrumento</span><select id="instrumento">${Object.entries(INSTRUMENTOS).map(([k, v]) => `<option value="${k}" ${cfg.instrumento === k ? 'selected' : ''}>${v.nome}</option>`).join('')}</select></label>
           <label class="campo" id="campo-afinacao"><span>Afinação</span><select id="afinacao"></select></label>
@@ -89,7 +89,7 @@ export function telaAfinador(tela) {
     $('#alvo-faixa').style.cssText = `left:${50 - t}%;width:${Math.max(1, 2 * t)}%`;
     const afs = INSTRUMENTOS[cfg.instrumento].afinacoes;
     $('#af-resumo').textContent = [INSTRUMENTOS[cfg.instrumento].nome, Object.keys(afs).length > 1 ? afs[cfg.afinacao].nome.split(' (')[0] : null, PRECISOES[cfg.precisao].nome.split(' ')[0], cfg.la !== 440 ? `Lá ${String(cfg.la).replace('.', ',')}` : null].filter(Boolean).join(' · ');
-    $('#dica').textContent = !cfg.detalhes ? `Toque uma corda solta de cada vez, com o aparelho perto do ${INSTRUMENTOS[cfg.instrumento].nome.toLowerCase()}, e deixe a nota soar. Gire a tarraxa até aparecer ✓ Afinado (a Maria fica verde) e passe para a próxima corda.` : `Afinado = até ${String(t).replace('.', ',')} cent${t > 1 ? 's' : ''} da nota (${PRECISOES[cfg.precisao].nome.split(' ')[0]}). Toque uma corda solta de cada vez, com o aparelho perto do ${INSTRUMENTOS[cfg.instrumento].nome.toLowerCase()}, e deixe a nota soar.`;
+    $('#dica').textContent = !cfg.detalhes ? `Toque uma corda solta de cada vez, com o aparelho perto do ${INSTRUMENTOS[cfg.instrumento].nome.toLowerCase()}, e deixe a nota soar. Gire a tarraxa até aparecer Afinado (a Maria fica verde) e passe para a próxima corda.` : `Afinado = até ${String(t).replace('.', ',')} cent${t > 1 ? 's' : ''} da nota (${PRECISOES[cfg.precisao].nome.split(' ')[0]}). Toque uma corda solta de cada vez, com o aparelho perto do ${INSTRUMENTOS[cfg.instrumento].nome.toLowerCase()}, e deixe a nota soar.`;
   };
   desenharCordas(); marcarPrecisao();
   $('#la').onchange = e => { const v = +e.target.value; if (v >= 415 && v <= 466) { cfg.la = v; salvarPrefs(); marcarPrecisao(); if (sessao) sessao.leitor = novoLeitor(); } else e.target.value = cfg.la; };
@@ -113,14 +113,14 @@ export function telaAfinador(tela) {
   botao.onclick = async () => {
     if (ligando) return;   // segundo toque enquanto o celular pede permissão: ignora (senão abriria dois microfones)
     if (sessao) {
-      pararAfinador(); botao.textContent = '🎙 Ligar microfone';
+      pararAfinador(); botao.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg>Ligar microfone';
       // limpa a última leitura: com o microfone desligado não deve parecer que ainda está ouvindo
       tela.querySelector('.afinador').dataset.estado = ''; tela.querySelector('.maria').style.setProperty('--giro', '0');
       $('#nota').textContent = '—'; $('#oitava').textContent = ''; $('#sub').textContent = 'Toque uma corda solta.';
       $('#cents').textContent = cfg.detalhes ? '— cents' : '—'; $('#ponteiro').style.left = '50%'; $('#nivel').style.width = '0'; marcarTocando(-1);
       return;
     }
-    ligando = true; botao.textContent = '🎙 Ligando…';
+    ligando = true; botao.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg>Ligando…';
     let stream = null, ctx = null;
     try {
       // sem processamento do navegador: cancelamento de eco/ruído e ganho automático distorcem a afinação
@@ -135,7 +135,7 @@ export function telaAfinador(tela) {
       const an = ctx.createAnalyser(); an.fftSize = 16384; an.smoothingTimeConstant = 0;
       no.connect(an);
       sessao = { stream, ctx, an, buf: new Float32Array(an.fftSize), leitor: novoLeitor(), travado: false };
-      botao.textContent = '■ Desligar';
+      botao.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-parar"/></svg>Desligar';
       // leitura a cada 35 ms (~28 por segundo) por relógio próprio: não depende da taxa de quadros da tela
       sessao.quadro = setInterval(laco, PRECISOES[cfg.precisao].quadro);
       // tela acesa enquanto afina: quem afina não toca na tela, e o celular apagaria (e o microfone desligaria) em ~30 s
@@ -143,7 +143,7 @@ export function telaAfinador(tela) {
       navigator.wakeLock?.request('screen').then(t => { if (sessao === s) s.trava = t; else t.release(); }).catch(() => {});
     } catch (e) {
       stream?.getTracks().forEach(t => t.stop()); ctx?.close();
-      if (botao.isConnected) { botao.textContent = '🎙 Ligar microfone'; aviso('Não foi possível usar o microfone: ' + e.message); }
+      if (botao.isConnected) { botao.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg>Ligar microfone'; aviso('Não foi possível usar o microfone: ' + e.message); }
     } finally { ligando = false; }
   };
 
@@ -185,7 +185,7 @@ export function telaAfinador(tela) {
     $('#ponteiro').style.left = (50 + c) + '%';
     // verde = afinado; amarelo = grave (aperte); vermelho = agudo (afrouxe)
     tela.querySelector('.afinador').dataset.estado = afinada ? (Math.abs(cents) <= t / 4 ? 'perfeito' : 'ok') : cents < 0 ? 'grave' : 'agudo';
-    $('#cents').textContent = cfg.detalhes ? `${fmtCents(cents)} cents` : afinada ? '✓ Afinado' : cents > 0 ? 'Afrouxe ↓' : 'Aperte ↑';
+    $('#cents').textContent = cfg.detalhes ? `${fmtCents(cents)} cents` : afinada ? 'Afinado' : cents > 0 ? 'Afrouxe ↓' : 'Aperte ↑';
     $('#hz').textContent = f.toFixed(2).replace('.', ',') + ' Hz';
     $('#alvo').textContent = alvo.toFixed(2).replace('.', ',') + ' Hz';
   }

@@ -35,7 +35,7 @@ export function playerGravacao(blob, nome = 'gravação') {
   const ext = /mp4|aac/.test(blob.type) ? 'm4a' : /ogg/.test(blob.type) ? 'ogg' : /wav/.test(blob.type) ? 'wav' : /mpeg/.test(blob.type) ? 'mp3' : 'webm';
   const el = document.createElement('div');
   el.className = 'gravacao';
-  el.innerHTML = `<span class="pequeno"><b>🎧 Sua gravação</b></span>
+  el.innerHTML = `<span class="pequeno"><b>Sua gravação</b></span>
     <audio controls preload="metadata" src="${url}"></audio>
     <a class="btn peq" download="${nome.replace(/[\\/:*?"<>|]+/g, '-')}.${ext}" href="${url}">Salvar o áudio</a>`;
   return el;
