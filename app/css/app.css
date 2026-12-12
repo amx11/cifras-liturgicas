@@ -945,3 +945,11 @@ body.modo-tocar::after { animation-play-state: paused; }
 /* música do acervo sem letra (direito do autor): aviso com o caminho para a cifra */
 .sem-letra p { margin: 0 0 10px; }
 .sem-letra .barra { margin-bottom: 0; }
+/* Capotraste: casa em que a pessoa tocou (fica guardada por música) */
+.capo { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; flex-basis: 100%; }
+.capo .segmento .btn { min-width: 40px; min-height: 36px; padding: 4px 10px; font-size: 17px; line-height: 1; }
+.capo .segmento .btn:disabled { opacity: .35; }
+.capo-valor { min-width: 68px; font-size: 14px; color: var(--texto); font-weight: 600; border-left: 1px solid var(--linha); border-right: 1px solid var(--linha); }
+.capo-info b { color: var(--acorde); }
+.pn-acoes .tom .selo { font-weight: 400; vertical-align: 1px; }
+@media (pointer: coarse) { .capo .segmento .btn { min-width: 44px; min-height: 44px; } }

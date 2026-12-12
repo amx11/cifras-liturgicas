@@ -2,7 +2,7 @@
 import { normalizar, detectarTom, transporTom, semitonsEntre } from './cifra.js';
 import { revisarClassificacao } from './classificar.js';
 
-const CHAVES = { prefs: 'cl.prefs', minhas: 'cl.minhas', edicoes: 'cl.edicoes', tons: 'cl.tons', missas: 'cl.missas', favoritas: 'cl.favoritas' };
+const CHAVES = { prefs: 'cl.prefs', minhas: 'cl.minhas', edicoes: 'cl.edicoes', tons: 'cl.tons', missas: 'cl.missas', favoritas: 'cl.favoritas', capos: 'cl.capos' };
 
 function ler(chave, padrao) {
   try { const v = localStorage.getItem(chave); return v ? JSON.parse(v) : padrao; } catch { return padrao; }
@@ -37,6 +37,8 @@ export const estado = {
   missas: ler(CHAVES.missas, []),
   // músicas favoritas: chave da música → quando foi marcada (coração na tela da música)
   favoritas: ler(CHAVES.favoritas, {}),
+  // capotraste: chave da música → casa em que a pessoa tocou da última vez (1 a 9; sem capotraste não guarda)
+  capos: ler(CHAVES.capos, {}),
 };
 // tema Céu virou o padrão: quem estava no automático passa para o Céu uma vez (quem escolheu claro/escuro fica como está)
 if (!estado.prefs.temaCeu) {
@@ -52,6 +54,16 @@ export function salvarTons() { gravar(CHAVES.tons, estado.tons); ganchos.aoSalva
 // Memória de tom: o último tom em que a pessoa tocou cada música (na tela da música ou numa missa). A música abre nele
 // da próxima vez e entra nele quando é posta numa missa. Tocar no tom original apaga a memória.
 export function lembrarTom(m, t) { if (!m?.chave || !t) return; if (t === m.tom) delete estado.tons[m.chave]; else estado.tons[m.chave] = t; salvarTons(); }
+// Memória do capotraste: a casa em que a pessoa tocou cada música. A música abre de novo com o capotraste na mesma
+// casa e a cifra mostra as formas que ela faz no braço (o tom que soa continua sendo o escolhido na faixa de tons).
+export const CAPO_MAX = 9;
+export function lembrarCapo(m, casa) {
+  if (!m?.chave) return;
+  const c = Math.max(0, Math.min(CAPO_MAX, Math.round(+casa) || 0));
+  if (c) estado.capos[m.chave] = c; else delete estado.capos[m.chave];
+  gravar(CHAVES.capos, estado.capos); ganchos.aoSalvar?.('capos');
+  window.dispatchEvent(new Event('capos-mudou'));
+}
 // Favoritas: a pessoa marca no coração da música; na montagem da missa elas aparecem juntas (filtro "Favoritas")
 export const ehFavorita = chave => !!estado.favoritas[chave];
 export function alternarFavorita(chave) {
@@ -65,7 +77,7 @@ export function alternarFavorita(chave) {
 export const ganchos = { aoSalvar: null, grupoNovo: null };
 export function salvarMissas() { const ok = gravar(CHAVES.missas, estado.missas); ganchos.aoSalvar?.('missas'); return ok; }
 // grava no aparelho o que veio do grupo (sem mandar de volta para a nuvem)
-export function guardarNoAparelho() { gravar(CHAVES.missas, estado.missas); gravar(CHAVES.minhas, estado.minhas); gravar(CHAVES.edicoes, estado.edicoes); gravar(CHAVES.tons, estado.tons); gravar(CHAVES.favoritas, estado.favoritas); gravar(CHAVES.prefs, estado.prefs); }
+export function guardarNoAparelho() { gravar(CHAVES.missas, estado.missas); gravar(CHAVES.minhas, estado.minhas); gravar(CHAVES.edicoes, estado.edicoes); gravar(CHAVES.tons, estado.tons); gravar(CHAVES.favoritas, estado.favoritas); gravar(CHAVES.capos, estado.capos); gravar(CHAVES.prefs, estado.prefs); }
 export function recarregarIndice() { montarIndice(); }
 
 export async function carregarAcervo() {
@@ -534,7 +546,7 @@ export function reconhecerPorLetra(texto, limite = 3) {
 
 export function exportarBackup() {
   return { app: 'cifras-liturgicas', versao: 1, data: new Date().toISOString(),
-    minhas: estado.minhas, edicoes: estado.edicoes, tons: estado.tons, missas: estado.missas, favoritas: estado.favoritas, prefs: estado.prefs };
+    minhas: estado.minhas, edicoes: estado.edicoes, tons: estado.tons, missas: estado.missas, favoritas: estado.favoritas, capos: estado.capos, prefs: estado.prefs };
 }
 
 export function importarBackup(obj) {
@@ -549,7 +561,8 @@ export function importarBackup(obj) {
   estado.edicoes = { ...estado.edicoes, ...(obj.edicoes || {}) };
   estado.tons = { ...estado.tons, ...(obj.tons || {}) };
   estado.favoritas = { ...estado.favoritas, ...(obj.favoritas || {}) };
-  gravar(CHAVES.favoritas, estado.favoritas); ganchos.aoSalvar?.('favoritas');
+  estado.capos = { ...estado.capos, ...(obj.capos || {}) };
+  gravar(CHAVES.favoritas, estado.favoritas); gravar(CHAVES.capos, estado.capos); ganchos.aoSalvar?.('favoritas');
   gravar(CHAVES.minhas, estado.minhas); gravar(CHAVES.missas, estado.missas);
   gravar(CHAVES.edicoes, estado.edicoes); gravar(CHAVES.tons, estado.tons);
   return carregarAcervo();
