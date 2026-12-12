@@ -1,6 +1,6 @@
 // Montagem de missas: roteiro de cantos por parte da missa, troca de cantos e de tom
-import { estado, musica, buscar, versoes, rotuloVersao, salvarMissas, salvarPrefs, carregarRepertorios, lembrarTom } from './dados.js';
-import { esc, aviso, modal, confirmar, irPara, ORDEM_TEMPOS, COR_TEMPO, nomeTempo, nomeParte, listaAlfabetica, itemMusica } from './ui.js';
+import { estado, musica, buscar, buscarFavoritas, versoes, rotuloVersao, salvarMissas, salvarPrefs, carregarRepertorios, lembrarTom } from './dados.js';
+import { esc, aviso, modal, confirmar, irPara, ORDEM_TEMPOS, COR_TEMPO, nomeTempo, nomeParte, listaAlfabetica, listaFavoritas, itemMusica } from './ui.js';
 import { painelCifra, telaEditar } from './app.js';
 import { chordproNoTom } from './cifra.js';
 import { exportarMissa } from './exportar.js';
@@ -159,6 +159,25 @@ export function adicionarComAviso(x, m, tom) {
   const it = adicionarNaMissa(x, m.chave, tom);
   aviso(`“${m.nome}” entrou em ${it.rotulo}`);
   return it;
+}
+
+// Mudar um canto de parte (painel da missa: segurar o canto e usar as setas). As partes ficam na ordem da missa;
+// o canto vai para a parte vizinha que leva canto (pula a Oração Eucarística e as respostas rezadas) e, se ela já
+// tiver um, os dois trocam de lugar. Devolve a posição nova, ou null se não há para onde ir.
+export function vizinhoParaMover(x, i, dir) {
+  for (let j = i + dir; j >= 0 && j < x.itens.length; j += dir) if (!x.itens[j].tipo && !rezada(x.itens[j])) return j;
+  return null;
+}
+export function moverCanto(x, i, dir) {
+  const de = x.itens[i], j = de?.chave ? vizinhoParaMover(x, i, dir) : null;
+  if (j == null) return null;
+  const para = x.itens[j];
+  [de.chave, para.chave] = [para.chave ?? null, de.chave];
+  [de.tom, para.tom] = [para.tom ?? null, de.tom ?? null];
+  if (para.modo) para.modo = 'cantada';
+  if (foco.idx === i) foco.idx = j; else if (foco.idx === j) foco.idx = i;
+  salvarMissa();
+  return j;
 }
 
 export function removerCanto(x, i) {
@@ -833,7 +852,8 @@ function mostrarOracao(botao, alvo, id) {
 
 // Escolher o canto de uma parte: já filtra pelo tempo da missa e pela parte, em ordem alfabética
 function escolherCanto(x, it, aoEscolher) {
-  const f = { termo: '', tempo: x.tempo, parte: parteParaBusca(it) };
+  const parteDaVez = parteParaBusca(it);
+  const f = { termo: '', tempo: x.tempo, parte: parteDaVez, fav: false };
   const tx = estado.taxonomia;
   const { el, fechar } = modal(`
     <div class="barra" style="justify-content:space-between;margin-top:0"><b>${esc(it.rotulo)}</b><button class="btn peq" data-fechar>Fechar</button></div>
@@ -843,19 +863,27 @@ function escolherCanto(x, it, aoEscolher) {
       <select id="p"><option value="">Todas as partes</option>${Object.entries(tx.partes).map(([k, v]) => `<option value="${k}" ${f.parte === +k ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>
     </div>
     <div class="barra" style="margin-top:8px">
+      <button class="chip fav-chip" id="fav" aria-pressed="false" title="Mostrar só as músicas que você marcou no coração">Favoritas</button>
       <button class="btn peq primario" id="minha" title="Digitar ou colar uma cifra sua; ela entra nesta parte da missa">Colocar uma cifra minha</button>
       ${it.chave ? '<button class="btn peq perigo" id="limpar">Deixar sem canto</button>' : ''}
     </div>
     <p class="pequeno suave" id="n"></p><div id="r"></div>`);
   const desenhar = () => {
+    const opcao = m => ({ href: '#', tom: estado.tons[m.chave] || m.tom });
+    if (f.fav) {
+      const fav = buscarFavoritas({ termo: f.termo, tempo: f.tempo ?? null, parte: f.parte ?? null });
+      el.querySelector('#n').textContent = `${fav.total} ${fav.total === 1 ? 'favorita' : 'favoritas'}`;
+      el.querySelector('#r').innerHTML = listaFavoritas(fav, opcao, { rotulo: [f.parte != null && (f.parte === parteDaVez ? it.rotulo : tx.partes[f.parte]), f.tempo != null && tx.tempos[f.tempo]].filter(Boolean).join(' · '), termo: f.termo });
+      return;
+    }
     const res = buscar({ termo: f.termo, tempo: f.tempo ?? null, parte: f.parte ?? null, agrupar: true });
     el.querySelector('#n').textContent = `${res.length} cantos`;
-    const opcao = m => ({ href: '#', tom: estado.tons[m.chave] || m.tom });
     el.querySelector('#r').innerHTML = f.termo ? res.slice(0, 200).map(m => itemMusica(m, opcao(m))).join('') || '<p class="vazio">Nada encontrado.</p>' : listaAlfabetica(res, opcao);
   };
   el.querySelector('#b').oninput = e => { f.termo = e.target.value; desenhar(); };
   el.querySelector('#t').onchange = e => { f.tempo = +e.target.value || null; desenhar(); };
   el.querySelector('#p').onchange = e => { f.parte = +e.target.value || null; desenhar(); };
+  el.querySelector('#fav').onclick = e => { f.fav = !f.fav; e.currentTarget.setAttribute('aria-pressed', f.fav); desenhar(); };
   el.querySelector('#limpar')?.addEventListener('click', () => { it.chave = null; it.tom = null; fechar(); aoEscolher(); });
   el.querySelector('#minha').addEventListener('click', () => {
     fechar();
@@ -868,7 +896,7 @@ function escolherCanto(x, it, aoEscolher) {
     e.preventDefault();
     const m = musica(a.dataset.chave);
     const escolher = ch => { trocarChave(it, ch); fechar(); aoEscolher(); };
-    if (m.totalVersoes < 2) return escolher(m.chave);
+    if (f.fav || m.totalVersoes < 2) return escolher(m.chave);   // a favorita já é uma versão escolhida
     // Mais de uma melodia: escolher a versão
     const r = el.querySelector('#r');
     const rolagem = el.scrollTop;
