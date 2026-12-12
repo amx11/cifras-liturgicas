@@ -61,19 +61,14 @@ export function painelCifra(m, { tomAlvo, aoMudarTom, compacto = false } = {}) {
   const menor = original.endsWith('m');
   let alvo = tomAlvo || original;
   const ultimoTom = () => (m.chave && estado.tons[m.chave]) || '';   // memória de tom (dados.js lembrarTom)
-  // Capotraste (memória por música, dados.js lembrarCapo): a cifra e os desenhos do violão mostram as formas que a
-  // pessoa faz no braço; o tom da faixa de tons continua sendo o que soa. Em teclado, órgão e flauta não se aplica.
-  const capoVale = () => !!m.chave && !INSTRUMENTOS_SEM_CAPO.has(estado.prefs.instrumento);
-  const casaCapo = () => (capoVale() && estado.capos[m.chave]) || 0;
-  // semitons e bemóis do que aparece escrito (formas), já descontado o capotraste
-  const escrita = () => {
-    const casa = casaCapo(), formas = casa && alvo ? transporTom(alvo, -casa) : alvo;
-    return { casa, formas, semi: (original && alvo ? semitonsEntre(original, alvo) : 0) - casa, bemol: formas ? preferirBemol(formas) : false };
-  };
+  // Capotraste (memória por música, dados.js lembrarCapo): é só um lembrete de em que casa a pessoa pôs o capotraste
+  // da última vez. NÃO muda o tom nem os acordes da cifra: a cifra mostra o que ela toca, no tom escolhido.
+  const casaCapo = () => (m.chave && estado.capos[m.chave]) || 0;
 
   const desenhar = () => {
-    const { casa, formas, semi, bemol } = escrita();
-    const sug = original && alvo ? sugestaoCapo(alvo) : null;
+    const semi = original && alvo ? semitonsEntre(original, alvo) : 0;
+    const bemol = alvo ? preferirBemol(alvo) : false;
+    const casa = casaCapo();
     const mostrar = estado.prefs.mostrarAcordes;
     const botoesTom = original ? TONS.map(t => {
       const tt = t + (menor ? 'm' : '');
@@ -86,13 +81,12 @@ export function painelCifra(m, { tomAlvo, aoMudarTom, compacto = false } = {}) {
       ${m.chordpro && original ? `<div class="barra controles-extra nao-imprimir">
           <span class="instrumentos" role="group" aria-label="Ver os acordes no instrumento"><span class="pequeno suave">Acordes no:</span>${INSTRUMENTOS.map(([k, v]) => `<button type="button" class="btn peq${estado.prefs.instrumento === k ? ' primario' : ''}" data-instrumento="${k}" aria-pressed="${estado.prefs.instrumento === k}">${v}</button>`).join('')}${estado.prefs.instrumento ? '<button type="button" class="btn peq" data-instrumento="" title="Ocultar os desenhos dos acordes">Ocultar</button>' : ''}</span>
           ${estado.prefs.instrumento ? `<span class="instrumentos niveis" role="group" aria-label="Nível">${NIVEIS.map(([k, v]) => `<button type="button" class="btn peq${(estado.prefs.nivel || 'medio') === k ? ' primario' : ''}" data-nivel="${k}" aria-pressed="${(estado.prefs.nivel || 'medio') === k}">${v}</button>`).join('')}</span>` : ''}
-          <span class="pequeno suave">Original: <b>${esc(original)}</b>${m.outrosTons?.length ? ` (o PDF da arquidiocese traz também em ${m.outrosTons.map(esc).join(', ')})` : ''}${ultimoTom() && ultimoTom() !== original ? ` · Última vez: <b>${esc(ultimoTom())}</b>` : ''}${!casa && alvo !== original && sug && !sug.casa ? ` · ${sug.texto}` : ''}</span>
-          ${capoVale() ? `<span class="capo" role="group" aria-label="Capotraste"><span class="pequeno suave">Capotraste:</span>
+          <span class="pequeno suave">Original: <b>${esc(original)}</b>${m.outrosTons?.length ? ` (o PDF da arquidiocese traz também em ${m.outrosTons.map(esc).join(', ')})` : ''}${ultimoTom() && ultimoTom() !== original ? ` · Última vez: <b>${esc(ultimoTom())}</b>` : ''}${!casa && alvo !== original ? ` · ${capo(alvo)}` : ''}</span>
+          ${m.chave ? `<span class="capo" role="group" aria-label="Capotraste"><span class="pequeno suave">Capotraste:</span>
             <span class="segmento"><button type="button" class="btn" data-capo="-1" aria-label="Capotraste uma casa abaixo" title="Uma casa abaixo" ${casa ? '' : 'disabled'}>−</button><span class="seg-valor capo-valor" aria-live="polite">${casa ? casa + 'ª casa' : 'sem'}</span><button type="button" class="btn" data-capo="1" aria-label="Capotraste uma casa acima" title="Uma casa acima" ${casa >= CAPO_MAX ? 'disabled' : ''}>+</button></span>
-            ${casa ? `<span class="pequeno capo-info">Você toca em <b>${esc(formas)}</b> e soa em <b>${esc(alvo)}</b>. Fica guardado para a próxima vez.</span>`
-              : sug?.casa ? `<button type="button" class="btn peq" data-capo-usar="${sug.casa}" title="Pôr o capotraste na ${sug.casa}ª casa">Sugestão: ${sug.casa}ª casa, tocando em ${esc(sug.forma)}</button>` : ''}</span>` : ''}
+            ${casa ? `<span class="capo-info">Coloque o capotraste na <b>${casa}ª casa</b>, como você tocou da última vez.</span>` : ''}</span>` : ''}
         </div>` : ''}
-      ${m.chordpro && original && estado.prefs.instrumento ? `<div class="diagramas nao-imprimir" aria-label="Acordes da música no ${esc(INSTRUMENTOS.find(([k]) => k === estado.prefs.instrumento)?.[1] || '')}"><div class="barra" style="justify-content:space-between;margin:0 0 4px"><b class="pequeno">Acordes no ${esc(INSTRUMENTOS.find(([k]) => k === estado.prefs.instrumento)?.[1] || '')}</b><button type="button" class="btn peq" data-instrumento="">Ocultar desenhos</button></div>${casa ? `<p class="pequeno suave" style="margin:0 0 4px">Com o capotraste na ${casa}ª casa, as casas dos desenhos contam a partir dele.</p>` : ''}${diagramas(acordesDaMusica(m.chordpro, semi, bemol), estado.prefs.instrumento)}</div>` : ''}
+      ${m.chordpro && original && estado.prefs.instrumento ? `<div class="diagramas nao-imprimir" aria-label="Acordes da música no ${esc(INSTRUMENTOS.find(([k]) => k === estado.prefs.instrumento)?.[1] || '')}"><div class="barra" style="justify-content:space-between;margin:0 0 4px"><b class="pequeno">Acordes no ${esc(INSTRUMENTOS.find(([k]) => k === estado.prefs.instrumento)?.[1] || '')}</b><button type="button" class="btn peq" data-instrumento="">Ocultar desenhos</button></div>${diagramas(acordesDaMusica(m.chordpro, semi, bemol), estado.prefs.instrumento)}</div>` : ''}
       ${m.museScore && !m.daPartitura?.formato?.startsWith('musescore') ? `<p class="pequeno suave nao-imprimir" style="margin:4px 0">Acordes conferidos com o arquivo MuseScore da arquidiocese (acorde e sílaba nota a nota)${m.museScore.movidos ? ` — ${m.museScore.movidos} ${m.museScore.movidos === 1 ? 'acorde corrigido' : 'acordes corrigidos'}` : ''}${m.museScore.estrofes ? ` — acordes de ${m.museScore.estrofes} ${m.museScore.estrofes === 1 ? 'estrofe completados' : 'estrofes completados'}` : ''}.</p>` : ''}
       ${m.conferida && !m.daPartitura && !m.museScore ? `<p class="pequeno suave nao-imprimir" style="margin:4px 0">Acordes conferidos com a partitura${m.conferida.movidos ? ` (${m.conferida.movidos} ${m.conferida.movidos === 1 ? 'acorde corrigido' : 'acordes corrigidos'} para a sílaba da nota)` : ''}.</p>` : ''}
       ${m.daPartitura && m.originalPdf ? `<div class="ocr-aviso nao-imprimir">
@@ -126,12 +120,11 @@ export function painelCifra(m, { tomAlvo, aoMudarTom, compacto = false } = {}) {
     // tocar no nome do acorde na cifra: mostra o desenho dele (no instrumento escolhido; sem escolha, no violão)
     const ac = e.target.closest('.cifra .ac');
     if (ac) {
-      const { casa, semi, bemol } = escrita();
-      const seq = acordesDaMusica(m.chordpro || '', semi, bemol);
+      const semi = original && alvo ? semitonsEntre(original, alvo) : 0;
+      const seq = acordesDaMusica(m.chordpro || '', semi, preferirBemol(alvo || original));
       const nome = ac.textContent.trim().replace(/^\(|\)$/g, '');
       const inst = estado.prefs.instrumento || 'violao';
       modal(`<div class="barra" style="justify-content:space-between;margin-top:0"><b>${esc(nome)}</b><button class="btn peq" data-fechar>Fechar</button></div>
-        ${casa && inst === 'violao' ? `<p class="pequeno suave" style="margin:0 0 4px">Com o capotraste na ${casa}ª casa, as casas do desenho contam a partir dele.</p>` : ''}
         ${diagramas(seq.includes(nome) ? seq : [nome], inst, nome)}
         ${inst === 'violao' ? '<p class="pequeno"><a href="#/aprender/ler-desenho" data-fechar>Como ler este desenho</a> · <a href="#/aprender" data-fechar>Aprender violão</a></p>' : ''}
         <p class="pequeno suave">Escolha o instrumento em “Acordes no:”, em cima da cifra.</p>`);
@@ -154,8 +147,8 @@ export function painelCifra(m, { tomAlvo, aoMudarTom, compacto = false } = {}) {
       return;
     }
     if (b.hasAttribute('data-revisar')) { location.hash = '#/revisar/' + m.chave; return; }
-    if (b.dataset.capo || b.dataset.capoUsar) {
-      const nova = b.dataset.capoUsar ? +b.dataset.capoUsar : casaCapo() + +b.dataset.capo;
+    if (b.dataset.capo) {
+      const nova = casaCapo() + +b.dataset.capo;
       lembrarCapo(m, nova); desenhar();
       wrap.querySelector(`[data-capo="${b.dataset.capo === '-1' && nova > 0 ? -1 : 1}"]:not(:disabled), [data-capo]:not(:disabled)`)?.focus({ preventScroll: true });
       return;
@@ -166,10 +159,8 @@ export function painelCifra(m, { tomAlvo, aoMudarTom, compacto = false } = {}) {
     aoMudarTom?.(alvo);
     desenhar();
   });
-  wrap.texto = () => {
-    const { casa, formas, semi, bemol } = escrita();
-    return (casa ? `Capotraste na ${casa}ª casa (formas de ${formas})\n\n` : '') + renderizarTexto(m.chordpro || '', { semitons: semi, bemol, mostrarAcordes: estado.prefs.mostrarAcordes });
-  };
+  wrap.texto = () => (casaCapo() ? `Capotraste na ${casaCapo()}ª casa\n\n` : '')
+    + renderizarTexto(m.chordpro || '', { semitons: semitonsEntre(original, alvo), bemol: preferirBemol(alvo), mostrarAcordes: estado.prefs.mostrarAcordes });
   wrap.tom = () => alvo;
   wrap.capo = () => casaCapo();
   desenhar();
@@ -208,19 +199,17 @@ function diagramas(seq, instrumento, so = null) {
   return `${legenda}<div class="lista-acordes">${distintos.map(n => cartaoAcorde(n, instrumento, ctx)).join('')}</div>`;
 }
 
-// Sugestão de capotraste: formas fáceis (C, G, D, A, E / Am, Em, Dm) com capotraste até a 5ª casa.
-// casa 0 = o tom já tem formas fáceis ou não há capotraste simples (só o texto); casa ≥ 1 = sugestão que dá para usar
-const INSTRUMENTOS_SEM_CAPO = new Set(['teclado', 'orgao', 'flauta', 'transversal']);
-function sugestaoCapo(alvo) {
+// Sugestão de capotraste: formas fáceis (C, G, D, A, E / Am, Em, Dm) com capotraste até a 5ª casa
+function capo(alvo) {
   const menor = alvo.endsWith('m');
   const formas = menor ? ['Am', 'Em', 'Dm'] : ['G', 'C', 'D', 'A', 'E'];
   const raiz = alvo.replace(/m$/, '');
-  if (formas.some(f => f.replace(/m$/, '') === raiz)) return { casa: 0, texto: 'sem capotraste' };
+  if (formas.some(f => f.replace(/m$/, '') === raiz)) return 'sem capotraste';
   for (const f of formas) {
     const casa = semitonsEntre(f, alvo);
-    if (casa >= 1 && casa <= 5) return { casa, forma: f, texto: `capotraste na ${casa}ª casa, tocando em ${f}` };
+    if (casa >= 1 && casa <= 5) return `capotraste na ${casa}ª casa, tocando em ${f}`;
   }
-  return { casa: 0, texto: 'sem capotraste simples neste tom' };
+  return 'sem capotraste simples neste tom';
 }
 
 // ---------- Tela: lista de músicas ----------

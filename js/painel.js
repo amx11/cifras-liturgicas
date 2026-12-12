@@ -61,7 +61,7 @@ export function renderPainel() {
             ${m && (nv > 1 || m.personalizada) ? `<span class="pn-versao">${esc(rotuloVersao(m).titulo)}</span>` : ''}
           </div>
           ${m && !reza ? `<div class="pn-acoes">
-            ${tom ? `<span class="tom">${esc(tom)}${estado.capos[m.chave] && !['teclado', 'orgao', 'flauta', 'transversal'].includes(estado.prefs.instrumento) ? ` <span class="selo" title="Capotraste na ${estado.capos[m.chave]}ª casa, como você tocou da última vez">capo ${estado.capos[m.chave]}</span>` : ''}</span>` : ''}
+            ${tom ? `<span class="tom">${esc(tom)}${estado.capos[m.chave] ? ` <span class="selo" title="Capotraste na ${estado.capos[m.chave]}ª casa, como você tocou da última vez">capo ${estado.capos[m.chave]}</span>` : ''}</span>` : ''}
             ${nv > 1 ? '<button class="btn peq" data-pn="versao" title="Escolher outra versão (melodia)"><svg class="ic" aria-hidden="true"><use href="#i-notas"/></svg></button>' : ''}
             <button class="btn peq" data-pn="pers" title="Personalizar a cifra ou a letra"><svg class="ic" aria-hidden="true"><use href="#i-lapis"/></svg></button>
             <button class="btn peq" data-pn="tirar" title="Tirar o canto desta parte"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>

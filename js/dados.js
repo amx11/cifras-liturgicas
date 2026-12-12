@@ -54,8 +54,8 @@ export function salvarTons() { gravar(CHAVES.tons, estado.tons); ganchos.aoSalva
 // Memória de tom: o último tom em que a pessoa tocou cada música (na tela da música ou numa missa). A música abre nele
 // da próxima vez e entra nele quando é posta numa missa. Tocar no tom original apaga a memória.
 export function lembrarTom(m, t) { if (!m?.chave || !t) return; if (t === m.tom) delete estado.tons[m.chave]; else estado.tons[m.chave] = t; salvarTons(); }
-// Memória do capotraste: a casa em que a pessoa tocou cada música. A música abre de novo com o capotraste na mesma
-// casa e a cifra mostra as formas que ela faz no braço (o tom que soa continua sendo o escolhido na faixa de tons).
+// Memória do capotraste: a casa em que a pessoa tocou cada música. É só um lembrete que aparece junto da cifra
+// ("coloque o capotraste na 2ª casa"); não muda o tom nem os acordes.
 export const CAPO_MAX = 9;
 export function lembrarCapo(m, casa) {
   if (!m?.chave) return;
