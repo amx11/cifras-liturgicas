@@ -1,7 +1,7 @@
 // Painel à esquerda: a missa em montagem, sempre visível enquanto se escolhem os cantos
 import { estado, musica, versoes, rotuloVersao } from './dados.js';
 import { esc, aviso, modal, COR_TEMPO, nomeTempo } from './ui.js';
-import { missaAtiva, definirAtiva, foco, definirFoco, removerCanto, novaMissa, personalizarItem, listaVersoes, salvarMissa, moverCanto, vizinhoParaMover } from './missas.js';
+import { missaAtiva, definirAtiva, foco, definirFoco, removerCanto, novaMissa, personalizarItem, listaVersoes, salvarMissa, moverCanto, moverCantoPara, podeReceberCanto, vizinhoParaMover } from './missas.js';
 import { exportarMissa } from './exportar.js';
 
 const painel = () => document.getElementById('painel-missa');
@@ -38,9 +38,9 @@ export function renderPainel() {
       ${x.ano ? `<span class="selo">${esc(estado.taxonomia.anos[x.ano] || '')}</span>` : ''}
       <span class="suave">${feitos}/${x.itens.length}</span>
     </div>
-    <p class="pequeno suave pn-dica">${movendo ? `Mudando <b>${esc(musica(x.itens[movendo.i].chave).nome)}</b> de parte: use as setas.`
+    <p class="pequeno suave pn-dica">${movendo ? `Levando <b>${esc(musica(x.itens[movendo.i].chave).nome)}</b>: toque na parte de destino, ou use as setas.`
       : foco.idx != null && x.itens[foco.idx] ? `Escolhendo: <b>${esc(x.itens[foco.idx].rotulo)}</b>. Toque no <b>+</b> de um canto.` : 'Toque numa parte para ver só os cantos dela. Segure um canto para mudá-lo de parte.'}</p>
-    <ol class="pn-lista">
+    <ol class="pn-lista${movendo ? ' escolhendo-destino' : ''}">
       ${x.itens.map((it, i) => {
         const m = it.chave && musica(it.chave);
         const tom = m ? (it.tom || estado.tons[m.chave] || m.tom || '') : '';
@@ -54,7 +54,7 @@ export function renderPainel() {
             <button class="btn peq primario" data-pn="pronto">Pronto</button>
           </div>
         </li>`;
-        return `<li class="pn-slot${foco.idx === i ? ' foco' : ''}${m && !reza ? ' com-canto' : ' vazio'}${reza ? ' rezada' : ''}" data-i="${i}">
+        return `<li class="pn-slot${foco.idx === i ? ' foco' : ''}${m && !reza ? ' com-canto' : ' vazio'}${reza ? ' rezada' : ''}${movendo && podeReceberCanto(it) ? ' destino' : ''}" data-i="${i}"${movendo && podeReceberCanto(it) ? ` title="Levar o canto para ${esc(it.rotulo || 'esta parte')}"` : ''}>
           <div class="pn-linha" data-pn="foco" role="button" tabindex="0" title="${foco.idx === i ? 'Parar de filtrar por esta parte' : 'Mostrar só os cantos desta parte'}">
             <span class="pn-parte">${esc(it.rotulo || 'Canto')}</span>
             ${reza ? '<span class="pn-nome suave">rezada</span>' : m ? `<a class="pn-nome" href="#/musica/${esc(m.chave)}">${esc(m.nome)}</a>` : '<span class="pn-nome suave">— escolher —</span>'}
@@ -125,14 +125,24 @@ export function iniciarPainel() {
   });
   el.addEventListener('pointermove', e => { if (toque && Math.hypot(e.clientX - toque.x, e.clientY - toque.y) > 10) soltar(); });
   for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(ev, soltar);
+  // o clique a engolir vem logo depois de soltar; passado esse instante, os toques e o teclado voltam a valer
+  for (const ev of ['pointerup', 'pointercancel']) el.addEventListener(ev, () => { if (engolir) setTimeout(() => { engolir = false; }, 350); });
   el.addEventListener('scroll', soltar, { passive: true });
   el.addEventListener('contextmenu', e => { if (e.target.closest('.pn-slot') && (toque || engolir || movendo)) e.preventDefault(); });
   el.addEventListener('click', e => { if (engolir) { engolir = false; e.preventDefault(); e.stopPropagation(); } }, true);
   el.addEventListener('click', e => {
     const alvo = e.target.closest('[data-pn]');
-    if (movendo && !e.target.closest('.pn-slot.movendo')) {      // tocar fora do canto em movimento: termina
-      movendo = null; renderPainel();
-      if (!alvo || alvo.dataset.pn === 'foco') { e.preventDefault(); return; }
+    if (movendo && !e.target.closest('.pn-slot.movendo')) {
+      // canto em movimento: tocar em outra parte leva o canto para lá; tocar fora das partes só termina
+      const destino = e.target.closest('.pn-slot.destino'), x = missaAtiva(), de = movendo.i;
+      movendo = null;
+      e.preventDefault();
+      const j = destino && x ? moverCantoPara(x, de, +destino.dataset.i) : null;     // salva e redesenha (missa-mudou)
+      if (j != null) {
+        aviso(`“${musica(x.itens[j].chave).nome}” agora em ${x.itens[j].rotulo || 'Canto'}`);
+        painel().querySelector(`.pn-slot[data-i="${j}"]`)?.scrollIntoView({ block: 'nearest' });
+      } else renderPainel();
+      if (destino || !alvo || alvo.dataset.pn === 'foco') return;
     }
     if (!alvo || e.target.closest('a.pn-nome')) return;
     const acao = alvo.dataset.pn;
