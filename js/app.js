@@ -1,10 +1,10 @@
 // Cifra Orante — rotas e telas principais (músicas, cifra, edição, ajustes)
 import { estado, carregarAcervo, musica, buscar, versoes, rotuloVersao, salvarPrefs, salvarTons, lembrarTom, editarMusica, desfazerEdicao,
-  excluirMinha, salvarMinha, criarPersonalizada, salvarCorrecao, exportarBackup, importarBackup } from './dados.js';
+  excluirMinha, salvarMinha, criarPersonalizada, salvarCorrecao, exportarBackup, importarBackup, buscarFavoritas, ehFavorita } from './dados.js';
 import { renderizarHTML, renderizarTexto, semitonsEntre, preferirBemol, transporTom, textoParaChordPro,
   ehLinhaDeAcordes, chordproNoTom, transporAcorde } from './cifra.js';
 import { esc, aviso, modal, confirmar, ORDEM_TEMPOS, ORDEM_PARTES, COR_TEMPO, nomeTempo, nomeParte,
-  listaAlfabetica, itemMusica, baixarArquivo, irPara } from './ui.js';
+  listaAlfabetica, listaFavoritas, botaoFavorita, itemMusica, baixarArquivo, irPara } from './ui.js';
 import { telaMissas, telaMissa, escolherMissaPara, missaAtiva, foco, definirFoco, adicionarComAviso, listaVersoes, novaMissa, missaAutomatica, parteParaBusca } from './missas.js';
 import { iniciarPainel, abrirPainel } from './painel.js';
 import { desenharPDF } from './visualizar-pdf.js';
@@ -95,6 +95,8 @@ export function painelCifra(m, { tomAlvo, aoMudarTom, compacto = false } = {}) {
       ${m.cabecalho?.length ? `<div class="cabecalho">${m.cabecalho.map(esc).join('<br>')}</div>` : ''}
       ${m.chordpro ? `<div class="cifra${estado.prefs.mono ? ' mono' : ''}">${renderizarHTML(m.chordpro, { semitons: semi, bemol, mostrarAcordes: mostrar })}</div>`
         : m.pdfImagem ? `<p class="escaneada-aviso nao-imprimir">Cifra escaneada (imagem do PDF original): aparece como no papel e <b>não dá para trocar o tom</b>. Para transpor, digite a cifra olhando o original.${m.origem === 'arquipoa' ? ' <button type="button" class="btn peq primario" data-revisar>Digitar a cifra</button>' : ''}</p><div class="escaneada"></div>`
+        : m.fonte ? `<div class="cartao sem-letra nao-imprimir"><p>A letra e a cifra desta música não ficam no acervo, por direito do autor. Abra a cifra na página de origem ou cole a sua em <b>Mais</b>, <b>Personalizar</b>: ela fica guardada como versão sua.</p>
+            <div class="barra"><a class="btn primario" href="${esc(m.fonte)}" target="_blank" rel="noopener">Abrir a cifra</a>${m.youtube ? `<a class="btn" href="https://youtu.be/${esc(m.youtube)}" target="_blank" rel="noopener">Ouvir no YouTube</a>` : ''}</div></div>`
         : `<p class="vazio">Esta música não tem cifra nem letra no acervo.${m.partitura ? ' Veja a partitura.' : ''}</p>`}`;
     const esc_ = wrap.querySelector('.escaneada');
     if (esc_) requestAnimationFrame(() => desenharPDF(m.pdfImagem, esc_));
@@ -222,7 +224,8 @@ function telaMusicas() {
       ${slot ? '<button class="chip" id="sem-foco">Ver todas as partes</button>' : ''}</div>`
       : `<div class="montando"><span>Para montar uma missa, crie uma: o tempo litúrgico vem da data.</span><button class="chip" id="criar-missa">Nova missa</button></div>`}
     <input type="search" id="busca" placeholder="Buscar por título ou trecho da letra" value="${esc(filtro.termo || '')}" autocomplete="off">
-    <div class="chips" role="group" aria-label="Tempo litúrgico">
+    <div class="chips" role="group" aria-label="Favoritas e tempo litúrgico">
+      <button class="chip fav-chip" data-fav aria-pressed="${!!filtro.fav}" title="Mostrar só as músicas que você marcou no coração">Favoritas</button>
       <button class="chip" data-tempo="" aria-pressed="${filtro.tempo == null}">Todos</button>
       ${ORDEM_TEMPOS.filter(t => tx.tempos[t]).map(t => `<button class="chip" data-tempo="${t}" style="--cor:${COR_TEMPO[t]}" aria-pressed="${filtro.tempo === t}">${esc(tx.tempos[t])}</button>`).join('')}
     </div>
@@ -241,7 +244,17 @@ function telaMusicas() {
     <div id="resultados"></div>
     ${!estado.base?.length ? `<div class="cartao">O acervo da arquidiocese ainda não foi importado. Rode <code>node tools/importar-arquipoa.mjs</code> na pasta do projeto, ou adicione músicas pela aba <a href="#/importar">Importar</a>.</div>` : ''}`;
 
+  const opcoes = m => ({ extra: x ? `<button class="add-missa" data-add="${esc(m.chave)}" title="Pôr na missa${slot ? ' (' + esc(slot.rotulo) + ')' : ''}" aria-label="Pôr ${esc(m.nome)} na missa"><svg class="ic" aria-hidden="true"><use href="#i-mais"/></svg></button>` : '' });
   const atualizar = () => {
+    guardarFiltro();
+    // Favoritas: as que servem ao tempo/parte escolhidos primeiro, as outras favoritas depois
+    if (filtro.fav) {
+      const fav = buscarFavoritas({ termo: filtro.termo, tempo: filtro.tempo ?? null, parte: filtro.parte ?? null, ano: filtro.ano ?? null });
+      const rotulo = [filtro.parte != null && tx.partes[filtro.parte], filtro.tempo != null && tx.tempos[filtro.tempo], filtro.ano != null && tx.anos[filtro.ano]].filter(Boolean).join(' · ');
+      document.getElementById('contagem').textContent = `${fav.total} ${fav.total === 1 ? 'favorita' : 'favoritas'}`;
+      document.getElementById('resultados').innerHTML = listaFavoritas(fav, opcoes, { rotulo, termo: filtro.termo });
+      return;
+    }
     let res = buscar({ termo: filtro.termo, tempo: filtro.tempo ?? null, parte: filtro.parte ?? null, ano: filtro.ano ?? null, origem: filtro.origem, agrupar: !(filtro.revisar || filtro.ocr || filtro.partitura) });
     const parcial = res.parcial;
     if (filtro.revisar) res = res.filter(m => m.ocr?.revisar || m.daPartitura?.revisar);
@@ -249,18 +262,17 @@ function telaMusicas() {
     if (filtro.partitura) res = res.filter(m => m.daPartitura);
     document.getElementById('contagem').textContent = `${res.length} ${res.length === 1 ? 'música' : 'músicas'}${parcial ? ' com parte das palavras (nenhuma tem todas)' : ''}`;
     // Com busca por texto, mantém a ordem de relevância; sem busca, ordem alfabética com letras
-    const opcoes = m => ({ extra: x ? `<button class="add-missa" data-add="${esc(m.chave)}" title="Pôr na missa${slot ? ' (' + esc(slot.rotulo) + ')' : ''}" aria-label="Pôr ${esc(m.nome)} na missa"><svg class="ic" aria-hidden="true"><use href="#i-mais"/></svg></button>` : '' });
     document.getElementById('resultados').innerHTML = filtro.termo
       ? (res.length ? res.slice(0, 300).map(m => itemMusica(m, opcoes(m))).join('') : '<p class="vazio">Nenhuma música encontrada.</p>')
       : listaAlfabetica(res, opcoes);
-    guardarFiltro();
   };
   let espera;
   tela.querySelector('#busca').addEventListener('input', e => { filtro.termo = e.target.value; clearTimeout(espera); espera = setTimeout(atualizar, 150); });
   tela.querySelector('.chips').addEventListener('click', e => {
     const c = e.target.closest('.chip'); if (!c) return;
+    if (c.dataset.fav != null) { filtro.fav = !filtro.fav; c.setAttribute('aria-pressed', filtro.fav); atualizar(); return; }
     filtro.tempo = c.dataset.tempo ? +c.dataset.tempo : null;
-    tela.querySelectorAll('.chips .chip').forEach(x => x.setAttribute('aria-pressed', x === c));
+    tela.querySelectorAll('.chips .chip[data-tempo]').forEach(x => x.setAttribute('aria-pressed', x === c));
     atualizar();
   });
   tela.querySelector('#parte').onchange = e => { filtro.parte = e.target.value ? +e.target.value : null; atualizar(); };
@@ -272,7 +284,7 @@ function telaMusicas() {
     e.preventDefault(); e.stopPropagation();
     const ativa = missaAtiva(); if (!ativa) return;
     const m = musica(b.dataset.add);
-    if (versoes(m).length < 2) { adicionarComAviso(ativa, m); return; }
+    if (filtro.fav || versoes(m).length < 2) { adicionarComAviso(ativa, m); return; }
     const { el, fechar } = modal(`<div class="barra" style="justify-content:space-between;margin-top:0"><b>${esc(m.nome)}: qual versão?</b><button class="btn peq" data-fechar>Fechar</button></div>
       <p class="pequeno suave">Esta letra tem ${versoes(m).length} versões (melodias). Compare o começo de cada uma:</p><div id="v"></div>`);
     listaVersoes(el.querySelector('#v'), m, ch => { fechar(); adicionarComAviso(ativa, musica(ch)); });
@@ -294,9 +306,10 @@ function telaMusica(chave) {
   const partes = (m.partes || []).map(nomeParte).filter(Boolean).join(' · ');
   tela.innerHTML = `
     <div class="cifra-topo">
-      <div><h1>${m.num ? `<span class="num">${m.num}</span> ` : ''}${esc(m.nome)} <button class="btn peq nao-imprimir" id="renomear" title="Editar o nome e a linha de baixo (autor, complemento)" aria-label="Editar o nome"><svg class="ic" aria-hidden="true"><use href="#i-lapis"/></svg></button></h1>
+      <div class="cifra-titulo"><h1>${m.num ? `<span class="num">${m.num}</span> ` : ''}${esc(m.nome)} <button class="btn peq nao-imprimir" id="renomear" title="Editar o nome e a linha de baixo (autor, complemento)" aria-label="Editar o nome"><svg class="ic" aria-hidden="true"><use href="#i-lapis"/></svg></button></h1>
         ${m.complemento ? `<div class="suave">${esc(m.complemento)}</div>` : ''}
         <div class="pequeno suave">${esc((m.tempos || []).map(nomeTempo).join(' · '))}${partes ? ' — ' + esc(partes) : ''}</div></div>
+      ${botaoFavorita(m.chave)}
     </div>
     ${barraVersoes(m)}
     <div class="barra barra-cifra nao-imprimir">
@@ -314,6 +327,7 @@ function telaMusica(chave) {
           <button type="button" class="menu-item" id="copiar">Copiar a cifra</button>
           <button type="button" class="menu-item" id="editar" title="${m.origem === 'minha' ? 'Editar esta música' : 'Alterar a cifra ou a letra; fica salva como versão personalizada e o original não muda'}">${m.origem === 'minha' ? 'Editar' : 'Personalizar'}</button>
           ${m.pdf ? `<a class="menu-item" href="${esc(m.pdf)}" target="_blank" rel="noopener">PDF da arquidiocese</a>` : ''}
+          ${m.fonte && /^https?:/.test(m.fonte) ? `<a class="menu-item" href="${esc(m.fonte)}" target="_blank" rel="noopener">Página de origem da cifra</a>` : ''}
           ${m.partituraEditor ? `<a class="menu-item" href="#/partitura/${esc(encodeURIComponent(m.chave))}">Editar partitura</a>` : m.chordpro ? `<a class="menu-item" href="#/partitura/nova/${esc(encodeURIComponent(m.chave))}">Escrever a partitura desta música</a>` : ''}
           ${m.partituraLocal || m.musicxml || m.partituraEditor ? `<button type="button" class="menu-item" id="ver-partitura">Partitura${m.musicxml || m.partituraEditor ? ' (troca o tom)' : ''}</button>` : m.partitura ? `<a class="menu-item" href="${esc(m.partitura)}" target="_blank" rel="noopener">Partitura no site</a>` : ''}
           ${m.youtube ? `<button type="button" class="menu-item" id="yt">Vídeo do YouTube</button>` : ''}
@@ -450,7 +464,7 @@ export function barraVersoes(m, { classe = '' } = {}) {
   return `<div class="versoes-barra nao-imprimir ${classe}" role="group" aria-label="Versões">
     <span class="pequeno suave">${vs.length} versões:</span>
     ${vs.map(v => { const r = rotuloVersao(v); return `<button type="button" class="versao${v.chave === m.chave ? ' atual' : ''}" data-versao="${esc(v.chave)}" title="${esc(r.desc)}">
-      <b>${esc(r.titulo)}</b>${v.tom ? ` <span class="tom-mini">${esc(estado.tons[v.chave] || v.tom)}</span>` : ''}
+      <b>${esc(r.titulo)}</b>${v.tom ? ` <span class="tom-mini">${esc(estado.tons[v.chave] || v.tom)}</span>` : ''}${ehFavorita(v.chave) ? ' <span class="selo favorita">favorita</span>' : ''}
       <span class="desc">${esc(r.desc || r.acordes)}</span></button>`; }).join('')}
   </div>`;
 }

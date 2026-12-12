@@ -916,3 +916,32 @@ body.modo-tocar::after { animation-play-state: paused; }
 @media (hover: hover) { .btn.primario:hover { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 0 0 3px rgba(var(--luz), .26), 0 0 20px rgba(var(--luz), .45), 0 6px 16px var(--anel); } }
 .btn.primario:active { transform: translateY(1px); }
 @media (prefers-reduced-motion: reduce) { .btn.primario.luz::after { animation: none; } .btn.primario:active { transform: none; } }
+/* celular estreito (360–400 px): o nome da missa sai do botão do topo (fica o + e a contagem) para o nome do app caber */
+@media (max-width: 400px) { .topo-missa:has(b) .tm-nome { display: none; } }
+/* Favoritas: coração ao lado do nome da música (tela da música e modo Tocar), selo nas listas e filtro na montagem */
+.cifra-titulo { flex: 1; min-width: 0; }
+.cifra-topo:has(.fav) { flex-wrap: nowrap; }
+.fav { flex: none; width: 44px; height: 44px; margin-top: 2px; display: inline-grid; place-items: center; border-radius: 50%; cursor: pointer;
+  border: 1px solid var(--linha); background: var(--btn-vidro); color: var(--suave); transition: color .15s, border-color .15s, background-color .15s, transform .15s; }
+.fav .ic { width: 22px; height: 22px; margin: 0; fill: none; transition: fill .15s; }
+.fav[aria-pressed=true] { color: var(--refrao); border-color: color-mix(in srgb, var(--refrao) 50%, var(--linha)); background: color-mix(in srgb, var(--refrao) 9%, var(--cartao)); }
+.fav[aria-pressed=true] .ic { fill: currentColor; }
+.fav:active { transform: scale(.92); }
+@media (hover: hover) { .fav:hover { color: var(--refrao); border-color: var(--refrao); } }
+.tocar-titulo.cifra-topo { align-items: center; margin-top: 6px; }
+.selo.favorita { color: var(--refrao); border-color: color-mix(in srgb, var(--refrao) 45%, var(--linha)); background: color-mix(in srgb, var(--refrao) 7%, var(--cartao)); }
+.chip.fav-chip { --cor: var(--refrao); }
+.chip.fav-chip[aria-pressed=false] { color: var(--refrao); border-color: color-mix(in srgb, var(--refrao) 45%, var(--linha)); }
+@media (prefers-reduced-motion: reduce) { .fav:active { transform: none; } }
+/* Painel da missa: segurar um canto liga as setas para mudá-lo de parte */
+.pn-slot.com-canto { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.pn-slot.movendo { border-color: rgba(var(--luz), .95); box-shadow: 0 0 0 3px rgba(var(--luz), .3), var(--sombra-alta); background: var(--cartao); scroll-margin: 60px 0; }
+.pn-slot.movendo .pn-linha { cursor: default; }
+.pn-slot.movendo .pn-acoes { justify-content: flex-start; gap: 6px; margin-top: 6px; }
+.pn-slot.movendo .pn-acoes .btn.peq { min-height: 40px; min-width: 44px; }
+.pn-slot.movendo .pn-acoes [data-pn="pronto"] { margin-left: auto; }
+.modal .barra .chip.fav-chip { min-height: 32px; }
+@media (pointer: coarse) { .modal .barra .chip.fav-chip { min-height: 40px; } }
+/* música do acervo sem letra (direito do autor): aviso com o caminho para a cifra */
+.sem-letra p { margin: 0 0 10px; }
+.sem-letra .barra { margin-bottom: 0; }

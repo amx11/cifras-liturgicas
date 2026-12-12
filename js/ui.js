@@ -1,5 +1,5 @@
 // Utilidades de interface compartilhadas pelas telas
-import { estado, salvarPrefs } from './dados.js';
+import { estado, salvarPrefs, versoes, ehFavorita, alternarFavorita } from './dados.js';
 
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -50,13 +50,13 @@ export function selosTempos(m) {
     .map(t => `<span class="selo tempo" style="--cor:${COR_TEMPO[t]}">${esc(nomeTempo(t))}</span>`).join('');
 }
 
-export function itemMusica(m, { href = `#/musica/${m.chave}`, tom, extra = '', mostrarVersoes = true } = {}) {
+export function itemMusica(m, { href = `#/musica/${m.chave}`, tom, extra = '', mostrarVersoes = true, seloFavorita = true } = {}) {
   const t = tom ?? estado.tons[m.chave] ?? m.tom;
   return `<a class="item" href="${href}" data-chave="${esc(m.chave)}">
     <span class="tom">${esc(t || '—')}</span>
     <span class="info"><span class="nome">${m.num ? `<span class="num">${m.num}</span> ` : ''}${esc(m.nome)}</span>
       ${m.complemento ? `<div class="comp">${esc(m.complemento)}</div>` : ''}
-      <div class="selos">${selosTempos(m)}${m.origem === 'minha' ? '<span class="selo">minha</span>' : ''}${m.origem === 'pasta' ? '<span class="selo" title="Pasta de Cantos — versão simplificada">simplificada</span>' : ''}${m.origem === 'adicionada' ? `<span class="selo" title="${esc(m.complemento || '')}">adicionada</span>` : ''}${m.origem === 'canal' ? `<span class="selo" title="Cifra de canal do YouTube">${esc((m.complemento || '').split(' · ')[0])}</span>` : ''}${mostrarVersoes && m.totalVersoes > 1 ? `<span class="selo versoes">${m.totalVersoes} versões</span>` : ''}${m.ocr ? (m.ocr.revisar ? '<span class="selo revisar" title="Convertida do PDF escaneado; há acordes a conferir">revisar</span>' : `<span class="selo" title="Convertida do PDF escaneado">${m.ocr.revisada ? 'revisada' : 'OCR'}</span>`) : ''}${m.daPartitura ? (m.daPartitura.revisar ? '<span class="selo revisar" title="Montada a partir da partitura; há pontos a conferir">revisar</span>' : '<span class="selo" title="Cifra montada a partir da partitura">da partitura</span>') : ''}${!m.chordpro ? (m.pdfImagem ? '<span class="selo" title="Cifra em imagem (PDF escaneado): não transpõe">escaneada</span>' : '<span class="selo">sem cifra</span>') : !m.temCifra ? '<span class="selo">só letra</span>' : ''}</div>
+      <div class="selos">${seloFavorita && versoes(m).some(v => ehFavorita(v.chave)) ? '<span class="selo favorita">favorita</span>' : ''}${selosTempos(m)}${m.origem === 'minha' ? '<span class="selo">minha</span>' : ''}${m.origem === 'pasta' ? '<span class="selo" title="Pasta de Cantos — versão simplificada">simplificada</span>' : ''}${m.origem === 'adicionada' ? `<span class="selo" title="${esc(m.complemento || '')}">adicionada</span>` : ''}${m.origem === 'canal' ? `<span class="selo" title="Cifra de canal do YouTube">${esc((m.complemento || '').split(' · ')[0])}</span>` : ''}${mostrarVersoes && m.totalVersoes > 1 ? `<span class="selo versoes">${m.totalVersoes} versões</span>` : ''}${m.ocr ? (m.ocr.revisar ? '<span class="selo revisar" title="Convertida do PDF escaneado; há acordes a conferir">revisar</span>' : `<span class="selo" title="Convertida do PDF escaneado">${m.ocr.revisada ? 'revisada' : 'OCR'}</span>`) : ''}${m.daPartitura ? (m.daPartitura.revisar ? '<span class="selo revisar" title="Montada a partir da partitura; há pontos a conferir">revisar</span>' : '<span class="selo" title="Cifra montada a partir da partitura">da partitura</span>') : ''}${!m.chordpro ? (m.pdfImagem ? '<span class="selo" title="Cifra em imagem (PDF escaneado): não transpõe">escaneada</span>' : '<span class="selo">sem cifra</span>') : !m.temCifra ? '<span class="selo">só letra</span>' : ''}</div>
     </span>${extra}</a>`;
 }
 
@@ -72,6 +72,35 @@ export function listaAlfabetica(musicas, opcoes) {
   }
   return [...grupos].map(([l, ms]) => `<div class="letra-grupo">${l}</div><div>${ms.map(m => itemMusica(m, opcoes?.(m))).join('')}</div>`).join('');
 }
+
+// Favoritas na escolha de um canto: primeiro as que servem ao filtro (rotulo = parte/tempo), depois as outras
+export function listaFavoritas({ combinam, outras, total }, opcoes, { rotulo = '', termo = '' } = {}) {
+  if (!total) return termo ? '<p class="vazio">Nenhuma favorita com essas palavras.</p>'
+    : '<p class="vazio">Nenhuma música favorita ainda. Abra uma música e toque no coração ao lado do nome.</p>';
+  const itens = l => l.map(m => itemMusica(m, { ...opcoes?.(m), seloFavorita: false })).join('');
+  if (!rotulo) return `<div>${itens(combinam)}${itens(outras)}</div>`;
+  return (combinam.length ? `<div class="letra-grupo">${esc(rotulo)}</div><div>${itens(combinam)}</div>`
+    : `<p class="pequeno suave">Nenhuma favorita em ${esc(rotulo)}.</p>`)
+    + (outras.length ? `<div class="letra-grupo">Outras favoritas</div><div>${itens(outras)}</div>` : '');
+}
+
+// Coração da música (tela da música e modo Tocar): marca e desmarca como favorita
+const rotuloFavorita = sim => (sim ? 'Tirar das favoritas' : 'Marcar como favorita');
+export function botaoFavorita(chave) {
+  const sim = ehFavorita(chave);
+  return `<button type="button" class="fav nao-imprimir" data-favorita="${esc(chave)}" aria-pressed="${sim}" aria-label="${rotuloFavorita(sim)}" title="${rotuloFavorita(sim)}"><svg class="ic" aria-hidden="true"><use href="#i-coracao"/></svg></button>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest?.('[data-favorita]');
+  if (!b) return;
+  e.preventDefault();
+  const sim = alternarFavorita(b.dataset.favorita);
+  document.querySelectorAll('[data-favorita]').forEach(x => {
+    if (x.dataset.favorita !== b.dataset.favorita) return;
+    x.setAttribute('aria-pressed', sim); x.setAttribute('aria-label', rotuloFavorita(sim)); x.title = rotuloFavorita(sim);
+  });
+  aviso(sim ? 'Marcada como favorita' : 'Tirada das favoritas');
+});
 
 export function baixarArquivo(nome, conteudo, tipo = 'application/json') {
   const url = URL.createObjectURL(new Blob([conteudo], { type: tipo }));

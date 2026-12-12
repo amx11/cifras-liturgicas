@@ -2,7 +2,7 @@
 import { normalizar, detectarTom, transporTom, semitonsEntre } from './cifra.js';
 import { revisarClassificacao } from './classificar.js';
 
-const CHAVES = { prefs: 'cl.prefs', minhas: 'cl.minhas', edicoes: 'cl.edicoes', tons: 'cl.tons', missas: 'cl.missas' };
+const CHAVES = { prefs: 'cl.prefs', minhas: 'cl.minhas', edicoes: 'cl.edicoes', tons: 'cl.tons', missas: 'cl.missas', favoritas: 'cl.favoritas' };
 
 function ler(chave, padrao) {
   try { const v = localStorage.getItem(chave); return v ? JSON.parse(v) : padrao; } catch { return padrao; }
@@ -35,6 +35,8 @@ export const estado = {
   edicoes: ler(CHAVES.edicoes, {}),
   tons: ler(CHAVES.tons, {}),
   missas: ler(CHAVES.missas, []),
+  // músicas favoritas: chave da música → quando foi marcada (coração na tela da música)
+  favoritas: ler(CHAVES.favoritas, {}),
 };
 // tema Céu virou o padrão: quem estava no automático passa para o Céu uma vez (quem escolheu claro/escuro fica como está)
 if (!estado.prefs.temaCeu) {
@@ -50,11 +52,20 @@ export function salvarTons() { gravar(CHAVES.tons, estado.tons); ganchos.aoSalva
 // Memória de tom: o último tom em que a pessoa tocou cada música (na tela da música ou numa missa). A música abre nele
 // da próxima vez e entra nele quando é posta numa missa. Tocar no tom original apaga a memória.
 export function lembrarTom(m, t) { if (!m?.chave || !t) return; if (t === m.tom) delete estado.tons[m.chave]; else estado.tons[m.chave] = t; salvarTons(); }
+// Favoritas: a pessoa marca no coração da música; na montagem da missa elas aparecem juntas (filtro "Favoritas")
+export const ehFavorita = chave => !!estado.favoritas[chave];
+export function alternarFavorita(chave) {
+  if (!chave) return false;
+  if (estado.favoritas[chave]) delete estado.favoritas[chave]; else estado.favoritas[chave] = Date.now();
+  gravar(CHAVES.favoritas, estado.favoritas); ganchos.aoSalvar?.('favoritas');
+  window.dispatchEvent(new Event('favoritas-mudou'));
+  return !!estado.favoritas[chave];
+}
 // ganchos da conta/grupo (nuvem.js): aoSalvar avisa o que mudou; grupoNovo diz se o que for criado agora é do grupo
 export const ganchos = { aoSalvar: null, grupoNovo: null };
 export function salvarMissas() { const ok = gravar(CHAVES.missas, estado.missas); ganchos.aoSalvar?.('missas'); return ok; }
 // grava no aparelho o que veio do grupo (sem mandar de volta para a nuvem)
-export function guardarNoAparelho() { gravar(CHAVES.missas, estado.missas); gravar(CHAVES.minhas, estado.minhas); gravar(CHAVES.edicoes, estado.edicoes); gravar(CHAVES.tons, estado.tons); gravar(CHAVES.prefs, estado.prefs); }
+export function guardarNoAparelho() { gravar(CHAVES.missas, estado.missas); gravar(CHAVES.minhas, estado.minhas); gravar(CHAVES.edicoes, estado.edicoes); gravar(CHAVES.tons, estado.tons); gravar(CHAVES.favoritas, estado.favoritas); gravar(CHAVES.prefs, estado.prefs); }
 export function recarregarIndice() { montarIndice(); }
 
 export async function carregarAcervo() {
@@ -435,6 +446,7 @@ export function excluirMinha(chave) {
   gravar(CHAVES.minhas, estado.minhas);
   montarIndice();
   ganchos.aoSalvar?.('excluirMusica', chave);
+  if (estado.favoritas[chave]) alternarFavorita(chave);
 }
 
 // Busca: todas as palavras precisam aparecer no título ou na letra; título vem primeiro
@@ -489,6 +501,18 @@ function buscarTodas({ termo = '', tempo = null, parte = null, ano = null, orige
   const r = ord(parciais); r.parcial = true; return r;
 }
 
+// Favoritas para escolher um canto: as que servem ao tempo/parte/ano pedidos vêm primeiro (combinam); as demais
+// favoritas vêm depois (outras), para a pessoa nunca perder de vista uma favorita por causa da classificação
+export function buscarFavoritas({ termo = '', tempo = null, parte = null, ano = null } = {}) {
+  const combinam = [], outras = [];
+  for (const m of buscarTodas({ termo })) {
+    if (!estado.favoritas[m.chave]) continue;
+    const serve = (tempo === null || m.tempos?.includes(tempo)) && (parte === null || m.partes?.includes(parte)) && (ano === null || m.anos?.includes(ano));
+    (serve ? combinam : outras).push(m);
+  }
+  return { combinam, outras, total: combinam.length + outras.length };
+}
+
 // Encontra músicas do acervo cuja letra combina com um trecho transcrito
 export function reconhecerPorLetra(texto, limite = 3) {
   const palavras = normalizar(texto).split(' ').filter(p => p.length > 1);
@@ -510,7 +534,7 @@ export function reconhecerPorLetra(texto, limite = 3) {
 
 export function exportarBackup() {
   return { app: 'cifras-liturgicas', versao: 1, data: new Date().toISOString(),
-    minhas: estado.minhas, edicoes: estado.edicoes, tons: estado.tons, missas: estado.missas, prefs: estado.prefs };
+    minhas: estado.minhas, edicoes: estado.edicoes, tons: estado.tons, missas: estado.missas, favoritas: estado.favoritas, prefs: estado.prefs };
 }
 
 export function importarBackup(obj) {
@@ -524,6 +548,8 @@ export function importarBackup(obj) {
   estado.missas = unir(estado.missas, obj.missas, 'id');
   estado.edicoes = { ...estado.edicoes, ...(obj.edicoes || {}) };
   estado.tons = { ...estado.tons, ...(obj.tons || {}) };
+  estado.favoritas = { ...estado.favoritas, ...(obj.favoritas || {}) };
+  gravar(CHAVES.favoritas, estado.favoritas); ganchos.aoSalvar?.('favoritas');
   gravar(CHAVES.minhas, estado.minhas); gravar(CHAVES.missas, estado.missas);
   gravar(CHAVES.edicoes, estado.edicoes); gravar(CHAVES.tons, estado.tons);
   return carregarAcervo();

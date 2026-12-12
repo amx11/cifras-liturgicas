@@ -1,5 +1,5 @@
 // Service worker: guarda o app e o acervo para funcionar sem internet
-const VERSAO = 'cl-v138';
+const VERSAO = 'cl-v141';
 // acervo guardado pelo botão "Usar sem internet" (js/acervo-offline.js): não é apagado quando a versão muda
 const ACERVO = 'cl-acervo';
 // arquivos grandes que não mudam de conteúdo com frequência: do aparelho primeiro (abrem na hora, mesmo offline)
@@ -9,7 +9,8 @@ const ARQUIVOS = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/ui.js', 'j
   'js/afinador.js', 'js/afinador-nucleo.js', 'js/maria.js', 'js/maria-maos.js', 'assets/maria-rezando.webp', 'assets/maria-afinada.webp', 'assets/maria-mangas.webp',  'icone-192.png', 'icone-512.png', 'icone-maskable.png', 'data/musicas.json', 'data/pasta.json', 'data/repertorios.json', 'data/adicionadas.json', 'data/canal.json', 'data/salmodiai.json', 'data/versoes.json'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSAO).then(c => Promise.all(ARQUIVOS.map(a => c.add(a).catch(() => {})))).then(() => self.skipWaiting()));
+  // cache "reload": baixa da rede de verdade, sem a cópia que o navegador guardou (o servidor pode mandar cache de dias)
+  e.waitUntil(caches.open(VERSAO).then(c => Promise.all(ARQUIVOS.map(a => c.add(new Request(a, { cache: 'reload' })).catch(() => {})))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSAO && k !== 'cl-compartilhados' && k !== ACERVO).map(k => caches.delete(k)))).then(() => self.clients.claim()));
@@ -42,7 +43,9 @@ self.addEventListener('fetch', e => {
     })));
     return;
   }
-  e.respondWith(fetch(e.request).then(r => {
+  // "no-cache": confere com o servidor se o arquivo mudou (resposta curta 304 quando não mudou), em vez de usar a
+  // cópia do navegador, que a Hostinger marca como válida por 7 dias — sem isso a versão nova demorava a chegar
+  e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(r => {
     if (r.ok) { const copia = r.clone(); caches.open(VERSAO).then(c => c.put(e.request, copia)); }
     return r;
   }).catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match('index.html'))));
