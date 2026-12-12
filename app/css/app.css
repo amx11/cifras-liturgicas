@@ -950,6 +950,7 @@ body.modo-tocar::after { animation-play-state: paused; }
 .capo .segmento .btn { min-width: 40px; min-height: 36px; padding: 4px 10px; font-size: 17px; line-height: 1; }
 .capo .segmento .btn:disabled { opacity: .35; }
 .capo-valor { min-width: 68px; font-size: 14px; color: var(--texto); font-weight: 600; border-left: 1px solid var(--linha); border-right: 1px solid var(--linha); }
+.capo-info { font-size: 14px; padding: 5px 12px; border-radius: 10px; background: var(--realce); border: 1px solid rgba(201, 154, 46, .28); }
 .capo-info b { color: var(--acorde); }
 .pn-acoes .tom .selo { font-weight: 400; vertical-align: 1px; }
 @media (pointer: coarse) { .capo .segmento .btn { min-width: 44px; min-height: 44px; } }
