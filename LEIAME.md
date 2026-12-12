@@ -105,10 +105,13 @@ e viram cifra exata, sem leitura de imagem.
 
 ## Celular Android
 
-O app está publicado em **https://amx11.github.io/cifras-liturgicas/** (GitHub Pages, branch `gh-pages`).
+O app está publicado em **https://cifraorante.com** (Hostinger: página de entrada + app em `/app/`) e em
+**https://amx11.github.io/cifras-liturgicas/** (GitHub Pages, branch `gh-pages`). Os dois ficam sempre na mesma versão.
 No Chrome do celular: menu ⋮ → “Instalar app”. Depois de aberto uma vez, funciona sem internet.
 
-Para publicar uma atualização: `git subtree split --prefix app -b gh-pages && git push -f origin gh-pages`.
+Para publicar uma atualização: suba a `VERSAO` em `app/sw.js`, faça o commit e rode `bash tools/publicar.sh`.
+O script publica nos dois endereços de uma vez, recusa publicar o que não está em commit ou sem versão nova,
+marca a versão publicada com uma tag no git (`cl-vNNN`) e confere que os dois endereços respondem com ela.
 
 ## Estrutura
 
