@@ -169,12 +169,19 @@ export function vizinhoParaMover(x, i, dir) {
   return null;
 }
 export function moverCanto(x, i, dir) {
-  const de = x.itens[i], j = de?.chave ? vizinhoParaMover(x, i, dir) : null;
-  if (j == null) return null;
-  const para = x.itens[j];
+  const j = x.itens[i]?.chave ? vizinhoParaMover(x, i, dir) : null;
+  return j == null ? null : moverCantoPara(x, i, j);
+}
+// Levar o canto direto para qualquer parte (painel: segurar o canto e tocar na parte de destino). Só a Oração
+// Eucarística não recebe canto; resposta rezada que recebe canto passa a ser cantada. Parte ocupada: os dois trocam.
+export const podeReceberCanto = it => !!it && !it.tipo;
+export function moverCantoPara(x, i, j) {
+  const de = x.itens[i], para = x.itens[j];
+  if (!de?.chave || i === j || !podeReceberCanto(para)) return null;
   [de.chave, para.chave] = [para.chave ?? null, de.chave];
   [de.tom, para.tom] = [para.tom ?? null, de.tom ?? null];
   if (para.modo) para.modo = 'cantada';
+  if (de.modo && de.chave) de.modo = 'cantada';
   if (foco.idx === i) foco.idx = j; else if (foco.idx === j) foco.idx = i;
   salvarMissa();
   return j;
