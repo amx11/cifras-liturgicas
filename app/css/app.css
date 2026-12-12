@@ -937,6 +937,12 @@ body.modo-tocar::after { animation-play-state: paused; }
 .pn-slot.com-canto { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .pn-slot.movendo { border-color: rgba(var(--luz), .95); box-shadow: 0 0 0 3px rgba(var(--luz), .3), var(--sombra-alta); background: var(--cartao); scroll-margin: 60px 0; }
 .pn-slot.movendo .pn-linha { cursor: default; }
+/* enquanto um canto está sendo levado, as outras partes viram destinos: um toque põe o canto ali */
+.pn-lista.escolhendo-destino .pn-slot.destino { cursor: pointer; border-style: dashed; border-color: rgba(var(--luz), .9); }
+.pn-lista.escolhendo-destino .pn-slot.destino .pn-linha { cursor: pointer; }
+.pn-lista.escolhendo-destino .pn-slot.destino .pn-acoes .btn { display: none; }
+.pn-lista.escolhendo-destino .pn-slot:not(.destino):not(.movendo) { opacity: .45; }
+@media (hover: hover) { .pn-lista.escolhendo-destino .pn-slot.destino:hover { background: var(--realce); } }
 .pn-slot.movendo .pn-acoes { justify-content: flex-start; gap: 6px; margin-top: 6px; }
 .pn-slot.movendo .pn-acoes .btn.peq { min-height: 40px; min-width: 44px; }
 .pn-slot.movendo .pn-acoes [data-pn="pronto"] { margin-left: auto; }
