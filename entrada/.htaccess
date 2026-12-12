@@ -6,4 +6,9 @@ AddType application/vnd.recordare.musicxml .mxl
   <FilesMatch "(sw\.js|index\.html|\.webmanifest)$">
     Header set Cache-Control "no-cache"
   </FilesMatch>
+  # código e dados do app: o navegador confere se mudou a cada abertura (304 quando não mudou). Sem isto a
+  # Hostinger manda cache de 7 dias e a versão publicada demora até uma semana para chegar a quem já usa o app
+  <FilesMatch "\.(js|mjs|css|json)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
 </IfModule>

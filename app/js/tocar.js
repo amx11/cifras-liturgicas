@@ -1,6 +1,6 @@
 // Modo Tocar: apresenta a missa canto por canto, em tela cheia, com troca de tom e de versão na hora
 import { estado, musica, versoes, salvarMissas } from './dados.js';
-import { esc, aviso, modal, salvarPrefsFonte } from './ui.js';
+import { esc, aviso, modal, salvarPrefsFonte, botaoFavorita } from './ui.js';
 import { painelCifra } from './app.js';
 import { listaVersoes, personalizarItem, rezada } from './missas.js';
 
@@ -46,9 +46,10 @@ export function telaTocar(tela, id, pos) {
       <button class="btn peq" id="mais" aria-label="Aumentar letra">A+</button>
       <button class="btn peq" id="pers" title="Personalizar a cifra ou a letra (fica como versão personalizada)"><svg class="ic" aria-hidden="true"><use href="#i-lapis"/></svg></button>
     </div>
-    <div class="tocar-titulo">
-      <h1>${esc(m.nome)}</h1>
-      ${m.complemento ? `<div class="suave pequeno">${esc(m.complemento)}</div>` : ''}
+    <div class="tocar-titulo cifra-topo">
+      <div class="cifra-titulo"><h1>${esc(m.nome)}</h1>
+        ${m.complemento ? `<div class="suave pequeno">${esc(m.complemento)}</div>` : ''}</div>
+      ${botaoFavorita(m.chave)}
     </div>
     ${versoes(m).length > 1 ? `<div class="barra nao-imprimir"><button class="btn" id="versao">Versão ${m.versao} de ${m.totalVersoes} — trocar</button></div>` : ''}
     <div id="painel"></div>

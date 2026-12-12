@@ -1,5 +1,5 @@
 // Conta (Firebase): cada pessoa entra com a conta Google e tem as SUAS coisas, independentes das de qualquer outra
-// pessoa — missas, cifras colocadas/personalizadas, nomes editados, tons, paróquia e instrumento —, iguais em qualquer
+// pessoa — missas, cifras colocadas/personalizadas, nomes editados, tons, favoritas, paróquia e instrumento —, iguais em qualquer
 // aparelho em que entrar. Funciona sem internet (cache do Firestore) e sincroniza quando a conexão volta.
 // No 1º login o que já estava no aparelho vai para a conta; ao sair, as coisas da conta saem do aparelho (continuam
 // na conta), para outra pessoa que use o mesmo aparelho não ver nada. Folhetos (assinatura) ficam só no aparelho.
@@ -73,7 +73,7 @@ async function abrirConta(uid) {
   for (const x of estado.missas) if (!x.dono && !x.grupo && !naConta.missas.has(x.id)) { lote.set(docu(uid, 'missas', x.id), { ...limpo(x), ...marca(uid) }); subiram++; }
   for (const m of estado.minhas) if (!m.dono && !m.grupo && !naConta.musicas.has(m.chave)) { lote.set(docu(uid, 'musicas', m.chave), { ...limpo(m), ...marca(uid) }); subiram++; }
   for (const [k, e] of Object.entries(estado.edicoes)) if (!naConta.edicoes.has(k)) { lote.set(docu(uid, 'edicoes', k), { ...e, ...marca(uid) }); subiram++; }
-  if (!cf.exists()) lote.set(docu(uid, 'config', 'preferencias'), { tons: estado.tons || {}, ...Object.fromEntries(PREFS_DA_CONTA.map(k => [k, estado.prefs[k] ?? null])), ...marca(uid) });
+  if (!cf.exists()) lote.set(docu(uid, 'config', 'preferencias'), { ...configAtual(), ...marca(uid) });
   if (subiram || !cf.exists()) await lote.commit();
   if (subiram) conta.aviso = `${subiram} ${subiram === 1 ? 'item que estava' : 'itens que estavam'} neste aparelho ${subiram === 1 ? 'foi guardado' : 'foram guardados'} na sua conta.`;
   assinar(uid);
@@ -192,8 +192,16 @@ function assinar(uid) {
     const c = d.data();
     estado.tons = c.tons || {};
     for (const k of PREFS_DA_CONTA) if (c[k] !== undefined && c[k] !== null) estado.prefs[k] = c[k];
+    // Favoritas: na 1ª vez desta conta neste aparelho, as marcadas sem conta juntam-se às da conta; depois vale a conta.
+    // Conta sem o campo (gravada por uma versão antiga do app): ficam as do aparelho e o campo é reposto.
+    const naConta = c.favoritas, antes = chavesDe(estado.favoritas);
+    if (estado.prefs.favoritasDe !== uid) { estado.favoritas = { ...(naConta || {}), ...estado.favoritas }; estado.prefs.favoritasDe = uid; }
+    else if (naConta) estado.favoritas = naConta;
+    const repor = chavesDe(naConta || {}) !== chavesDe(estado.favoritas) || (!naConta && antes);
     enviados.config = JSON.stringify(configAtual());
     guardarNoAparelho(); avisar();
+    if (antes !== chavesDe(estado.favoritas)) window.dispatchEvent(new Event('favoritas-mudou'));
+    if (repor) f.setDoc(docu(uid, 'config', 'preferencias'), { ...configAtual(), ...marca(uid) }).catch(() => {});
   }));
 }
 function parar() { assinaturas.forEach(u => u()); assinaturas = []; Object.values(enviados).forEach(v => v.clear?.()); enviados.config = ''; enviadosMin.missas.clear(); enviadosMin.musicas.clear(); }
@@ -203,7 +211,7 @@ function limparDaConta() {
   estado.missas = estado.missas.filter(x => !x.dono && !x.grupo);
   estado.minhas = estado.minhas.filter(m => !m.dono && !m.grupo);
   Object.assign(conta, { grupo: null, grupoNome: '', papel: null });
-  estado.edicoes = {}; estado.tons = {};
+  estado.edicoes = {}; estado.tons = {}; estado.favoritas = {}; delete estado.prefs.favoritasDe;
   for (const k of PREFS_DA_CONTA) delete estado.prefs[k];
   if (estado.prefs.missaAtiva && !estado.missas.some(x => x.id === estado.prefs.missaAtiva)) estado.prefs.missaAtiva = null;
   guardarNoAparelho(); recarregarIndice(); avisar();
@@ -211,7 +219,8 @@ function limparDaConta() {
 }
 
 // ---------- O app salvou algo: manda para a conta ----------
-const configAtual = () => ({ tons: estado.tons || {}, ...Object.fromEntries(PREFS_DA_CONTA.map(k => [k, estado.prefs[k] ?? null])) });
+const chavesDe = o => Object.keys(o).sort().join('|');
+const configAtual = () => ({ tons: estado.tons || {}, favoritas: estado.favoritas || {}, ...Object.fromEntries(PREFS_DA_CONTA.map(k => [k, estado.prefs[k] ?? null])) });
 async function aoSalvar(tipo, arg) {
   const uid = conta.usuario?.uid;
   if (!uid || !fb) return;
@@ -255,7 +264,7 @@ async function aoSalvar(tipo, arg) {
       if (e && enviados.edicoes.get(arg) !== JSON.stringify(e)) { enviados.edicoes.set(arg, JSON.stringify(e)); await f.setDoc(docu(uid, 'edicoes', arg), { ...e, ...marca(uid) }); }
     } else if (tipo === 'desfazerEdicao') {
       enviados.edicoes.delete(arg); await f.deleteDoc(docu(uid, 'edicoes', arg));
-    } else if (tipo === 'prefs' || tipo === 'tons') {
+    } else if (tipo === 'prefs' || tipo === 'tons' || tipo === 'favoritas') {
       const c = configAtual(), s = JSON.stringify(c);
       if (enviados.config !== s) { enviados.config = s; await f.setDoc(docu(uid, 'config', 'preferencias'), { ...c, ...marca(uid) }); }
     }
@@ -270,12 +279,12 @@ export function cartaoConta() {
   if (!conta.pronto) return `<div class="cartao">${cab}<p class="pequeno suave">Carregando…</p></div>`;
   const u = conta.usuario;
   if (!u) return `<div class="cartao">${cab}
-    <p class="pequeno suave">Entre com a sua conta Google para ter as suas missas, cifras, nomes editados e tons em qualquer aparelho. Cada conta é independente: ninguém vê as coisas de outra pessoa. O que já está neste aparelho vai para a sua conta no primeiro login.</p>
+    <p class="pequeno suave">Entre com a sua conta Google para ter as suas missas, cifras, nomes editados, tons e favoritas em qualquer aparelho. Cada conta é independente: ninguém vê as coisas de outra pessoa. O que já está neste aparelho vai para a sua conta no primeiro login.</p>
     <button class="btn primario" data-conta="entrar">Entrar com Google</button>
     ${conta.erro ? `<p class="pequeno" style="color:var(--perigo,#b00020)">${esc(conta.erro)}</p>` : ''}</div>`;
   return `<div class="cartao">${cab}
     <p>${u.foto ? `<img src="${esc(u.foto)}" alt="" width="28" height="28" style="border-radius:50%;vertical-align:middle;margin-right:6px">` : ''}<b>${esc(u.nome)}</b> <span class="pequeno suave">${esc(u.email)}</span></p>
-    <p class="pequeno suave">Suas missas, cifras, nomes editados, tons, paróquia e instrumento ficam guardados na sua conta e aparecem em qualquer aparelho em que você entrar. Os folhetos continuam só no aparelho.</p>
+    <p class="pequeno suave">Suas missas, cifras, nomes editados, tons, favoritas, paróquia e instrumento ficam guardados na sua conta e aparecem em qualquer aparelho em que você entrar. Os folhetos continuam só no aparelho.</p>
     ${conta.aviso ? `<p class="pequeno">${esc(conta.aviso)}</p>` : ''}
     <button class="btn" data-conta="sair">Sair da conta</button>
     ${conta.erro ? `<p class="pequeno" style="color:var(--perigo,#b00020)">${esc(conta.erro)}</p>` : ''}</div>`;
