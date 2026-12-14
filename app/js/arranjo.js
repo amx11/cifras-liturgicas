@@ -65,7 +65,7 @@ function lerHarmony(h) {
   const baixo = baixoN && LETRAS.includes(texto(baixoN, 'bass-step') || '') ? { passo: texto(baixoN, 'bass-step'), alter: Math.round(+(texto(baixoN, 'bass-alter') || 0)) } : null;
   const kind = filho(h, 'kind');
   const kindTxt = kind ? kind.x.trim() : '';
-  const t = kind ? atributo(kind, 'text') : null;
+  const t = kind ? atributo(kind, 'text')?.replace(/[\u200B\u200C]/g, '') ?? null : null;
   const sufixo = t != null && t !== '' ? t : (SUFIXO_KIND[kindTxt] ?? '');
   const base = passo + nomeAlter(alter);
   const nome = base + sufixo + (baixo ? '/' + baixo.passo + nomeAlter(baixo.alter) : '');
@@ -74,13 +74,31 @@ function lerHarmony(h) {
 }
 
 // do <attributes> da melodia só interessam armadura, compasso e clave da pauta 1 (o resto é da escrita original)
-function limparAtributos(at) {
+function limparAtributos(at, pauta = '1') {
   const out = [];
   for (const k of at.c) {
     if (k.n === 'key' || k.n === 'time') out.push(copiar(k));
-    else if (k.n === 'clef') { const num = atributo(k, 'number'); if (num == null || num === '1') out.push(copiar(k)); }
+    else if (k.n === 'clef' && (atributo(k, 'number') ?? '1') === pauta) { const c = copiar(k); c.a = c.a.replace(/\s*number\s*=\s*"[^"]*"/, ''); out.push(c); }
   }
   return out;
+}
+
+// Linha cantada: a (part, pauta, voz) com mais sílabas. Sem letra nenhuma, a 1ª voz da 1ª pauta da 1ª part.
+function linhaCantada(partes) {
+  const conta = new Map();
+  partes.forEach((p, ip) => {
+    for (const me of filhos(p, 'measure')) for (const k of me.c) {
+      if (k.n !== 'note' || filho(k, 'rest')) continue;
+      const n = filhos(k, 'lyric').length;
+      if (!n) continue;
+      const ch = `${ip}|${texto(k, 'staff') ?? '1'}|${texto(k, 'voice') ?? '1'}`;
+      conta.set(ch, (conta.get(ch) || 0) + n);
+    }
+  });
+  let melhor = null;
+  for (const [ch, n] of conta) if (!melhor || n > melhor[1]) melhor = [ch, n];
+  const [ip, pauta, voz] = melhor ? melhor[0].split('|') : ['0', '1', '1'];
+  return { ip: +ip, pauta, voz };
 }
 
 function analisar(xml) {
@@ -88,8 +106,10 @@ function analisar(xml) {
   const score = doc.c.find(n => n.n === 'score-partwise');
   if (!score) throw new Error('arranjo: não é MusicXML partwise');
   const cabeca = score.c.filter(n => n.n !== 'part-list' && n.n !== 'part');
-  const parte = filho(score, 'part');
-  if (!parte) throw new Error('arranjo: MusicXML sem part');
+  const partes = filhos(score, 'part');
+  if (!partes.length) throw new Error('arranjo: MusicXML sem part');
+  const linha = linhaCantada(partes);
+  const parte = partes[linha.ip];
   let D0 = null, div = null, fifths = 0, beats = 4, tipo = 4;
   let ini = 0;
   const medidas = [], harmonias = [];
@@ -104,14 +124,14 @@ function analisar(xml) {
         const key = filho(k, 'key'); if (key) { fifths = Math.round(+(texto(key, 'fifths') || 0)); }
         const tm = filho(k, 'time'); if (tm) { beats = +(texto(tm, 'beats') || beats); tipo = +(texto(tm, 'beat-type') || tipo); }
         if (t === 0) { m.fifths = fifths; m.beats = beats; m.tipo = tipo; }
-        m.itens.push({ t, tipo: 'attr', no: limparAtributos(k) });
+        m.itens.push({ t, tipo: 'attr', no: limparAtributos(k, linha.pauta) });
       } else if (k.n === 'note') {
         const grace = !!filho(k, 'grace'), acorde = !!filho(k, 'chord');
         const dur = grace ? 0 : Math.round(+(texto(k, 'duration') || 0) * fac());
         const voz = texto(k, 'voice') ?? '1', pauta = texto(k, 'staff') ?? '1';
         const inicio = acorde ? ultimo : t;
         if (!acorde && !grace) { ultimo = t; t += dur; maximo = Math.max(maximo, t); }
-        if (voz === '1' && pauta === '1') {
+        if (voz === linha.voz && pauta === linha.pauta) {
           const g = m.grupos.at(-1);
           if (acorde && g && !g.grace) g.notas.push(k);
           else m.grupos.push({ inicio, dur, grace, notas: [k] });
@@ -126,11 +146,15 @@ function analisar(xml) {
         if (h) harmonias.push({ ...h, abs: ini + t + off });
       } else if (k.n === 'direction') {
         const pauta = texto(k, 'staff');
-        if (pauta != null && pauta !== '1') continue;
+        if (pauta != null && pauta !== linha.pauta) continue;
         const off = Math.round(+(texto(k, 'offset') || 0) * fac());
         const limpo = copiar(k); limpo.c = limpo.c.filter(x => x.n !== 'offset' && x.n !== 'staff');
         m.itens.push({ t: t + off, tipo: 'direction', no: limpo });
-      } else if (k.n === 'barline') (atributo(k, 'location') === 'left' ? m.barEsq : m.barDir).push(copiar(k));
+      } else if (k.n === 'barline') {
+        const lugar = atributo(k, 'location');
+        if (lugar === 'middle') m.itens.push({ t, tipo: 'barline', no: copiar(k) });      // barra no meio do compasso: fica na posição dela
+        else (lugar === 'left' ? m.barEsq : m.barDir).push(copiar(k));
+      }
       else if (k.n === 'print') m.print = { novoSistema: atributo(k, 'new-system'), novaPagina: atributo(k, 'new-page') };
     }
     const nominal = D0 ? Math.round(D0 * 4 * beats / tipo) : 0;
@@ -141,6 +165,42 @@ function analisar(xml) {
     ini += m.len;
   }
   if (!D0) throw new Error('arranjo: MusicXML sem <divisions>');
+  // ligadura de expressão que começa ou termina numa nota de outra voz: na linha cantada sozinha ela fica sem par; sai
+  {
+    const abertas = new Map();        // número -> { notations, slur } do início
+    const tira = (nt, sl) => { nt.c = nt.c.filter(x => x !== sl); };
+    for (const m of medidas) for (const g of m.grupos) for (const nota of g.notas) for (const nt of filhos(nota, 'notations')) for (const sl of filhos(nt, 'slur')) {
+      const num = atributo(sl, 'number') ?? '1', tipo = atributo(sl, 'type');
+      if (tipo === 'start') { if (abertas.has(num)) tira(abertas.get(num).nt, abertas.get(num).sl); abertas.set(num, { nt, sl }); }
+      else if (tipo === 'stop') { if (abertas.has(num)) abertas.delete(num); else tira(nt, sl); }
+    }
+    for (const { nt, sl } of abertas.values()) tira(nt, sl);
+    for (const m of medidas) for (const g of m.grupos) for (const nota of g.notas) nota.c = nota.c.filter(x => x.n !== 'notations' || x.c.length);
+  }
+  // cifras escritas nas outras parts (acompanhamento, coro): entram na linha cantada, no mesmo compasso e tempo
+  partes.forEach((p, ip) => {
+    if (ip === linha.ip) return;
+    let d2 = null;
+    filhos(p, 'measure').forEach((me, i) => {
+      const m = medidas[i];
+      let t = 0;
+      for (const k of me.c) {
+        if (k.n === 'attributes') { if (texto(k, 'divisions')) d2 = +texto(k, 'divisions'); continue; }
+        const f2 = d2 ? D0 / d2 : 1;
+        if (k.n === 'note') { if (!filho(k, 'chord') && !filho(k, 'grace')) t += Math.round(+(texto(k, 'duration') || 0) * f2); }
+        else if (k.n === 'backup') t -= Math.round(+(texto(k, 'duration') || 0) * f2);
+        else if (k.n === 'forward') t += Math.round(+(texto(k, 'duration') || 0) * f2);
+        else if (k.n === 'harmony' && m) {
+          const tt = Math.min(Math.max(0, t + Math.round(+(texto(k, 'offset') || 0) * f2)), Math.max(0, m.len - 1));
+          const h = lerHarmony(k);
+          if (h && harmonias.some(x => x.abs === m.ini + tt && x.nome === h.nome)) continue;
+          const limpo = copiar(k); limpo.c = limpo.c.filter(x => x.n !== 'offset' && x.n !== 'staff');
+          m.itens.push({ t: tt, tipo: 'harmony', no: limpo });
+          if (h) harmonias.push({ ...h, abs: m.ini + tt });
+        }
+      }
+    });
+  });
   return { cabeca, D0, medidas, harmonias, total: ini };
 }
 
@@ -236,7 +296,7 @@ function xmlMedidaMelodia(m, info, o = {}) {
   const item = (it, ref) => {
     const n = copiar(it.no);
     const delta = it.t - ref;
-    if (delta !== 0) n.c.push(no('offset', '', [], String(Math.round(delta / fac))));
+    if (delta !== 0 && it.tipo !== 'barline') n.c.push(no('offset', '', [], String(Math.round(delta / fac))));
     corpo += esc(n);
   };
   for (const g of m.grupos) {
@@ -277,7 +337,8 @@ function tempoXML(time, m, ocultarPauta2) {
   const t = time ? copiar(time) : no('time', '', [no('beats', '', [], String(m.beats)), no('beat-type', '', [], String(m.tipo))]);
   if (!ocultarPauta2) return esc(t);
   const um = copiar(t), dois = copiar(t);
-  um.a = ' number="1"'; dois.a = ' number="2" print-object="no"';
+  const base = t.a.replace(/\s*number\s*=\s*"[^"]*"/, '');
+  um.a = base + ' number="1"'; dois.a = base.replace(/\s*print-object\s*=\s*"[^"]*"/, '') + ' number="2" print-object="no"';
   return esc(um) + esc(dois);
 }
 
@@ -477,28 +538,42 @@ function pitchDe(nota) {
 function montarViolao(info, semitons) {
   // o violão soa uma oitava abaixo do escrito para a voz; presa ao alcance do braço (já no tom escolhido).
   // devolve quantas oitavas somar ao <octave> da nota da melodia (-1 = a clave de sol com 8 embaixo)
-  const oitavas = midi => {
-    let ef = midi - 12 + semitons, o = -1;
-    while (ef < AFINACAO.at(-1)) { ef += 12; o++; }
-    while (ef > AFINACAO[0] + MAX_CASA) { ef -= 12; o--; }
-    return o;
+  const grave = AFINACAO.at(-1), agudo = AFINACAO[0] + MAX_CASA;
+  const todasAlturas = info.medidas.flatMap(m => m.grupos.flatMap(g => g.notas.map(pitchDe).filter(a => a != null)));
+  const cabe = o => todasAlturas.every(a => a + 12 * o + semitons >= grave && a + 12 * o + semitons <= agudo);
+  // monta a tablatura com a música toda deslocada de "o" oitavas; devolve quantas notas ficaram sem corda/casa
+  const tentar = o => {
+    const todos = [];
+    info.medidas.forEach(m => m.grupos.forEach(g => {
+      const alturas = g.notas.map(pitchDe).filter(a => a != null).map(a => {
+        let ef = a + 12 * o + semitons;                     // nota fora do braço mesmo assim: só ela muda de oitava
+        while (ef < grave) ef += 12;
+        while (ef > agudo) ef -= 12;
+        return ef;
+      });
+      const tieFim = g.notas.some(nn => filhos(nn, 'tie').some(t => atributo(t, 'type') === 'stop'));
+      g.ent = { alturas, tab: [], tieFim };
+      todos.push(g.ent);
+    }));
+    // 2ª nota de uma ligadura repete a corda/casa da anterior e fica fora da escolha
+    atribuirTab(todos.filter(e => e.alturas.length && !e.tieFim));
+    const ultima = new Map();
+    let faltam = 0;
+    for (const e of todos) {
+      if (!e.alturas.length) continue;
+      if (e.tieFim) e.tab = e.alturas.map(a => ultima.get(a) || opcoesCorda(a)[0] || null);
+      e.alturas.forEach((a, j) => ultima.set(a, e.tab[j]));
+      faltam += e.tab.filter(x => !x).length;
+    }
+    return faltam;
   };
-  const todos = [];
-  info.medidas.forEach(m => m.grupos.forEach(g => {
-    if (g.grace) return;
-    const alturas = g.notas.map(pitchDe).filter(a => a != null).map(a => a + 12 * oitavas(a) + semitons);
-    const tieFim = g.notas.some(nn => filhos(nn, 'tie').some(t => atributo(t, 'type') === 'stop'));
-    g.ent = { alturas, tab: [], tieFim };
-    todos.push(g.ent);
-  }));
-  // 2ª nota de uma ligadura repete a corda/casa da anterior e fica fora da escolha
-  atribuirTab(todos.filter(e => e.alturas.length && !e.tieFim));
-  const ultima = new Map();
-  for (const e of todos) {
-    if (!e.alturas.length) continue;
-    if (e.tieFim) e.tab = e.alturas.map(a => ultima.get(a) || opcoesCorda(a)[0] || null);
-    e.alturas.forEach((a, j) => ultima.set(a, e.tab[j]));
-  }
+  // preferência: uma oitava abaixo do escrito para a voz (a escrita normal do violão); depois as outras que cabem no braço
+  const ordem = [-1, 0, -2, 1].filter(cabe);
+  if (!ordem.length) ordem.push(-1);
+  let oitava = ordem[0], menos = Infinity;
+  for (const o of ordem) { const f = tentar(o); if (f < menos) { menos = f; oitava = o; } if (!f) break; }
+  tentar(oitava);
+  const oitavas = midi => { let o = oitava, ef = midi + 12 * o + semitons; while (ef < grave) { ef += 12; o++; } while (ef > agudo) { ef -= 12; o--; } return o; };
   const claves = '<clef number="1"><sign>G</sign><line>2</line><clef-octave-change>-1</clef-octave-change></clef><clef number="2"><sign>TAB</sign><line>5</line></clef>';
   return info.medidas.map((m, i) => {
     const fac = m.D && info.D0 ? info.D0 / m.D : 1;
@@ -508,9 +583,8 @@ function montarViolao(info, semitons) {
     let cursor = 0;
     const fwd = n => `<forward><duration>${Math.round(n / fac)}</duration><voice>5</voice><staff>2</staff></forward>`;
     for (const g of m.grupos) {
-      if (g.grace) continue;
-      if (g.inicio > cursor) corpo += fwd(g.inicio - cursor);
-      cursor = g.inicio + g.dur;
+      if (g.inicio > cursor) { corpo += fwd(g.inicio - cursor); cursor = g.inicio; }
+      if (!g.grace) cursor = g.inicio + g.dur;
       g.notas.forEach((nota, ni) => { corpo += esc(notaTab(nota, g.ent, ni, fac)); });
     }
     if (cursor < m.len) corpo += fwd(m.len - cursor);
@@ -520,6 +594,7 @@ function montarViolao(info, semitons) {
 // nota da tablatura: cópia da nota da melodia (ritmo, ligaduras, quiálteras), sem letra/hastes/acidentes, com <string>/<fret>
 function notaTab(nota, ent, ni, fac) {
   const n = copiar(nota);
+  n.a = n.a.replace(/\s*\bid\s*=\s*"[^"]*"/, '');
   // pausa pontuada: o Verovio desenha o ponto dela fora do lugar na tablatura; vira espaço (o ritmo está na pauta de cima)
   if (filho(n, 'rest') && filho(n, 'dot')) {
     const d = Math.round(+texto(n, 'duration') * fac);
@@ -579,14 +654,21 @@ export function arranjarMusicXML(xml, instrumento, { nivel = 'medio', transpor =
   const parteXml = (id, medidas) => `<part id="${id}">${medidas.join('\n')}</part>`;
 
   if (instrumento === 'flauta' || instrumento === 'transversal') {
-    return montar(nomeParte('P1', ROTULO[instrumento] || 'Flauta'), parteXml('P1', medidaMelodia({})));
+    // escrita da flauta (a doce soprano soa uma oitava acima): do dó central para cima
+    const [grave, agudo] = instrumento === 'flauta' ? [60, 86] : [60, 96];
+    const alturas = info.medidas.flatMap(m => m.grupos.flatMap(g => g.notas.map(pitchDe).filter(a => a != null))).map(a => a + semitons);
+    const cabe = o => alturas.every(a => a + 12 * o >= grave && a + 12 * o <= agudo);
+    const oitava = [0, 1, -1, 2].find(cabe) ?? (alturas.some(a => a < grave) ? 1 : 0);
+    const deslocar = midi => { let o = oitava, ef = midi + semitons + 12 * o; while (ef < grave) { ef += 12; o++; } while (ef > agudo) { ef -= 12; o--; } return o; };
+    return montar(nomeParte('P1', ROTULO[instrumento] || 'Flauta'), parteXml('P1', medidaMelodia({ deslocar })));
   }
   if (instrumento === 'violao') {
     const med = montarViolao(info, semitons);
     const grupo = '<part-group type="start" number="1"><group-symbol>brace</group-symbol><group-barline>yes</group-barline></part-group>';
     return montar(grupo + nomeParte('P1', 'Violão') + '<part-group type="stop" number="1"/>', parteXml('P1', med));
   }
-  // teclado / órgão: pauta do canto + acompanhamento em 2 pautas
+  // teclado / órgão: pauta do canto + acompanhamento em 2 pautas (partitura sem nenhuma cifra: só a melodia, sem pautas vazias)
+  if (!info.harmonias.length) return montar(nomeParte('P1', instrumento === 'orgao' ? 'Órgão' : 'Piano'), parteXml('P1', medidaMelodia({})));
   const mel = medidaMelodia({});
   const acomp = montarAcompanhamento(info, instrumento, nivel, semitons);
   const grupo = '<part-group type="start" number="1"><group-symbol>brace</group-symbol><group-barline>yes</group-barline></part-group>';

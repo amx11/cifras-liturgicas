@@ -29,17 +29,19 @@ export function analisarAcorde(nome) {
   let menor = false;
   if (/^(m(?!aj)|-)/.test(q)) { menor = true; q = q.replace(/^(m|-)/, ''); }
   q = q.replace(/^M(?=6)/, '');
-  const meioDim = /ø/.test(q) || (menor && /7/.test(q) && /b5|5-/.test(q));
-  const dim = !meioDim && (/dim|º|°/.test(q) || (menor && /b5|5-/.test(q) && !/7/.test(q)));
-  const aum = /#5|5\+|aug/.test(q) || /^\+$/.test(q);
+  // quinta diminuta: "b5", "5-" ou "-5" (Bm7(-5)); aumentada: "#5", "5+" ou "+5"; nona menor: "b9", "9-" ou "-9"
+  const B5 = /b5|5-|-5/, NONA_MENOR = /b9|9-|-9/;
+  const meioDim = /ø/.test(q) || (menor && /7/.test(q) && B5.test(q));
+  const dim = !meioDim && (/dim|º|°/.test(q) || (menor && B5.test(q) && !/7/.test(q)));
+  const aum = /#5|5\+|\+5|aug/.test(q) || /^\+$/.test(q);
   const sus2 = /sus2|sus9/.test(q);
   const sus4 = !sus2 && /sus|4/.test(q.replace(/11/g, ''));
   const set = /§/.test(q) ? 11 : (dim && /7/.test(q)) ? 9 : /7/.test(q) || meioDim ? 10 : null;
   const seis = /6/.test(q.replace(/13/g, ''));
   const nona = !sus2 && /9/.test(q);
-  const nonaB = /b9/.test(q);
+  const nonaB = NONA_MENOR.test(q);
   const onze = /11/.test(q), treze = /13/.test(q);
-  const b5 = /b5|5-/.test(q) || dim || meioDim;
+  const b5 = B5.test(q) || dim || meioDim;
   const power = q === '5';
   const t3 = sus4 ? 5 : sus2 ? 2 : (menor || dim || meioDim) ? 3 : 4;
   const t5 = b5 ? 6 : aum ? 8 : 7;
@@ -255,7 +257,9 @@ export function svgViolao(nome, f = formaViolao(nome), op = {}) {
 
 // ---------- Teclado e órgão (condução de vozes) ----------
 // candidatos: o acorde em posição fechada, cada inversão, em todas as oitavas dentro da faixa
-function candidatos(pcs, lo, hi) {
+function candidatos(notas, lo, hi) {
+  // posição fechada: as notas em ordem de altura (a 9ª fica ao lado da tônica, não uma 9ª acima; a mão não abre mais que uma 8ª)
+  const pcs = [...new Set(notas)].sort((a, b) => a - b);
   const out = [];
   for (let r = 0; r < pcs.length; r++) {
     const ordem = [...pcs.slice(r), ...pcs.slice(0, r)];
@@ -311,7 +315,8 @@ export function vozesTeclado(sequencia, instrumento = 'teclado', nivel = 'medio'
     const terca = [3, 4].includes(ac.notas[1]) ? ac.notas[1] : null;
     let me;
     if (org || nivel === 'simples') me = [baixo];
-    else if (nivel === 'avancado' && quintaJusta && terca != null) me = [baixo, baixo + 7, baixo + 12 + terca];
+    // a 10ª só quando fica abaixo da mão direita (senão as mãos se cruzam)
+    else if (nivel === 'avancado' && quintaJusta && terca != null && baixo + 12 + terca < v[0]) me = [baixo, baixo + 7, baixo + 12 + terca];
     else me = quintaJusta ? [baixo, baixo + 7, baixo + 12] : [baixo, baixo + 12];
     const md = org && nivel === 'avancado' ? v.map(n => n + 12) : null;
     out.set(nome, { ac, acorde: v, baixo, me, md, nivel, inversao: rotuloInversao(ac, v[0]) });

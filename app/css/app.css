@@ -716,6 +716,10 @@ body.modo-tocar::after { animation-play-state: paused; }
 .partitura-viva { display: flex; flex-direction: column; gap: 8px; }
 .pagina-partitura { background: #fff; color: #000; border-radius: 8px; padding: 6px 4px; border: 1px solid var(--linha); }
 .pagina-partitura svg { display: block; width: 100%; height: auto; }
+/* no papel não há como arrastar para o lado: a folha alargada (trecho longo numa nota) volta a caber na largura */
+@media print { .pagina-partitura { overflow: visible !important; } .pagina-partitura svg { width: 100% !important; max-width: 100% !important; } }
+/* texto que no original fica embaixo da partitura (estrofes com a cifra por cima): as colunas da cifra não se desfazem */
+.texto-partitura { margin: 0; padding: 6px 8px; font-family: Georgia, 'Times New Roman', serif; font-size: .9rem; line-height: 1.35; white-space: pre; overflow-x: auto; color: #000; }
 
 /* ---------- Editor de partituras (js/editor-partitura.js) ---------- */
 .editor-cabecalho { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-end; }
