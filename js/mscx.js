@@ -41,7 +41,7 @@ function acordeDe(h) {
   const root = txt(h, 'root');
   const nome = txt(h, 'name') || '';
   if (root == null) return nome || null;                       // acorde escrito só como texto
-  const base = txt(h, 'base');
+  const base = txt(h, 'base') ?? txt(h, 'bass');                // MuseScore 3: <base>; MuseScore 4: <bass>
   return notaTpc(root) + nome.replace(/^maj7$/, '7M').replace(/^Maj7$/, '7M') + (base != null ? '/' + notaTpc(base) : '');
 }
 
