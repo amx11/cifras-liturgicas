@@ -14,6 +14,8 @@ const ORIGEM = join(RAIZ, 'tools', 'cache', 'mscz');
 const DESTINO = join(RAIZ, 'app', 'data', 'musicxml');
 const args = process.argv.slice(2), V = args.includes('-v'), XML = args.includes('--xml');
 const so = new Set(args.filter(a => /^\d+$/.test(a)));
+// originais que a arquidiocese publicou na música errada (o .mscz é de outra música): ficam só com o PDF
+const TROCADOS = new Set(['841']);      // 841 "Recebe, ó Pai, esta nossa oblação": o .mscz é o de "Ressuscitou de verdade" (842)
 
 export function paraMxl(xml) {
   const container = '<?xml version="1.0" encoding="UTF-8"?>\n<container><rootfiles><rootfile full-path="score.xml" media-type="application/vnd.recordare.musicxml+xml"/></rootfiles></container>\n';
@@ -22,7 +24,7 @@ export function paraMxl(xml) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   mkdirSync(DESTINO, { recursive: true });
-  const ids = existsSync(ORIGEM) ? readdirSync(ORIGEM).filter(f => /^\d+\.mscz$/.test(f)).map(f => f.slice(0, -5)).filter(i => !so.size || so.has(i)).sort((a, b) => a - b) : [];
+  const ids = existsSync(ORIGEM) ? readdirSync(ORIGEM).filter(f => /^\d+\.mscz$/.test(f)).map(f => f.slice(0, -5)).filter(i => !TROCADOS.has(i)).filter(i => !so.size || so.has(i)).sort((a, b) => a - b) : [];
   const falhas = [], versoes = {};
   let ok = 0, bytes = 0;
   for (const id of ids) {

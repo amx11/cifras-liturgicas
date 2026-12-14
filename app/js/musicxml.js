@@ -18,7 +18,7 @@ function acordeDe(h) {
   const raiz = nota(tag(h, 'root-step') || 'C', tag(h, 'root-alter'));
   const kindTag = /<kind([^>]*)>([^<]*)<\/kind>/.exec(h);
   // texto do acorde como está escrito na partitura (atributo text), senão pelo tipo
-  const texto = kindTag && /text="([^"]*)"/.exec(kindTag[1])?.[1];
+  const texto = kindTag && /text="([^"]*)"/.exec(kindTag[1])?.[1]?.replace(/[​‌]/g, '');   // marcas de parêntese do desenho
   let suf = texto != null ? texto : KIND[kindTag?.[2]?.trim()] ?? '';
   for (const d of h.matchAll(/<degree>([\s\S]*?)<\/degree>/g)) {
     if (texto != null) break;
