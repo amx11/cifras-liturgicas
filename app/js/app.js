@@ -1,12 +1,13 @@
 // Cifra Orante — rotas e telas principais (músicas, cifra, edição, ajustes)
 import { estado, carregarAcervo, musica, buscar, versoes, rotuloVersao, salvarPrefs, salvarTons, lembrarTom, lembrarCapo, CAPO_MAX, editarMusica, desfazerEdicao,
-  excluirMinha, salvarMinha, criarPersonalizada, salvarCorrecao, exportarBackup, importarBackup, buscarFavoritas, ehFavorita } from './dados.js';
+  excluirMinha, salvarMinha, criarPersonalizada, salvarCorrecao, exportarBackup, importarBackup, buscarFavoritas, ehFavorita, alternarFavorita } from './dados.js';
 import { renderizarHTML, renderizarTexto, semitonsEntre, preferirBemol, transporTom, textoParaChordPro,
   ehLinhaDeAcordes, chordproNoTom, transporAcorde } from './cifra.js';
 import { esc, aviso, modal, confirmar, ORDEM_TEMPOS, ORDEM_PARTES, COR_TEMPO, nomeTempo, nomeParte,
   listaAlfabetica, listaFavoritas, botaoFavorita, itemMusica, baixarArquivo, irPara } from './ui.js';
 import { telaMissas, telaMissa, escolherMissaPara, missaAtiva, foco, definirFoco, adicionarComAviso, listaVersoes, novaMissa, missaAutomatica, parteParaBusca } from './missas.js';
 import { iniciarPainel, abrirPainel } from './painel.js';
+import { deslizarEm } from './deslizar.js';
 import { desenharPDF } from './visualizar-pdf.js';
 import { telaImportar } from './importar.js';
 import { telaTocar, sairTocar } from './tocar.js';
@@ -259,9 +260,15 @@ function telaMusicas() {
     <div id="resultados"></div>
     ${!estado.base?.length ? `<div class="cartao">O acervo da arquidiocese ainda não foi importado. Rode <code>node tools/importar-arquipoa.mjs</code> na pasta do projeto, ou adicione músicas pela aba <a href="#/importar">Importar</a>.</div>` : ''}`;
 
-  const opcoes = m => ({ extra: x ? `<button class="add-missa" data-add="${esc(m.chave)}" title="Pôr na missa${slot ? ' (' + esc(slot.rotulo) + ')' : ''}" aria-label="Pôr ${esc(m.nome)} na missa"><svg class="ic" aria-hidden="true"><use href="#i-mais"/></svg></button>` : '' });
+  // arrastar o canto para a direita: pôr na missa em montagem (se houver) e favoritar
+  const acoes = m => {
+    const sim = versoes(m).some(v => ehFavorita(v.chave)), rot = sim ? 'Tirar das favoritas' : 'Marcar como favorita';
+    return (x ? `<button type="button" class="desliza-mais" data-add="${esc(m.chave)}" title="Pôr na missa" aria-label="Pôr ${esc(m.nome)} na missa"><svg class="ic" aria-hidden="true"><use href="#i-mais"/></svg></button>` : '')
+      + `<button type="button" class="desliza-fav${x ? '' : ' so'}" data-fav-chave="${esc(m.chave)}" aria-pressed="${sim}" title="${rot}" aria-label="${rot}: ${esc(m.nome)}"><svg class="ic" aria-hidden="true"><use href="#i-coracao"/></svg></button>`;
+  };
+  const opcoes = m => ({ acoes: acoes(m), larguraAcoes: x ? 128 : 64, extra: x ? `<button class="add-missa" data-add="${esc(m.chave)}" title="Pôr na missa${slot ? ' (' + esc(slot.rotulo) + ')' : ''}" aria-label="Pôr ${esc(m.nome)} na missa"><svg class="ic" aria-hidden="true"><use href="#i-mais"/></svg></button>` : '' });
   const atualizar = () => {
-    guardarFiltro();
+    guardarFiltro(); motor?.abertos.clear();
     // Favoritas: as que servem ao tempo/parte escolhidos primeiro, as outras favoritas depois
     if (filtro.fav) {
       const fav = buscarFavoritas({ termo: filtro.termo, tempo: filtro.tempo ?? null, parte: filtro.parte ?? null, ano: filtro.ano ?? null });
@@ -294,9 +301,19 @@ function telaMusicas() {
   tela.querySelector('#sem-foco')?.addEventListener('click', () => definirFoco(null));
   tela.querySelector('#criar-missa')?.addEventListener('click', () => novaMissa());
   // ＋ ao lado de cada canto: põe na missa ativa (pergunta a versão quando houver mais de uma)
+  const motor = deslizarEm(tela.querySelector('#resultados'), { largura: 64, sentido: 1 });
   tela.querySelector('#resultados').addEventListener('click', e => {
+    const f = e.target.closest('[data-fav-chave]');
+    if (f) {
+      e.preventDefault(); e.stopPropagation();
+      const m = musica(f.dataset.favChave), favs = versoes(m).filter(v => ehFavorita(v.chave));
+      if (favs.length) favs.forEach(v => alternarFavorita(v.chave)); else alternarFavorita(m.chave);
+      aviso(favs.length ? 'Tirada das favoritas' : 'Marcada como favorita');
+      atualizar(); return;
+    }
     const b = e.target.closest('[data-add]'); if (!b) return;
     e.preventDefault(); e.stopPropagation();
+    motor.fechar(b.closest('.desliza'));
     const ativa = missaAtiva(); if (!ativa) return;
     const m = musica(b.dataset.add);
     if (filtro.fav || versoes(m).length < 2) { adicionarComAviso(ativa, m); return; }

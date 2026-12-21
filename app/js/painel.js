@@ -14,7 +14,7 @@ export function renderPainel() {
   if (!el) return;
   const x = missaAtiva();
   if (movendo && (movendo.id !== x?.id || !musica(x.itens[movendo.i]?.chave))) movendo = null;
-  const missas = estado.missas.slice().sort((a, b) => (b.data || '').localeCompare(a.data || ''));
+  const missas = estado.missas.filter(m => !m.arquivada).sort((a, b) => (b.data || '').localeCompare(a.data || ''));
   const seletor = `<select id="pn-troca" aria-label="Missa em montagem">
       ${x ? '' : '<option value="">Escolha uma missa…</option>'}
       ${missas.map(m => `<option value="${esc(m.id)}" ${x?.id === m.id ? 'selected' : ''}>${esc(m.titulo)}${m.data ? ' — ' + new Date(m.data + 'T12:00').toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : ''}</option>`).join('')}

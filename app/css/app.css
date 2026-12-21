@@ -969,15 +969,28 @@ body.modo-tocar::after { animation-play-state: paused; }
 .desliza { position: relative; overflow: hidden; border-radius: 12px; margin-bottom: 6px; touch-action: pan-y; }
 .desliza > .item, .desliza > .cartao { margin-bottom: 0; position: relative; z-index: 1; transition: transform .18s ease; }
 .desliza.arrastando > .item, .desliza.arrastando > .cartao { transition: none; }
-.desliza-lixo, .desliza-config { position: absolute; top: 0; right: 0; bottom: 0; width: 64px; border: 0; margin: 0; padding: 0; cursor: pointer;
+.desliza-lixo, .desliza-config, .desliza-arquivo, .desliza-mais, .desliza-fav { position: absolute; top: 0; right: 0; bottom: 0; width: 64px; border: 0; margin: 0; padding: 0; cursor: pointer;
   background: var(--perigo); color: var(--primaria-texto); display: flex; align-items: center; justify-content: center; }
-.desliza-config { right: 64px; background: var(--primaria); }
-.desliza-lixo .ic, .desliza-config .ic { width: 24px; height: 24px; }
+.desliza-arquivo { right: 64px; background: var(--acorde); }
+.desliza-config { right: 128px; background: var(--primaria); }
+.desliza-lixo .ic, .desliza-config .ic, .desliza-arquivo .ic, .desliza-mais .ic, .desliza-fav .ic { width: 24px; height: 24px; }
 /* partes da missa: lixeira ao arrastar para o lado; segurar e arrastar muda a ordem */
 .desliza.ordenavel { margin-bottom: 12px; border-radius: 14px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; transition: transform .16s ease; }
 .desliza.ordenavel .oe-texto { -webkit-user-select: text; user-select: text; }
 .desliza.ordenavel.ordenando { transition: none; z-index: 20; overflow: visible; box-shadow: var(--sombra-alta); opacity: .96; cursor: grabbing; }
 .ordenando-corpo { touch-action: none; }
-@media print { .desliza-lixo, .desliza-config { display: none; } }
-.desliza-lixo, .desliza-config { visibility: hidden; }
-.desliza.mostra .desliza-lixo, .desliza.mostra .desliza-config { visibility: visible; }
+@media print { .desliza-lixo, .desliza-config, .desliza-arquivo, .desliza-mais, .desliza-fav { display: none; } }
+.desliza-lixo, .desliza-config, .desliza-arquivo, .desliza-mais, .desliza-fav { visibility: hidden; }
+.desliza.mostra .desliza-lixo, .desliza.mostra .desliza-config, .desliza.mostra .desliza-arquivo, .desliza.mostra .desliza-mais, .desliza.mostra .desliza-fav { visibility: visible; }
+details.arquivadas { margin-top: 1em; }
+details.arquivadas > summary { cursor: pointer; font-family: var(--fonte-titulo, inherit); font-weight: 600; color: var(--suave); padding: 6px 2px; margin-bottom: 6px; }
+/* lista de músicas: arrastar para a direita mostra "pôr na missa" e o coração */
+.desliza-mais, .desliza-fav { right: auto; left: 0; }
+.desliza-mais { background: var(--primaria); }
+.desliza-fav { left: 64px; background: var(--refrao); }
+.desliza-fav.so { left: 0; }
+.desliza-fav .ic { fill: none; }
+.desliza-fav[aria-pressed="true"] .ic { fill: currentColor; }
+/* aviso com "Desfazer" */
+.aviso.com-desfazer { pointer-events: auto; }
+.aviso-desfazer { background: none; border: 0; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; padding: 0 2px; margin-left: 6px; }

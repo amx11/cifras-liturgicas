@@ -17,9 +17,21 @@ let temporizador;
 export function aviso(texto, ms = 2600) {
   const el = document.getElementById('aviso');
   el.textContent = texto;
+  el.classList.remove('com-desfazer');
   el.classList.add('visivel');
   clearTimeout(temporizador);
   temporizador = setTimeout(() => el.classList.remove('visivel'), ms);
+}
+
+// Aviso com o botão "Desfazer" (uns 7 s): usado depois de excluir ou remover algo
+export function avisoDesfazer(texto, aoDesfazer, ms = 7000) {
+  aviso(texto, ms);
+  const el = document.getElementById('aviso');
+  el.classList.add('com-desfazer');
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'aviso-desfazer'; b.textContent = 'Desfazer';
+  b.onclick = () => { clearTimeout(temporizador); el.classList.remove('visivel', 'com-desfazer'); aoDesfazer(); };
+  el.append(' ', b);
 }
 
 // Janela sobreposta; devolve { el, fechar }
@@ -50,14 +62,15 @@ export function selosTempos(m) {
     .map(t => `<span class="selo tempo" style="--cor:${COR_TEMPO[t]}">${esc(nomeTempo(t))}</span>`).join('');
 }
 
-export function itemMusica(m, { href = `#/musica/${m.chave}`, tom, extra = '', mostrarVersoes = true, seloFavorita = true } = {}) {
+export function itemMusica(m, { href = `#/musica/${m.chave}`, tom, extra = '', mostrarVersoes = true, seloFavorita = true, acoes = '', larguraAcoes = 64 } = {}) {
   const t = tom ?? estado.tons[m.chave] ?? m.tom;
-  return `<a class="item" href="${href}" data-chave="${esc(m.chave)}">
+  const item = `<a class="item" href="${href}" data-chave="${esc(m.chave)}">
     <span class="tom">${esc(t || '—')}</span>
     <span class="info"><span class="nome">${m.num ? `<span class="num">${m.num}</span> ` : ''}${esc(m.nome)}</span>
       ${m.complemento ? `<div class="comp">${esc(m.complemento)}</div>` : ''}
       <div class="selos">${seloFavorita && versoes(m).some(v => ehFavorita(v.chave)) ? '<span class="selo favorita">favorita</span>' : ''}${selosTempos(m)}${m.origem === 'minha' ? '<span class="selo">minha</span>' : ''}${m.origem === 'pasta' ? '<span class="selo" title="Pasta de Cantos — versão simplificada">simplificada</span>' : ''}${m.origem === 'adicionada' ? `<span class="selo" title="${esc(m.complemento || '')}">adicionada</span>` : ''}${m.origem === 'canal' ? `<span class="selo" title="Cifra de canal do YouTube">${esc((m.complemento || '').split(' · ')[0])}</span>` : ''}${mostrarVersoes && m.totalVersoes > 1 ? `<span class="selo versoes">${m.totalVersoes} versões</span>` : ''}${m.ocr ? (m.ocr.revisar ? '<span class="selo revisar" title="Convertida do PDF escaneado; há acordes a conferir">revisar</span>' : `<span class="selo" title="Convertida do PDF escaneado">${m.ocr.revisada ? 'revisada' : 'OCR'}</span>`) : ''}${m.daPartitura ? (m.daPartitura.revisar ? '<span class="selo revisar" title="Montada a partir da partitura; há pontos a conferir">revisar</span>' : '<span class="selo" title="Cifra montada a partir da partitura">da partitura</span>') : ''}${!m.chordpro ? (m.pdfImagem ? '<span class="selo" title="Cifra em imagem (PDF escaneado): não transpõe">escaneada</span>' : '<span class="selo">sem cifra</span>') : !m.temCifra ? '<span class="selo">só letra</span>' : ''}</div>
     </span>${extra}</a>`;
+  return acoes ? `<div class="desliza desliza-esq" data-largura="${larguraAcoes}">${item}${acoes}</div>` : item;
 }
 
 // Agrupa por inicial (ordem alfabética), ignorando acentos
