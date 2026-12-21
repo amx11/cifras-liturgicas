@@ -1,6 +1,7 @@
 // Montagem de missas: roteiro de cantos por parte da missa, troca de cantos e de tom
 import { estado, musica, buscar, buscarFavoritas, versoes, rotuloVersao, salvarMissas, salvarPrefs, carregarRepertorios, lembrarTom } from './dados.js';
-import { esc, aviso, modal, confirmar, irPara, ORDEM_TEMPOS, COR_TEMPO, nomeTempo, nomeParte, listaAlfabetica, listaFavoritas, itemMusica } from './ui.js';
+import { deslizarEm } from './deslizar.js';
+import { esc, aviso, avisoDesfazer, modal, confirmar, irPara, ORDEM_TEMPOS, COR_TEMPO, nomeTempo, nomeParte, listaAlfabetica, listaFavoritas, itemMusica } from './ui.js';
 import { painelCifra, telaEditar } from './app.js';
 import { chordproNoTom } from './cifra.js';
 import { exportarMissa } from './exportar.js';
@@ -470,6 +471,12 @@ export async function missaAutomatica() {
 
 // ---------- Lista de missas ----------
 // Configurações da missa (nome, data, tempo e ano litúrgico) e cópia: usadas na tela da missa e na lixeira deslizante da lista
+// Arquivar tira a missa da lista, do painel e do "Pôr na missa" sem apagar nada; dá para tirar do arquivo quando quiser.
+function arquivarMissa(x, arquivar) {
+  if (arquivar) { x.arquivada = true; if (estado.prefs.missaAtiva === x.id) { estado.prefs.missaAtiva = null; salvarPrefs(); } }
+  else delete x.arquivada;
+  salvar(); aviso(arquivar ? 'Missa arquivada' : 'Missa tirada do arquivo');
+}
 function duplicarMissa(x) {
   const copia = { ...structuredClone(x), id: novoId(), titulo: x.titulo + ' (cópia)' };
   delete copia.grupo; delete copia.dono;                     // a cópia é sempre sua (pessoal)
@@ -503,47 +510,7 @@ const itemMissaCru = x => `<a class="item" href="#/missa/${x.id}">
       </span></a>`;
 // arrastar o item para a esquerda mostra a lixeira (só em missa que a pessoa pode excluir)
 const itemMissa = x => (x.grupo && !coordenador()) ? itemMissaCru(x)
-  : `<div class="desliza" data-id="${esc(x.id)}">${itemMissaCru(x)}<button type="button" class="desliza-config" title="Configurações da missa" aria-label="Configurações da missa ${esc(x.titulo)}"><svg class="ic" aria-hidden="true"><use href="#i-config-missa"/></svg></button><button type="button" class="desliza-lixo" title="Excluir a missa" aria-label="Excluir a missa ${esc(x.titulo)}"><svg class="ic" aria-hidden="true"><use href="#i-lixeira"/></svg></button></div>`;
-// Gesto de arrastar para o lado, que mostra os botões atrás do item. Usado na lista de missas e nas partes de cada missa.
-// `caixa` é o .desliza: o primeiro filho é o que desliza; `abertos` guarda os itens já abertos da tela.
-function deslizar(caixa, abertos, largura) {
-  const item = caixa.firstElementChild, ref = { item };
-  let x0 = 0, y0 = 0, base = 0, dx = 0, modo = null, id = null;
-  const posicao = v => { item.style.transform = v ? `translateX(${v}px)` : ''; };
-  const mostrar = v => caixa.classList.toggle('mostra', v);              // os botões só aparecem com o item aberto ou arrastando
-  const fechar = () => { posicao(0); abertos.delete(ref); setTimeout(() => { if (!abertos.has(ref) && modo !== 'arrasta') mostrar(false); }, 220); };
-  ref.fechar = fechar;
-  caixa.addEventListener('pointerdown', e => {
-    if (e.target.closest('button, select, input, textarea, label') || (e.pointerType === 'mouse' && e.button !== 0)) return;
-    x0 = e.clientX; y0 = e.clientY; base = abertos.has(ref) ? -largura : 0; dx = 0; modo = 'espera'; id = e.pointerId;
-  });
-  caixa.addEventListener('pointermove', e => {
-    if (!modo || e.pointerId !== id || caixa._ordem) return;
-    const mx = e.clientX - x0, my = e.clientY - y0;
-    if (modo === 'espera') {
-      if (Math.abs(mx) < 8 && Math.abs(my) < 8) return;
-      if (Math.abs(my) > Math.abs(mx)) { modo = null; return; }      // rolagem vertical: não é arrasto
-      modo = 'arrasta'; caixa.classList.add('arrastando'); mostrar(true);
-      abertos.forEach(d => { if (d !== ref) d.fechar(); });
-      try { caixa.setPointerCapture(id); } catch { /* nada */ }
-    }
-    dx = Math.max(-largura, Math.min(0, base + mx)); posicao(dx);
-  });
-  const soltar = e => {
-    if (!modo || (e && e.pointerId !== id)) return;
-    const arrastou = modo === 'arrasta'; modo = null; caixa.classList.remove('arrastando');
-    if (!arrastou) return;
-    if (dx < -largura / 2) { posicao(-largura); abertos.add(ref); } else fechar();
-    caixa._arrastou = true; setTimeout(() => { caixa._arrastou = false; }, 0);   // o toque que termina o arrasto não abre o item
-  };
-  caixa.addEventListener('pointerup', soltar); caixa.addEventListener('pointercancel', soltar);
-  item.addEventListener('click', e => {
-    if (caixa._arrastou) { e.preventDefault(); e.stopPropagation(); return; }
-    if (abertos.has(ref)) { e.preventDefault(); e.stopPropagation(); fechar(); }   // item aberto: o toque só fecha
-  }, true);
-  return { fechar };
-}
-
+  : `<div class="desliza" data-id="${esc(x.id)}">${itemMissaCru(x)}<button type="button" class="desliza-config" title="Configurações da missa" aria-label="Configurações da missa ${esc(x.titulo)}"><svg class="ic" aria-hidden="true"><use href="#i-config-missa"/></svg></button><button type="button" class="desliza-arquivo" title="${x.arquivada ? 'Tirar do arquivo' : 'Arquivar a missa'}" aria-label="${x.arquivada ? 'Tirar do arquivo a missa' : 'Arquivar a missa'} ${esc(x.titulo)}"><svg class="ic" aria-hidden="true"><use href="#i-arquivar"/></svg></button><button type="button" class="desliza-lixo" title="Excluir a missa" aria-label="Excluir a missa ${esc(x.titulo)}"><svg class="ic" aria-hidden="true"><use href="#i-lixeira"/></svg></button></div>`;
 // Segurar a parte (~0,45 s) e arrastar para cima ou para baixo: ela vai para qualquer posição da missa.
 // `caixas` são os .desliza na ordem de x.itens; ao soltar chama aoMover(de, para).
 function ordenar(corpo, caixas, aoMover) {
@@ -605,11 +572,9 @@ const envolverParte = (soLer, it, html) => soLer ? html
   : `<div class="desliza ordenavel">${html}<button type="button" class="desliza-lixo" title="Remover a parte" aria-label="Remover a parte ${esc(it.rotulo || nomeParte(it.parte) || 'Canto')}"><svg class="ic" aria-hidden="true"><use href="#i-lixeira"/></svg></button></div>`;
 // Partes da missa (modo Montar): lixeira ao arrastar para o lado e reordenação segurando.
 function ligarPartes(corpo, { remover, mover }) {
-  const abertos = new Set(), caixas = [...corpo.querySelectorAll(':scope > .desliza')];
-  caixas.forEach((caixa, i) => {
-    const d = deslizar(caixa, abertos, 64);
-    caixa.querySelector('.desliza-lixo').addEventListener('click', async () => { if (!(await remover(i))) d.fechar(); });
-  });
+  const motor = deslizarEm(corpo, { largura: 64 });
+  const caixas = [...corpo.querySelectorAll(':scope > .desliza')];
+  caixas.forEach((caixa, i) => caixa.querySelector('.desliza-lixo').addEventListener('click', async () => { if (!(await remover(i))) motor.fechar(caixa); }));
   ordenar(corpo, caixas, mover);
 }
 // Leva o item da posição i para a j (os demais se ajustam). O painel acompanha o item em foco.
@@ -622,31 +587,59 @@ export function moverItem(x, i, j) {
     else if (i > j && f >= j && f < i) foco.idx = f + 1;
   }
 }
-function ligarDeslizar(tela) {
-  const abertos = new Set();
-  tela.querySelectorAll('.desliza').forEach(caixa => {
-    const d = deslizar(caixa, abertos, 128);
+function ligarDeslizar(raiz, tela) {
+  const motor = deslizarEm(raiz, { largura: 192 });
+  raiz.querySelectorAll('.desliza').forEach(caixa => {
+    const achar = () => estado.missas.find(y => y.id === caixa.dataset.id);
     caixa.querySelector('.desliza-config').addEventListener('click', () => {
-      const x = estado.missas.find(y => y.id === caixa.dataset.id); if (!x) return;
-      d.fechar(); configurarMissa(x, () => telaMissas(tela));
+      const x = achar(); if (!x) return;
+      motor.fechar(caixa); configurarMissa(x, () => telaMissas(tela));
+    });
+    caixa.querySelector('.desliza-arquivo').addEventListener('click', () => {
+      const x = achar(); if (!x) return;
+      arquivarMissa(x, !x.arquivada); telaMissas(tela);
     });
     caixa.querySelector('.desliza-lixo').addEventListener('click', async () => {
-      const x = estado.missas.find(y => y.id === caixa.dataset.id); if (!x) return;
-      if (!(await confirmar(`Excluir a missa “${x.titulo}”?`, 'Excluir'))) { d.fechar(); return; }
-      estado.missas = estado.missas.filter(y => y.id !== x.id);
-      if (estado.prefs.missaAtiva === x.id) { estado.prefs.missaAtiva = null; salvarPrefs(); }
-      salvar(); aviso('Missa excluída'); telaMissas(tela);
+      const x = achar(); if (!x) return;
+      if (!(await confirmar(`Excluir a missa “${x.titulo}”?`, 'Excluir'))) { motor.fechar(caixa); return; }
+      excluirMissa(x, () => { if (location.hash === '#/missas') telaMissas(tela); });
     });
   });
 }
+// Excluir e remover com "Desfazer": o aviso fica uns 7 s na tela e devolve tudo no mesmo lugar
+const naMissa = x => location.hash === '#/missa/' + x.id;
+function excluirMissa(x, aoMudar) {
+  const i = estado.missas.findIndex(y => y.id === x.id), eraAtiva = estado.prefs.missaAtiva === x.id;
+  estado.missas = estado.missas.filter(y => y.id !== x.id);
+  if (eraAtiva) { estado.prefs.missaAtiva = null; salvarPrefs(); }
+  salvar(); aoMudar?.();
+  avisoDesfazer('Missa excluída', () => {
+    if (estado.missas.some(y => y.id === x.id)) return;
+    estado.missas.splice(Math.min(i, estado.missas.length), 0, x);
+    if (eraAtiva) { estado.prefs.missaAtiva = x.id; salvarPrefs(); }
+    salvar(); aoMudar?.();
+  });
+}
+function removerParte(x, i, redesenhar) {
+  const [it] = x.itens.splice(i, 1);
+  salvar(); redesenhar();
+  avisoDesfazer('Parte removida', () => {
+    x.itens.splice(Math.min(i, x.itens.length), 0, it);
+    salvar(); if (naMissa(x)) redesenhar();
+  });
+}
 export function telaMissas(tela) {
-  const missas = estado.missas.slice().sort((a, b) => (b.data || '').localeCompare(a.data || ''));
+  const todas = estado.missas.slice().sort((a, b) => (b.data || '').localeCompare(a.data || ''));
+  const missas = todas.filter(x => !x.arquivada), arquivadas = todas.filter(x => x.arquivada);
   const doMin = missas.filter(x => x.grupo), minhas = missas.filter(x => !x.grupo);
   tela.innerHTML = `
     <div class="barra" style="justify-content:space-between"><h1 style="margin:0">Missas</h1>
       <button class="btn primario" id="nova">Nova missa</button></div>
+    <div id="missas-lista">
     ${doMin.length ? `<h2 style="margin:.8em 0 .3em">Ministério ${esc(conta.grupoNome || '')}</h2>${doMin.map(itemMissa).join('')}<h2 style="margin:1em 0 .3em">Minhas missas</h2>` : ''}
-    ${minhas.length ? minhas.map(itemMissa).join('') : `<p class="vazio">${doMin.length ? 'Nenhuma missa sua ainda.' : 'Nenhuma missa ainda. Crie uma e escolha os cantos de cada parte.'}</p>`}
+    ${minhas.length ? minhas.map(itemMissa).join('') : `<p class="vazio">${doMin.length ? 'Nenhuma missa sua ainda.' : arquivadas.length ? 'Nenhuma missa fora do arquivo.' : 'Nenhuma missa ainda. Crie uma e escolha os cantos de cada parte.'}</p>`}
+    ${arquivadas.length ? `<details class="arquivadas"><summary>Arquivadas (${arquivadas.length})</summary>${arquivadas.map(itemMissa).join('')}</details>` : ''}
+    </div>
     <h2 style="margin-top:1.4em">Folhetos “O Dia do Senhor”</h2>
     <p class="pequeno suave">Duas formas: <b>pôr o arquivo</b> (o PDF que chega no WhatsApp — ou no WhatsApp: Compartilhar → <b>Cifra Orante</b>) ou <b>ler o QR code</b> do folheto de papel com a câmera (fotografe a 1ª página inteira; pode fotografar as outras também). O app lê a data e os cantos e abre a missa daquele dia com o repertório da Arquidiocese. O folheto fica só neste aparelho.</p>
     <div class="barra"><button class="btn primario" id="sinc">Pôr o arquivo (PDF)</button><button class="btn primario" id="qr">Ler QR code do folheto</button>
@@ -658,7 +651,7 @@ export function telaMissas(tela) {
     <p class="pequeno" id="sinc-status" aria-live="polite"></p>
     <div id="lista-folhetos"></div>`;
   tela.querySelector('#nova').onclick = () => novaMissa();
-  ligarDeslizar(tela);
+  ligarDeslizar(tela.querySelector('#missas-lista'), tela);
   // calendário litúrgico e liturgia diária: sempre fechados ao entrar; só montam (e baixam o módulo) quando o botão é
   // tocado; tocar de novo fecha, e abrir um fecha o outro
   const paineis = [['#abrir-cal', '#calendario', 'montarCalendario'], ['#abrir-lit', '#liturgia', 'montarLiturgiaDiaria']]
@@ -806,6 +799,7 @@ export function telaMissa(tela, id, modo) {
     <div class="nao-imprimir"><a href="#/missas" class="pequeno">‹ Missas</a></div>
     <h1>${esc(x.titulo)}</h1>
     <div class="pequeno suave">${x.data ? new Date(x.data + 'T12:00').toLocaleDateString('pt-BR', { dateStyle: 'full' }) : ''}${x.tempo ? ' · ' + esc(nomeTempo(x.tempo)) : ''}${x.ano ? ' · ' + esc(tx.anos[x.ano] || '') : ''}</div>
+    ${x.arquivada ? '<p class="pequeno suave nao-imprimir" style="margin:.3em 0">Missa arquivada: não aparece na lista principal nem no painel.</p>' : ''}
     ${x.grupo ? `<p class="pequeno nao-imprimir" style="margin:.3em 0">Missa do ministério <b>${esc(conta.grupoNome || '')}</b>${soLer ? ' — só o coordenador muda. Para mexer, use Duplicar (fica uma cópia sua).' : ' — o que você mudar aparece para todos do ministério.'}</p>` : ''}
     <div class="barra nao-imprimir">
       ${soLer ? '' : `<button class="btn ${modo === 'montar' ? 'primario' : ''}" data-modo="montar">Montar</button>`}
@@ -817,6 +811,7 @@ export function telaMissa(tela, id, modo) {
       <button class="btn" id="compartilhar">Compartilhar lista</button>
       ${soLer ? '' : '<button class="btn" id="dados">Editar dados</button>'}
       <button class="btn" id="duplicar">Duplicar</button>
+      ${soLer ? '' : `<button class="btn" id="arquivar">${x.arquivada ? 'Tirar do arquivo' : 'Arquivar'}</button>`}
       ${!x.grupo && coordenador() ? '<button class="btn primario" id="enviar-grupo" title="A missa passa a ser do ministério: todos os membros veem">Enviar para o ministério</button>' : ''}
       ${soLer ? '' : '<button class="btn perigo" id="excluir">Excluir</button>'}
     </div>
@@ -905,7 +900,7 @@ export function telaMissa(tela, id, modo) {
       }
       if (b.dataset.acao === 'remover') {
         if (it.chave && !(await confirmar(`Remover “${it.rotulo}” da missa?`, 'Remover'))) return;
-        x.itens.splice(i, 1);
+        return removerParte(x, i, redesenhar);
       }
       salvar(); redesenhar();
     });
@@ -913,7 +908,7 @@ export function telaMissa(tela, id, modo) {
       remover: async i => {
         const it = x.itens[i];
         if (it.chave && !(await confirmar(`Remover “${it.rotulo || nomeParte(it.parte) || 'Canto'}” da missa?`, 'Remover'))) return false;
-        x.itens.splice(i, 1); salvar(); redesenhar(); return true;
+        removerParte(x, i, redesenhar); return true;
       },
       mover: (de, para) => { moverItem(x, de, para); salvar(); redesenhar(); },
     });
@@ -993,9 +988,10 @@ export function telaMissa(tela, id, modo) {
   tela.querySelector('#enviar-grupo')?.addEventListener('click', () => { x.grupo = conta.grupo; delete x.dono; salvar(); aviso('Missa enviada para o ministério'); redesenhar(); });
   if (tela.querySelector('#dados')) tela.querySelector('#dados').onclick = () => configurarMissa(x, redesenhar);
   tela.querySelector('#duplicar').onclick = () => duplicarMissa(x);
+  tela.querySelector('#arquivar')?.addEventListener('click', () => { arquivarMissa(x, !x.arquivada); if (x.arquivada) location.hash = '#/missas'; else redesenhar(); });
   if (tela.querySelector('#excluir')) tela.querySelector('#excluir').onclick = async () => {
     if (!(await confirmar(`Excluir a missa “${x.titulo}”?`, 'Excluir'))) return;
-    estado.missas = estado.missas.filter(y => y.id !== id); if (estado.prefs.missaAtiva === id) { estado.prefs.missaAtiva = null; salvarPrefs(); } salvar(); location.hash = '#/missas';
+    excluirMissa(x, () => { if (location.hash === '#/missas') telaMissas(tela); }); location.hash = '#/missas';
   };
 }
 
@@ -1108,7 +1104,7 @@ export function escolherMissaPara(m, tom) {
       pronto();
     };
   };
-  const missas = estado.missas.slice().sort((a, b) => (b.data || '').localeCompare(a.data || ''));
+  const missas = estado.missas.filter(x => !x.arquivada).sort((a, b) => (b.data || '').localeCompare(a.data || ''));
   const { el, fechar } = modal(`<h2 style="margin-top:0">Pôr “${esc(m.nome)}” na missa</h2>
     ${missas.map(x => `<button class="item" style="width:100%;text-align:left" data-id="${x.id}"><span class="info"><span class="nome">${esc(x.titulo)}</span>
       <div class="comp">${x.data ? new Date(x.data + 'T12:00').toLocaleDateString('pt-BR') : ''}</div></span></button>`).join('')}
