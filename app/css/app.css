@@ -964,3 +964,20 @@ body.modo-tocar::after { animation-play-state: paused; }
 .capo-info b { color: var(--acorde); }
 .pn-acoes .tom .selo { font-weight: 400; vertical-align: 1px; }
 @media (pointer: coarse) { .capo .segmento .btn { min-width: 44px; min-height: 44px; } }
+
+/* lista de missas: arrastar o item para o lado mostra a lixeira */
+.desliza { position: relative; overflow: hidden; border-radius: 12px; margin-bottom: 6px; touch-action: pan-y; }
+.desliza > .item, .desliza > .cartao { margin-bottom: 0; position: relative; z-index: 1; transition: transform .18s ease; }
+.desliza.arrastando > .item, .desliza.arrastando > .cartao { transition: none; }
+.desliza-lixo, .desliza-config { position: absolute; top: 0; right: 0; bottom: 0; width: 64px; border: 0; margin: 0; padding: 0; cursor: pointer;
+  background: var(--perigo); color: var(--primaria-texto); display: flex; align-items: center; justify-content: center; }
+.desliza-config { right: 64px; background: var(--primaria); }
+.desliza-lixo .ic, .desliza-config .ic { width: 24px; height: 24px; }
+/* partes da missa: lixeira ao arrastar para o lado; segurar e arrastar muda a ordem */
+.desliza.ordenavel { margin-bottom: 12px; border-radius: 14px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; transition: transform .16s ease; }
+.desliza.ordenavel .oe-texto { -webkit-user-select: text; user-select: text; }
+.desliza.ordenavel.ordenando { transition: none; z-index: 20; overflow: visible; box-shadow: var(--sombra-alta); opacity: .96; cursor: grabbing; }
+.ordenando-corpo { touch-action: none; }
+@media print { .desliza-lixo, .desliza-config { display: none; } }
+.desliza-lixo, .desliza-config { visibility: hidden; }
+.desliza.mostra .desliza-lixo, .desliza.mostra .desliza-config { visibility: visible; }
