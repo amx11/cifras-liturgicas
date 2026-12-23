@@ -2,7 +2,7 @@
 import { estado, musica } from './dados.js';
 import { linhasCifra, semitonsEntre, preferirBemol } from './cifra.js';
 import { gerarPDF } from './pdf-missa.js';
-import { esc, aviso, modal, nomeTempo } from './ui.js';
+import { esc, aviso, modal, nomeTempo, baixarArquivo } from './ui.js';
 import { paginasComoImagens } from './visualizar-pdf.js';
 import { CAPAS, capaPorId, capaAutomatica, svgCapa, urlSvg, pngCapa, textosDaCapa } from './capas.js';
 import { salvarMissas, estado as estadoApp } from './dados.js';
@@ -92,7 +92,7 @@ export function exportarMissa(x) {
       const capa = c ? await pngCapa(c, { ...textosDaCapa(x, c, estadoApp.prefs.paroquia), ...A4 }) : null;
       const doc = gerarPDF(JsPDF, dados, { acordes, umaPorPagina: el.querySelector('#um').checked, grande: el.querySelector('#gr').checked, capa });
       const nome = `${x.data || 'missa'} - ${x.titulo}`.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() + '.pdf';
-      doc.save(nome);
+      baixarArquivo(nome, doc.output('blob'), 'application/pdf');   // não doc.save: no app Android ele perdia o nome do arquivo
       aviso('PDF gerado: ' + nome, 4000);
       fechar();
     } catch (err) {
