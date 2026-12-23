@@ -1,6 +1,6 @@
-// Orações Eucarísticas. O texto fica no Católico Orante (mesma tradução do Missal do folheto: "Enviai o vosso
-// Espírito Santo!", "O Espírito nos una num só corpo!"); o app não copia o texto — mostra a página dentro da missa,
-// como o vídeo, já na oração escolhida. O folheto diz qual oração será usada ("ORAÇÃO EUCARÍSTICA III").
+// Orações Eucarísticas. O texto que a pessoa traz abre no nosso formato (oracoes-texto.js). O app publicado não leva o
+// texto: enquanto ela não o traz, mostra a página do Católico Orante num quadro (mesma tradução do folheto).
+// O folheto diz qual oração será usada ("ORAÇÃO EUCARÍSTICA III").
 // Conferido em 20/11/2026: o texto do Católico Orante é o da 3ª edição do Missal (tradução CNBB, 2023) — comparado linha a
 // linha com os folhetos O Dia do Senhor (II, III, Diversas Circunstâncias I e II); só diferiram opções e erros de OCR.
 export const URL_ORACOES = 'https://www.catolicoorante.com.br/oeucaristicas.html';

@@ -2,7 +2,7 @@
 import { normalizar, detectarTom, transporTom, semitonsEntre } from './cifra.js';
 import { revisarClassificacao } from './classificar.js';
 
-const CHAVES = { prefs: 'cl.prefs', minhas: 'cl.minhas', edicoes: 'cl.edicoes', tons: 'cl.tons', missas: 'cl.missas', favoritas: 'cl.favoritas', capos: 'cl.capos' };
+const CHAVES = { prefs: 'cl.prefs', minhas: 'cl.minhas', edicoes: 'cl.edicoes', tons: 'cl.tons', missas: 'cl.missas', favoritas: 'cl.favoritas', capos: 'cl.capos', hinarios: 'cl.hinarios' };
 
 function ler(chave, padrao) {
   try { const v = localStorage.getItem(chave); return v ? JSON.parse(v) : padrao; } catch { return padrao; }
@@ -80,6 +80,30 @@ export function salvarMissas() { const ok = gravar(CHAVES.missas, estado.missas)
 export function guardarNoAparelho() { gravar(CHAVES.missas, estado.missas); gravar(CHAVES.minhas, estado.minhas); gravar(CHAVES.edicoes, estado.edicoes); gravar(CHAVES.tons, estado.tons); gravar(CHAVES.favoritas, estado.favoritas); gravar(CHAVES.capos, estado.capos); gravar(CHAVES.prefs, estado.prefs); }
 export function recarregarIndice() { montarIndice(); }
 
+// Hinários trazidos pela pessoa (Ajustes → Hinários): o texto separado de cada canto fica só neste aparelho e preenche
+// a própria música do acervo, que publica apenas nome, autoria e partes. id da música → { h: hinário, chordpro, tom }
+const doHinario = ler(CHAVES.hinarios, {});
+function comTextoDoHinario(m) {
+  const t = m.hinario && doHinario[m.id];
+  return t ? { ...m, chordpro: t.chordpro, temCifra: t.chordpro.includes('['), tom: t.tom || detectarTom(t.chordpro), trazida: true } : m;
+}
+export const cantosTrazidos = h => Object.values(doHinario).filter(t => t.h === h).length;
+export async function guardarHinario(h, feitos) {
+  const antes = JSON.stringify(doHinario);
+  for (const [id, t] of feitos) doHinario[id] = { h, chordpro: t.chordpro, tom: t.tom };
+  if (!gravar(CHAVES.hinarios, doHinario)) {
+    for (const k of Object.keys(doHinario)) delete doHinario[k];
+    Object.assign(doHinario, JSON.parse(antes));
+    throw new Error('Não há espaço livre neste aparelho para guardar o hinário.');
+  }
+  await carregarAcervo();
+}
+export async function removerHinario(h) {
+  for (const [id, t] of Object.entries(doHinario)) if (t.h === h) delete doHinario[id];
+  gravar(CHAVES.hinarios, doHinario);
+  await carregarAcervo();
+}
+
 export async function carregarAcervo() {
   let dados = { musicas: [] };
   try {
@@ -110,7 +134,7 @@ export async function carregarAcervo() {
   // Cifras avulsas acrescentadas a pedido (de outros sites), também agrupadas como versões do mesmo título
   try {
     const r = await fetch('data/adicionadas.json', { cache: 'no-cache' });
-    if (r.ok) for (const m of (await r.json()).musicas) estado.base.push({ ...m, chave: 'x' + m.id, origem: 'adicionada' });
+    if (r.ok) for (const m of (await r.json()).musicas) estado.base.push(comTextoDoHinario({ ...m, chave: 'x' + m.id, origem: 'adicionada' }));
   } catch { /* opcional */ }
   // Versões: grupos de músicas com a mesma letra (refrão e 1ª estrofe iguais), gerados por tools/agrupar-versoes.mjs
   estado.versoesArq = [];

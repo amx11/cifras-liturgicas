@@ -157,7 +157,7 @@ label.campo > span { display: block; font-size: 13px; color: var(--suave); margi
 .cifra .l { min-height: 1.3em; display: flex; flex-wrap: wrap; align-items: flex-end; }
 .cifra .l.vazia { min-height: .9em; }
 .cifra .l.com-acordes { padding-top: .15em; }
-.cifra .seg { display: inline-flex; flex-direction: column; white-space: pre; }
+.cifra .seg { display: inline-flex; flex-direction: column; white-space: break-spaces; max-width: 100%; }
 .cifra .seg .ac { color: var(--acorde); font-weight: 700; font-size: .9em; padding-right: .35em; line-height: 1.25; }
 .cifra .so-acordes { color: var(--acorde); font-weight: 700; gap: .8em; }
 .cifra .comentario { font-style: italic; color: var(--suave); }
@@ -953,6 +953,7 @@ body.modo-tocar::after { animation-play-state: paused; }
 .modal .barra .chip.fav-chip { min-height: 32px; }
 @media (pointer: coarse) { .modal .barra .chip.fav-chip { min-height: 40px; } }
 /* música do acervo sem letra (direito do autor): aviso com o caminho para a cifra */
+.sem-letra { margin-top: 12px; }
 .sem-letra p { margin: 0 0 10px; }
 .sem-letra .barra { margin-bottom: 0; }
 /* Capotraste: casa em que a pessoa tocou (fica guardada por música) */
@@ -994,3 +995,31 @@ details.arquivadas > summary { cursor: pointer; font-family: var(--fonte-titulo,
 /* aviso com "Desfazer" */
 .aviso.com-desfazer { pointer-events: auto; }
 .aviso-desfazer { background: none; border: 0; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; padding: 0 2px; margin-left: 6px; }
+.hinario { padding: 12px 0; border-top: 1px solid var(--linha); }
+.hinario .barra { margin-top: 8px; }
+.hinario .barra[hidden] { display: none; }
+.hinario .erro { color: var(--texto); font-weight: 600; }
+#hinarios { scroll-margin-top: 72px; }
+#oracoes { scroll-margin-top: 72px; }
+.passos { margin: 8px 0; padding-left: 1.4em; }
+/* Oração Eucarística no nosso formato: povo em destaque, quem reza na margem */
+.oracao { font-size: var(--fonte-cifra); line-height: 1.45; padding: 4px 0 12px; }
+.oracao > div { position: relative; padding-left: 2.6em; margin: 0 0 .8em; }
+.oracao abbr { position: absolute; left: 0; width: 2.7em; font-size: .75em; line-height: 1.95; font-weight: 700; color: var(--suave); text-decoration: none; }
+.oracao .o-r, .oracao .o-a { font-weight: 700; color: var(--refrao); }
+.oracao .o-r abbr, .oracao .o-a abbr { color: inherit; }
+.oracao .o-v, .oracao .o-a { margin-bottom: .15em; }
+.oracao .o-n, .oracao .o-o { padding-left: calc(2.6em / .85); font-style: italic; font-size: .85em; color: var(--suave); }
+.oracao .o-t { font-weight: 700; }
+.oracao hr { border: 0; border-top: 1px solid var(--linha); margin: 0 0 .8em 2.6em; }
+.oracao .o-canto { margin: 0 0 1em 2.6em; padding-left: 0; }
+.oracao .o-canto > summary { cursor: pointer; color: var(--primaria); font-weight: 600; font-size: .9em; padding: 6px 0; }
+.oe-imprimir { display: none; }
+@media print {
+  .oe-imprimir { display: block; }
+  .ja-na-oracao { display: none !important; }
+  .oracao { font-size: 11pt; }
+  .oracao > div { break-inside: avoid; }
+  .oracao > .o-p, .oracao > .o-canto { break-inside: auto; }
+  .oracao > div > div { orphans: 2; widows: 2; }
+}

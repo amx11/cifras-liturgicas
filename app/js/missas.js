@@ -4,10 +4,11 @@ import { deslizarEm } from './deslizar.js';
 import { esc, aviso, avisoDesfazer, modal, confirmar, irPara, ORDEM_TEMPOS, COR_TEMPO, nomeTempo, nomeParte, listaAlfabetica, listaFavoritas, itemMusica } from './ui.js';
 import { painelCifra, telaEditar } from './app.js';
 import { chordproNoTom } from './cifra.js';
-import { exportarMissa } from './exportar.js';
+import { exportarMissa, itemDaOracao } from './exportar.js';
 import { listarFolhetos, folhetoDaData, arquivosDoFolheto, sincronizarFolhetos, removerFolheto, folhetosCompartilhados, QR_ARQUIDIOCESE } from './folheto.js';
 import { desenharPDF } from './visualizar-pdf.js';
 import { ORACOES, nomeOracao, urlOracao } from './oracoes.js';
+import { textoDaOracao, htmlOracao } from './oracoes-texto.js';
 import { conta, coordenador } from './nuvem.js';
 
 // Roteiro da missa (Missal Romano, 3ª edição): cada momento é uma parte própria, na ordem da celebração.
@@ -883,7 +884,7 @@ export function telaMissa(tela, id, modo) {
       const it = x.itens[i];
       if (b.dataset.acao === 'oe') return;
       if (b.dataset.acao === 'modo') { it.modo = b.dataset.modo; salvar(); redesenhar(); return; }
-      if (b.dataset.acao === 'ver-oe') return mostrarOracao(b, b.closest('.missa-slot').querySelector('.oe-texto'), it.oe);
+      if (b.dataset.acao === 'ver-oe') return mostrarOracao(b, b.closest('.missa-slot').querySelector('.oe-texto'), it.oe, x);
       if (b.dataset.acao === 'trocar') return escolherCanto(x, it, () => { salvar(); redesenhar(); });
       if (b.dataset.acao === 'versao') {
         const { el, fechar } = modal(`<div class="barra" style="justify-content:space-between;margin-top:0"><b>${esc(musica(it.chave).nome)}</b><button class="btn peq" data-fechar>Fechar</button></div><div id="v"></div>`);
@@ -938,10 +939,12 @@ export function telaMissa(tela, id, modo) {
     for (const it of x.itens) {
       if (it.tipo === 'oe' && it.oe) {
         const sec = document.createElement('section');
-        sec.className = 'missa-cancao nao-imprimir';
+        const temTexto = !!textoDaOracao(it.oe);
+        sec.className = 'missa-cancao' + (temTexto ? '' : ' nao-imprimir');
         sec.innerHTML = `<div class="parte pequeno suave" style="text-transform:uppercase;letter-spacing:.04em">${esc(it.rotulo || 'Oração Eucarística')}</div>
-          <h2>${esc(nomeOracao(it.oe))}</h2><button class="btn peq" data-ver-oe>Ver o texto</button><div class="oe-texto" hidden></div>`;
-        sec.querySelector('[data-ver-oe]').onclick = e => mostrarOracao(e.currentTarget, sec.querySelector('.oe-texto'), it.oe);
+          <h2>${esc(nomeOracao(it.oe))}</h2><button class="btn peq nao-imprimir" data-ver-oe>Ver o texto</button><div class="oe-texto nao-imprimir" hidden></div><div class="oe-imprimir"></div>`;
+        if (temTexto) { const alvo = sec.querySelector('.oe-imprimir'); alvo.encher = () => encherParaImprimir(alvo, it.oe, x, corpo); }
+        sec.querySelector('[data-ver-oe]').onclick = e => mostrarOracao(e.currentTarget, sec.querySelector('.oe-texto'), it.oe, x);
         corpo.append(sec);
         continue;
       }
@@ -949,7 +952,7 @@ export function telaMissa(tela, id, modo) {
       if (!m || rezada(it)) continue;
       const sec = document.createElement('section');
       sec.className = 'missa-cancao';
-      sec.id = 'canto-' + n++;
+      sec.id = 'canto-' + n++; sec.itemDaMissa = it;
       sec.innerHTML = `<div class="barra" style="justify-content:space-between;margin:0"><div class="parte pequeno suave" style="text-transform:uppercase;letter-spacing:.04em">${esc(it.rotulo)}</div>
         <button class="btn peq nao-imprimir" data-pers="${x.itens.indexOf(it)}">Personalizar</button></div><h2>${esc(m.nome)}</h2>`;
       sec.querySelector('[data-pers]').onclick = e => personalizarItem(x, +e.currentTarget.dataset.pers);
@@ -968,8 +971,9 @@ export function telaMissa(tela, id, modo) {
   tela.querySelector('#apresentacao').onclick = () => import('./apresentacao.js').then(a => a.apresentacaoMissa(x));
   tela.querySelector('#pdf').onclick = () => exportarMissa(x);
   tela.querySelector('#imprimir').onclick = () => {
+    if (x.itens.some(it => it.tipo === 'oe' && it.oe && !textoDaOracao(it.oe))) aviso('A Oração Eucarística não sai impressa: traga o texto em Ajustes, Orações Eucarísticas', 6000);
     if (modo !== 'ler') { sessionStorage.setItem('cl.modoMissa', 'ler'); redesenhar('ler'); }
-    setTimeout(() => window.print(), 300);
+    setTimeout(() => { montarParaImprimir(); window.print(); }, 300);   // monta aqui também: no app Android a impressão passa pela ponte nativa
   };
   tela.querySelector('#compartilhar').onclick = async () => {
     const linhas = [`${x.titulo}${x.data ? ' — ' + new Date(x.data + 'T12:00').toLocaleDateString('pt-BR') : ''}`, ''];
@@ -995,16 +999,50 @@ export function telaMissa(tela, id, modo) {
   };
 }
 
-// Texto da Oração Eucarística dentro do app (página do Católico Orante, já na oração), como o vídeo
-function mostrarOracao(botao, alvo, id) {
+// Texto da Oração Eucarística no nosso formato, com a cifra dos cantos desta missa no ponto em que são cantados.
+// Enquanto a pessoa não trouxe o texto (Ajustes → Orações Eucarísticas), mostra a página num quadro, sem link.
+function mostrarOracao(botao, alvo, id, x) {
   alvo.hidden = !alvo.hidden;
   botao.textContent = alvo.hidden ? 'Ver o texto' : 'Fechar o texto';
-  if (!alvo.hidden && alvo.dataset.oe !== id) {
+  if (alvo.hidden) return;
+  const blocos = textoDaOracao(id);
+  if (!blocos) {
+    if (alvo.dataset.oe === id) return;
     alvo.dataset.oe = id;
-    alvo.innerHTML = `<iframe class="oe-quadro" src="${esc(urlOracao(id))}" title="${esc(nomeOracao(id))}" loading="lazy" referrerpolicy="no-referrer"></iframe>
-      <div class="pequeno suave">Texto do <a href="${esc(urlOracao(id))}" target="_blank" rel="noopener">Católico Orante</a> (sem internet não abre).</div>`;
+    alvo.innerHTML = `<div class="barra"><span class="pequeno suave">Traga as orações uma vez e elas abrem aqui no nosso formato, também sem internet.</span><a class="btn peq primario" href="#/ajustes/oracoes">Trazer as orações</a></div>
+      <iframe class="oe-quadro" src="${esc(urlOracao(id))}" title="${esc(nomeOracao(id))}" loading="lazy" referrerpolicy="no-referrer"></iframe>`;
+    return;
   }
+  const itemDa = c => itemDaOracao(x, c);
+  alvo.innerHTML = htmlOracao(blocos, esc, c => { const it = itemDa(c); return it ? `<details class="o-canto" data-canto="${c}"><summary>Cifra: ${esc(musica(it.chave).nome)}</summary></details>` : ''; });
+  alvo.querySelectorAll('[data-canto]').forEach(d => d.addEventListener('toggle', () => {
+    d.querySelector('summary ~ *')?.remove();
+    if (!d.open) return;
+    const it = itemDa(d.dataset.canto), m = musica(it.chave);
+    d.append(painelCifra(m, { tomAlvo: it.tom || estado.tons[m.chave] || m.tom, compacto: true, aoMudarTom: t => { it.tom = t; salvarMissas(); lembrarTom(m, t); } }));
+  }));
 }
+
+// Impressão (botão Imprimir ou Ctrl+P): a oração sai inteira, com a cifra de cada canto dela no lugar em que é cantado;
+// montada só na hora de imprimir, para sair no tom que está na tela
+function encherParaImprimir(alvo, id, x, corpo) {
+  const blocos = textoDaOracao(id); if (!blocos) return;
+  corpo.querySelectorAll('.ja-na-oracao').forEach(s => s.classList.remove('ja-na-oracao'));
+  alvo.innerHTML = htmlOracao(blocos, esc, c => (itemDaOracao(x, c) ? `<div class="o-canto" data-canto="${c}"></div>` : ''));
+  alvo.querySelectorAll('[data-canto]').forEach(d => {
+    const it = itemDaOracao(x, d.dataset.canto), m = musica(it.chave);
+    const tom = it.tom || estado.tons[m.chave] || m.tom;
+    d.innerHTML = `<b>${esc(it.rotulo)}: ${esc(m.nome)}${tom ? ` (tom: ${esc(tom)})` : ''}</b>`;
+    d.append(painelCifra(m, { tomAlvo: tom, compacto: true }));
+    corpo.querySelectorAll('.missa-cancao').forEach(s => { if (s.itemDaMissa === it) s.classList.add('ja-na-oracao'); });
+  });
+}
+const montarParaImprimir = () => document.querySelectorAll('.oe-imprimir').forEach(a => a.encher?.());
+window.addEventListener('beforeprint', montarParaImprimir);
+window.addEventListener('afterprint', () => {
+  document.querySelectorAll('.oe-imprimir').forEach(a => { a.innerHTML = ''; });
+  document.querySelectorAll('.ja-na-oracao').forEach(s => s.classList.remove('ja-na-oracao'));
+});
 
 // Escolher o canto de uma parte: já filtra pelo tempo da missa e pela parte, em ordem alfabética
 function escolherCanto(x, it, aoEscolher) {
