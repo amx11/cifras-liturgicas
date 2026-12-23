@@ -3,7 +3,7 @@
 // apresentar em tela cheia no próprio app, PowerPoint (.pptx, PptxGenJS em vendor/) e PDF em formato de slide.
 import { musica } from './dados.js';
 import { linhasCifra } from './cifra.js';
-import { esc, aviso, modal } from './ui.js';
+import { esc, aviso, modal, baixarArquivo } from './ui.js';
 import { carregarJsPDF } from './exportar.js';
 import { CAPAS, capaPorId, capaAutomatica, capaDaMissa, temaDaCapa, svgCapa, urlSvg, pngCapa, textosDaCapa } from './capas.js';
 import { salvarMissas, estado } from './dados.js';
@@ -235,7 +235,7 @@ export async function gerarPptx(slides, tema, nome, { baixar = true } = {}) {
     }
   }
   if (!baixar) return p.write({ outputType: 'blob' });
-  await p.writeFile({ fileName: nome });
+  baixarArquivo(nome, await p.write({ outputType: 'blob' }), 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
 }
 
 // ---------- PDF em formato de slide ----------
@@ -261,5 +261,5 @@ export async function gerarPdfSlides(slides, tema, nome, { baixar = true } = {})
     s.linhas.forEach((l, j) => centro(l, y0 + j * passo, tam, 'bold', s.refrao ? tema.refrao : tema.texto));
   });
   if (!baixar) return doc.output('blob');
-  doc.save(nome);
+  baixarArquivo(nome, doc.output('blob'), 'application/pdf');
 }
