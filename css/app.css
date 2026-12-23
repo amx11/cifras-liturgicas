@@ -1023,3 +1023,5 @@ details.arquivadas > summary { cursor: pointer; font-family: var(--fonte-titulo,
   .oracao > .o-p, .oracao > .o-canto { break-inside: auto; }
   .oracao > div > div { orphans: 2; widows: 2; }
 }
+/* margem do papel: o app Android imprime sem margem e pinta a borda com a cor da tela */
+@page { margin: 12mm; background: #fff; }
