@@ -1,0 +1,488 @@
+{
+ "hinarios": [
+  {
+   "id": "toledo",
+   "nome": "Hinário de Toledo (PR)",
+   "url": "https://www.diocesetoledo.org/webfiles/arquivos/Hinario-Liturgico-Cifrado.pdf",
+   "bytes": 3379319,
+   "cantos": [
+    {
+     "id": 950007,
+     "pagina": 233,
+     "numero": 523
+    },
+    {
+     "id": 950008,
+     "pagina": 107,
+     "numero": 143
+    },
+    {
+     "id": 950010,
+     "pagina": 111,
+     "numero": 151
+    },
+    {
+     "id": 950011,
+     "pagina": 147,
+     "numero": 242
+    },
+    {
+     "id": 950012,
+     "pagina": 80,
+     "numero": 73
+    },
+    {
+     "id": 950014,
+     "pagina": 96,
+     "numero": 116
+    },
+    {
+     "id": 950018,
+     "pagina": 159,
+     "numero": 267
+    },
+    {
+     "id": 950022,
+     "pagina": 115,
+     "numero": 160
+    },
+    {
+     "id": 950023,
+     "pagina": 143,
+     "numero": 234
+    },
+    {
+     "id": 950025,
+     "pagina": 112,
+     "numero": 152
+    },
+    {
+     "id": 950026,
+     "pagina": 151,
+     "numero": 248
+    },
+    {
+     "id": 950027,
+     "pagina": 221,
+     "numero": 468
+    },
+    {
+     "id": 950031,
+     "pagina": 114,
+     "numero": 157
+    },
+    {
+     "id": 950034,
+     "pagina": 157,
+     "numero": 262
+    },
+    {
+     "id": 950035,
+     "pagina": 70,
+     "numero": 47
+    },
+    {
+     "id": 950036,
+     "pagina": 135,
+     "numero": 220
+    },
+    {
+     "id": 950037,
+     "pagina": 157,
+     "numero": 263
+    },
+    {
+     "id": 950040,
+     "pagina": 77,
+     "numero": 67
+    },
+    {
+     "id": 950041,
+     "pagina": 158,
+     "numero": 264
+    },
+    {
+     "id": 950042,
+     "pagina": 77,
+     "numero": 66
+    },
+    {
+     "id": 950044,
+     "pagina": 82,
+     "numero": 79
+    },
+    {
+     "id": 950045,
+     "pagina": 60,
+     "numero": 23
+    },
+    {
+     "id": 950047,
+     "pagina": 190,
+     "numero": 358
+    },
+    {
+     "id": 950048,
+     "pagina": 101,
+     "numero": 131
+    },
+    {
+     "id": 950049,
+     "pagina": 178,
+     "numero": 317
+    },
+    {
+     "id": 950050,
+     "pagina": 136,
+     "numero": 223
+    },
+    {
+     "id": 950051,
+     "pagina": 190,
+     "numero": 356
+    },
+    {
+     "id": 950053,
+     "pagina": 100,
+     "numero": 125
+    },
+    {
+     "id": 950054,
+     "pagina": 161,
+     "numero": 271
+    },
+    {
+     "id": 950057,
+     "pagina": 229,
+     "numero": 488
+    },
+    {
+     "id": 950058,
+     "pagina": 133,
+     "numero": 214
+    },
+    {
+     "id": 950059,
+     "pagina": 71,
+     "numero": 51
+    },
+    {
+     "id": 950060,
+     "pagina": 66,
+     "numero": 40
+    },
+    {
+     "id": 950061,
+     "pagina": 216,
+     "numero": 455
+    },
+    {
+     "id": 950063,
+     "pagina": 116,
+     "numero": 161
+    },
+    {
+     "id": 950067,
+     "pagina": 153,
+     "numero": 253
+    },
+    {
+     "id": 950079,
+     "pagina": 156,
+     "numero": 260
+    },
+    {
+     "id": 950081,
+     "pagina": 53,
+     "numero": 8
+    },
+    {
+     "id": 950082,
+     "pagina": 117,
+     "numero": 163
+    },
+    {
+     "id": 950084,
+     "pagina": 177,
+     "numero": 311
+    },
+    {
+     "id": 950086,
+     "pagina": 157,
+     "numero": 261
+    },
+    {
+     "id": 950091,
+     "pagina": 228,
+     "numero": 484
+    },
+    {
+     "id": 950093,
+     "pagina": 182,
+     "numero": 329
+    },
+    {
+     "id": 950097,
+     "pagina": 230,
+     "numero": 489
+    },
+    {
+     "id": 950098,
+     "pagina": 232,
+     "numero": 514
+    }
+   ]
+  },
+  {
+   "id": "rondonopolis",
+   "nome": "Hinário de Rondonópolis (MT)",
+   "url": "https://dioceseroogga.org.br/wp-content/uploads/2026/05/Hinario-Litugico-Diocese-de-Rondonopolis.pdf",
+   "bytes": 2919103,
+   "cantos": [
+    {
+     "id": 950013,
+     "pagina": 140,
+     "numero": 584
+    },
+    {
+     "id": 950015,
+     "pagina": 104,
+     "numero": 437
+    },
+    {
+     "id": 950019,
+     "pagina": 112,
+     "numero": 464
+    },
+    {
+     "id": 950020,
+     "pagina": 111,
+     "numero": 458
+    },
+    {
+     "id": 950021,
+     "pagina": 101,
+     "numero": 429
+    },
+    {
+     "id": 950024,
+     "pagina": 168,
+     "numero": 682
+    },
+    {
+     "id": 950028,
+     "pagina": 9,
+     "numero": 13
+    },
+    {
+     "id": 950029,
+     "pagina": 14,
+     "numero": 33
+    },
+    {
+     "id": 950030,
+     "pagina": 139,
+     "numero": 579
+    },
+    {
+     "id": 950032,
+     "pagina": 106,
+     "numero": 443
+    },
+    {
+     "id": 950033,
+     "pagina": 119,
+     "numero": 486
+    },
+    {
+     "id": 950038,
+     "pagina": 102,
+     "numero": 432
+    },
+    {
+     "id": 950046,
+     "pagina": 79,
+     "numero": 325
+    },
+    {
+     "id": 950052,
+     "pagina": 102,
+     "numero": 430
+    },
+    {
+     "id": 950055,
+     "pagina": 139,
+     "numero": 580
+    },
+    {
+     "id": 950056,
+     "pagina": 180,
+     "numero": 734
+    },
+    {
+     "id": 950062,
+     "pagina": 71,
+     "numero": 288
+    },
+    {
+     "id": 950064,
+     "pagina": 58,
+     "numero": 211
+    },
+    {
+     "id": 950065,
+     "pagina": 77,
+     "numero": 316
+    },
+    {
+     "id": 950066,
+     "pagina": 38,
+     "numero": 142
+    },
+    {
+     "id": 950068,
+     "pagina": 10,
+     "numero": 17
+    },
+    {
+     "id": 950069,
+     "pagina": 18,
+     "numero": 51
+    },
+    {
+     "id": 950070,
+     "pagina": 181,
+     "numero": 738
+    },
+    {
+     "id": 950071,
+     "pagina": 123,
+     "numero": 497
+    },
+    {
+     "id": 950072,
+     "pagina": 14,
+     "numero": 34
+    },
+    {
+     "id": 950073,
+     "pagina": 87,
+     "numero": 376
+    },
+    {
+     "id": 950074,
+     "pagina": 8,
+     "numero": 6
+    },
+    {
+     "id": 950076,
+     "pagina": 10,
+     "numero": 16
+    },
+    {
+     "id": 950077,
+     "pagina": 72,
+     "numero": 295
+    },
+    {
+     "id": 950078,
+     "pagina": 79,
+     "numero": 327
+    },
+    {
+     "id": 950080,
+     "pagina": 66,
+     "numero": 256
+    },
+    {
+     "id": 950083,
+     "pagina": 124,
+     "numero": 503
+    },
+    {
+     "id": 950085,
+     "pagina": 88,
+     "numero": 379
+    },
+    {
+     "id": 950087,
+     "pagina": 52,
+     "numero": 193
+    },
+    {
+     "id": 950088,
+     "pagina": 39,
+     "numero": 147
+    },
+    {
+     "id": 950089,
+     "pagina": 221,
+     "numero": 900
+    },
+    {
+     "id": 950090,
+     "pagina": 68,
+     "numero": 274
+    },
+    {
+     "id": 950092,
+     "pagina": 65,
+     "numero": 252
+    },
+    {
+     "id": 950096,
+     "pagina": 39,
+     "numero": 149
+    }
+   ]
+  },
+  {
+   "id": "nordeste1",
+   "nome": "Hinário do Regional Nordeste 1 (CE)",
+   "url": "https://www.diocesedeiguatu.org.br/wp-content/uploads/2018/07/LIVRO-DE-CANTO-REGIONAL-NORDESTE-1-CNBB-PE-IVANvers%C3%A3o-atualizada-3Hayd%C3%A9e.pdf",
+   "bytes": 2321326,
+   "cantos": [
+    {
+     "id": 950009,
+     "pagina": 88,
+     "numero": 310
+    },
+    {
+     "id": 950016,
+     "pagina": 140,
+     "numero": 397
+    },
+    {
+     "id": 950017,
+     "pagina": 29,
+     "numero": 82
+    },
+    {
+     "id": 950039,
+     "pagina": 82,
+     "numero": 290
+    },
+    {
+     "id": 950043,
+     "pagina": 61,
+     "numero": 227
+    },
+    {
+     "id": 950075,
+     "pagina": 248,
+     "numero": 637
+    },
+    {
+     "id": 950094,
+     "pagina": 241,
+     "numero": 624
+    },
+    {
+     "id": 950095,
+     "pagina": 241,
+     "numero": 625
+    }
+   ]
+  }
+ ]
+}

@@ -103,6 +103,8 @@ export function painelCifra(m, { tomAlvo, aoMudarTom, compacto = false } = {}) {
       ${m.cabecalho?.length ? `<div class="cabecalho">${m.cabecalho.map(esc).join('<br>')}</div>` : ''}
       ${m.chordpro ? `<div class="cifra${estado.prefs.mono ? ' mono' : ''}">${renderizarHTML(m.chordpro, { semitons: semi, bemol, mostrarAcordes: mostrar })}</div>`
         : m.pdfImagem ? `<p class="escaneada-aviso nao-imprimir">Cifra escaneada (imagem do PDF original): aparece como no papel e <b>não dá para trocar o tom</b>. Para transpor, digite a cifra olhando o original.${m.origem === 'arquipoa' ? ' <button type="button" class="btn peq primario" data-revisar>Digitar a cifra</button>' : ''}</p><div class="escaneada"></div>`
+        : m.hinario ? `<div class="cartao sem-letra nao-imprimir"><p>Este canto está no <b>${esc(m.fonteNome.split(',')[0])}</b>. Traga o hinário uma vez e os cantos dele passam a abrir aqui, neste aparelho, ${m.hinario === 'toledo' ? 'com letra, cifra e troca de tom' : 'com a letra (esse hinário não traz os acordes)'}.</p>
+            <div class="barra"><a class="btn primario" href="#/ajustes/hinarios">Trazer o hinário</a></div></div>`
         : m.fonte ? `<div class="cartao sem-letra nao-imprimir"><p>A letra e a cifra desta música não ficam no acervo, por direito do autor. Abra a cifra na página de origem ou cole a sua em <b>Mais</b>, <b>Personalizar</b>: ela fica guardada como versão sua.</p>
             <div class="barra"><a class="btn primario" href="${esc(m.fonte)}" target="_blank" rel="noopener">Abrir a cifra</a>${m.youtube ? `<a class="btn" href="https://youtu.be/${esc(m.youtube)}" target="_blank" rel="noopener">Ouvir no YouTube</a>` : ''}</div></div>`
         : `<p class="vazio">Esta música não tem cifra nem letra no acervo.${m.partitura ? ' Veja a partitura.' : ''}</p>`}`;
@@ -659,7 +661,7 @@ export function telaEditar(chave, inicial = {}, opts = {}) {
 }
 
 // ---------- Tela: ajustes ----------
-function telaAjustes() {
+function telaAjustes(focar) {
   const p = estado.prefs;
   tela.innerHTML = `
     <h1>Ajustes</h1>
@@ -690,6 +692,16 @@ function telaAjustes() {
       <div class="barra-progresso" id="off-barra" hidden><div></div></div>
       <div class="barra"><button class="btn primario" id="off-baixar" hidden>Baixar acervo</button><button class="btn" id="off-cancelar" hidden>Cancelar</button></div>
     </div>
+    <div class="cartao" id="hinarios">
+      <h2 style="margin-top:0">Hinários</h2>
+      <p class="pequeno suave">Baixe o hinário e depois escolha o arquivo baixado. O app separa canto por canto no formato das nossas cifras e guarda neste aparelho.</p>
+      <div id="lista-hinarios"></div>
+    </div>
+    <div class="cartao" id="oracoes">
+      <h2 style="margin-top:0">Orações Eucarísticas</h2>
+      <p class="pequeno suave">Traga o texto uma vez. O app separa cada oração no nosso formato e ela abre dentro da missa, também sem internet.</p>
+      <div id="lista-oracoes"></div>
+    </div>
     <div class="cartao">
       <h2 style="margin-top:0">Backup</h2>
       <p class="pequeno suave">Suas missas, músicas próprias, edições e tons ficam salvos só neste aparelho. Use o backup para levar para outro aparelho.</p>
@@ -717,6 +729,8 @@ function telaAjustes() {
     } catch { r.textContent = 'Sem conexão com o servidor.'; }
   };
   cartaoOffline($);
+  const oracoes = import('./oracoes-ajustes.js').then(o => o.cartaoOracoes($('#lista-oracoes')));
+  import('./hinarios.js').then(h => h.cartaoHinarios($('#lista-hinarios'))).then(() => oracoes).then(() => { if (focar) $('#' + focar)?.scrollIntoView({ block: 'start' }); });
   $('#exportar').onclick = () => baixarArquivo(`cifra-orante-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(exportarBackup(), null, 1));
   $('#restaurar').onchange = async e => {
     const arq = e.target.files[0]; if (!arq) return;
@@ -782,6 +796,7 @@ const ROTAS = [
   [/^#\/treino\/?([^/?]*)(?:\?(.*))?$/, (id, q) => telaTreino(tela, id || null, q || ''), 'afinador'],
   [/^#\/sumario$/, () => telaSumario(tela), 'sumario'],
   [/^#\/ajustes$/, () => telaAjustes(), 'ajustes'],
+  [/^#\/ajustes\/(hinarios|oracoes)$/, f => telaAjustes(f), 'ajustes'],
 ];
 
 let rotaAnterior = '';
