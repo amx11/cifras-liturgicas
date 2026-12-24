@@ -3,6 +3,7 @@ AddType application/manifest+json .webmanifest
 AddType application/wasm .wasm
 AddType application/vnd.recordare.musicxml .mxl
 <IfModule mod_headers.c>
+  Header always set Strict-Transport-Security "max-age=31536000"
   <FilesMatch "(sw\.js|index\.html|\.webmanifest)$">
     Header set Cache-Control "no-cache"
   </FilesMatch>
