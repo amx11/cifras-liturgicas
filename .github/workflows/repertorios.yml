@@ -1,0 +1,23 @@
+name: Sugestões de repertório
+on:
+  schedule:
+    - cron: '17 */6 * * *' # a cada 6 horas
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: repertorios
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          git config user.name "robo-repertorios"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          bash tools/robo-repertorios.sh

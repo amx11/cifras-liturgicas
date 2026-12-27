@@ -150,20 +150,33 @@ export async function carregarAcervo() {
   montarIndice();
 }
 
-// Repertórios propostos pela Arquidiocese (um por fim de semana): com o servidor local vêm atualizados do site;
-// no app publicado, do arquivo gerado por tools/importar-repertorios.mjs
-let repertorios = null;
-export async function carregarRepertorios() {
-  if (repertorios) return repertorios;
-  for (const url of ['/api/repertorios', 'data/repertorios.json']) {
+// Repertórios propostos pela Arquidiocese (um por fim de semana). Toda vez que o app abre ele busca a lista
+// mais nova, que o robô (.github/workflows/repertorios.yml) mantém no GitHub; com o servidor local vem direto
+// do site da Arquidiocese. Sem internet vale a mais recente entre a última baixada e a que veio com o app.
+const REPERTORIOS_NOVOS = 'https://raw.githubusercontent.com/amx11/cifras-liturgicas/master/app/data/repertorios.json';
+let repertorios = null, lidoEm = 0, lendo = null;
+export function carregarRepertorios() {
+  if (repertorios && Date.now() - lidoEm < 3_600_000) return Promise.resolve(repertorios);
+  return lendo ||= lerRepertorios().finally(() => { lendo = null; });
+}
+async function lerRepertorios() {
+  const baixar = async (url, espera) => {
     try {
-      const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), url.startsWith('/api') ? 70_000 : 15_000);
-      const r = await fetch(url, { cache: 'no-cache', signal: ctl.signal });
-      clearTimeout(t);
-      if (r.ok && (r.headers.get('content-type') || '').includes('json')) { repertorios = (await r.json()).repertorios || []; return repertorios; }
-    } catch { /* tenta o próximo */ }
+      const r = await fetch(url, { cache: 'no-cache', signal: AbortSignal.timeout(espera) });
+      const d = r.ok ? await r.json() : null;
+      return d?.repertorios?.length ? d : null;
+    } catch { return null; }
+  };
+  const guardado = await caches.open('cl-repertorios').catch(() => null);
+  let dados = await baixar('/api/repertorios', 70_000) || await baixar(REPERTORIOS_NOVOS, 8_000);
+  if (dados) guardado?.put('ultimos', new Response(JSON.stringify(dados))).catch(() => {});
+  else {
+    const copias = [await guardado?.match('ultimos').then(r => r?.json()).catch(() => null), await baixar('data/repertorios.json', 15_000)];
+    dados = copias.filter(Boolean).sort((a, b) => String(b.atualizado).localeCompare(String(a.atualizado)))[0];
   }
-  return [];
+  if (!dados) return repertorios || [];
+  lidoEm = Date.now();
+  return repertorios = dados.repertorios;
 }
 
 // Quando o tom de referência de uma música muda no acervo (m.tomAntes -> m.tom), as escolhas salvas

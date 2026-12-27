@@ -18,6 +18,8 @@ versao_de() { sed -n "s/^const VERSAO = '\([^']*\)';.*/\1/p" | head -1; }
 # ---------- travas: o que vai ao ar é exatamente um commit ----------
 [ "$(git rev-parse --abbrev-ref HEAD)" = master ] || erro "troque para a branch master."
 [ -z "$(git status --porcelain -- app)" ] || erro "há arquivo em app/ alterado ou novo sem commit. Faça o commit (ou desfaça) e publique de novo."
+# sugestões da Arquidiocese: não publica com elas velhas
+node tools/testes/repertorios-em-dia.mjs || erro "as sugestões de repertório estão velhas."
 # lista do acervo offline (hash de cada arquivo do app): tem que estar em dia com o commit
 node tools/gerar-acervo.mjs > /dev/null
 if node -e "
@@ -37,7 +39,7 @@ NO_AR=$(git show origin/hostinger:app/sw.js | versao_de)
 if [ "$(git rev-parse HEAD:app)" != "$(git rev-parse origin/hostinger:app)" ] && [ "$VERSAO" = "$NO_AR" ]; then
   erro "o app mudou desde a última publicação, mas a VERSAO continua $VERSAO. Suba a VERSAO em app/sw.js, faça o commit e publique de novo."
 fi
-if git rev-parse -q --verify "refs/tags/$VERSAO" > /dev/null && [ "$(git rev-parse "$VERSAO^{commit}:app")" != "$(git rev-parse HEAD:app)" ]; then
+if git rev-parse -q --verify "refs/tags/$VERSAO" > /dev/null && ! git diff --quiet "$VERSAO" HEAD -- app ':(exclude)app/data/repertorios.json' ':(exclude)app/data/acervo.json'; then
   erro "a tag $VERSAO já existe no git com outro conteúdo do app. Suba a VERSAO em app/sw.js."
 fi
 PAGINAS=$(git subtree split --prefix app 2> /dev/null)

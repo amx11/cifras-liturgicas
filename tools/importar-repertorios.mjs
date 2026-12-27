@@ -3,8 +3,10 @@
 // Gera app/data/repertorios.json. Uso: node tools/importar-repertorios.mjs [--tudo]
 //   sem --tudo, só baixa de novo os repertórios que ainda não estão no arquivo (e sempre os 8 mais recentes)
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
-const RAIZ = new URL('../', import.meta.url).pathname;
+// fileURLToPath: com .pathname o caminho sai errado no Windows ("/C:/...")
+const RAIZ = fileURLToPath(new URL('../', import.meta.url));
 const SAIDA = RAIZ + 'app/data/repertorios.json';
 const BASE = 'https://www.arquipoa.com/';
 const H = { 'User-Agent': 'Mozilla/5.0 (cifras-liturgicas)', 'X-Requested-With': 'XMLHttpRequest' };
@@ -55,11 +57,17 @@ for (const [n, r] of itens.entries()) {
     const id = +(b.match(/\((\d+)\);\s*return false/) || [])[1] || null;
     return { id, texto };
   }).filter(x => x.id || x.texto);
-  saida.push({ id: r.id, titulo: r.titulo, nome: nomeCurto(r.titulo), data: dataDoTitulo(r.titulo), fixo: r.fixo || undefined, musicas });
+  // página que veio sem cantos (erro do site) não apaga os que já tínhamos
+  saida.push({ id: r.id, titulo: r.titulo, nome: nomeCurto(r.titulo), data: dataDoTitulo(r.titulo), fixo: r.fixo || undefined, musicas: musicas.length ? musicas : velho?.musicas || [] });
   baixados++;
   await esperar(250);
 }
-writeFileSync(SAIDA, JSON.stringify({ atualizado: new Date().toISOString(), repertorios: saida }));
+// lista vazia ou pela metade é defeito do site, não repertório novo
+if (saida.length < anterior.repertorios.length / 2 || !saida.length)
+  throw new Error(`o site devolveu só ${saida.length} repertórios (tínhamos ${anterior.repertorios.length}); nada foi gravado`);
+// só grava quando mudou, para o robô não fazer commit só da data
+if (JSON.stringify(saida) !== JSON.stringify(anterior.repertorios))
+  writeFileSync(SAIDA, JSON.stringify({ atualizado: new Date().toISOString(), repertorios: saida }));
 const acervo = new Set(JSON.parse(readFileSync(RAIZ + 'app/data/musicas.json', 'utf8')).musicas.map(m => m.id));
 const fora = saida.flatMap(r => r.musicas.filter(m => m.id && !acervo.has(m.id)).map(m => `${m.id} (${r.nome})`));
 console.log(`${saida.length} repertórios (${baixados} baixados agora), ${saida.filter(r => r.data).length} com data` +
