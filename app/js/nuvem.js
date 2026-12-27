@@ -19,7 +19,12 @@ const enviados = { missas: new Map(), musicas: new Map(), edicoes: new Map(), co
 const avisar = () => window.dispatchEvent(new Event('nuvem-mudou'));
 const PREFS_DA_CONTA = ['paroquia', 'instrumento', 'nivel', 'missasAutomaticas'];
 
-export async function iniciarNuvem() {
+// já entrou numa conta neste aparelho? (as outras marcas cobrem quem entrou antes de existir 'cl.conta')
+export const temConta = () => !!(localStorage.getItem('cl.conta') || estado.prefs.favoritasDe
+  || estado.missas.some(x => x.dono || x.grupo) || estado.minhas.some(m => m.dono || m.grupo));
+let iniciando = null;
+export function iniciarNuvem() { return iniciando ||= ligarNuvem(); }
+async function ligarNuvem() {
   if (!firebaseConfig?.apiKey) return;
   try {
     const [{ initializeApp }, a, f] = await Promise.all([
@@ -34,18 +39,20 @@ export async function iniciarNuvem() {
       parar();
       const antes = conta.usuario?.uid;
       conta.usuario = u ? { uid: u.uid, nome: u.displayName || u.email, email: u.email, foto: u.photoURL } : null;
+      u ? localStorage.setItem('cl.conta', '1') : localStorage.removeItem('cl.conta');
       if (u) { try { await abrirConta(u.uid); } catch (e) { conta.erro = e.message; } }
       else if (antes) limparDaConta();
       conta.pronto = true; avisar();
     });
     ganchos.aoSalvar = aoSalvar;
-  } catch (e) { conta.erro = 'não foi possível iniciar a conta: ' + e.message; }
+  } catch (e) { conta.erro = 'não foi possível iniciar a conta: ' + e.message; iniciando = null; avisar(); }
 }
 
 export async function entrar() {
   const { auth, a } = fb;
   const prov = new a.GoogleAuthProvider();
   prov.setCustomParameters({ prompt: 'select_account' });
+  localStorage.setItem('cl.conta', '1');             // se o login for por redirecionamento, a volta precisa ler a conta
   try { await a.signInWithPopup(auth, prov); }
   catch (e) { if (/popup/.test(e.code || '')) await a.signInWithRedirect(auth, prov); else throw e; }
 }
@@ -281,6 +288,7 @@ async function aoSalvar(tipo, arg) {
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export function cartaoConta() {
   const cab = '<h2 style="margin-top:0">Conta</h2>';
+  if (!conta.ativa && !conta.erro && firebaseConfig?.apiKey) { iniciarNuvem(); return `<div class="cartao">${cab}<p class="pequeno suave">Carregando…</p></div>`; }
   if (!conta.ativa) return `<div class="cartao">${cab}<p class="pequeno suave">${conta.erro ? esc(conta.erro) : 'A conta não está disponível neste app. Tudo fica só neste aparelho.'}</p></div>`;
   if (!conta.pronto) return `<div class="cartao">${cab}<p class="pequeno suave">Carregando…</p></div>`;
   const u = conta.usuario;

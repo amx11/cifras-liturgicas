@@ -4,7 +4,7 @@ import { estado, carregarAcervo, musica, buscar, versoes, rotuloVersao, salvarPr
 import { renderizarHTML, renderizarTexto, semitonsEntre, preferirBemol, transporTom, textoParaChordPro,
   ehLinhaDeAcordes, chordproNoTom, transporAcorde } from './cifra.js';
 import { esc, aviso, modal, confirmar, ORDEM_TEMPOS, ORDEM_PARTES, COR_TEMPO, nomeTempo, nomeParte,
-  listaAlfabetica, listaFavoritas, botaoFavorita, itemMusica, baixarArquivo, irPara } from './ui.js';
+  listaEmPedacos, listaFavoritas, botaoFavorita, itemMusica, baixarArquivo, irPara } from './ui.js';
 import { telaMissas, telaMissa, escolherMissaPara, missaAtiva, foco, definirFoco, adicionarComAviso, listaVersoes, novaMissa, missaAutomatica, parteParaBusca } from './missas.js';
 import { iniciarPainel, abrirPainel } from './painel.js';
 import { deslizarEm } from './deslizar.js';
@@ -15,7 +15,7 @@ import { telaOuvir, pararOuvir } from './ouvir.js';
 import { telaAfinador, pararAfinador, afinadorLigado } from './afinador.js';
 import { telaSumario } from './sumario.js';
 import { INSTRUMENTOS, NIVEIS, cartaoAcorde, prepararAcordes } from './instrumentos.js';
-import { iniciarNuvem, cartaoConta, cartaoMinisterio, acaoConta } from './nuvem.js';
+import { iniciarNuvem, temConta, cartaoConta, cartaoMinisterio, acaoConta } from './nuvem.js';
 import './som-acorde.js';
 import { telaAprender, pararAprender, microfoneAberto } from './aprender.js';
 import { telaTreino, pararTreino } from './treino.js';
@@ -234,6 +234,9 @@ function telaMusicas() {
     if (slot) filtro.parte = parteParaBusca(slot); else if (filtro.autoParte) filtro.parte = null;
     filtro.autoParte = marcaParte;
   }
+  // quem volta para onde estava na lista precisa dela montada até lá já no primeiro pedaço
+  let primeiro = 60 + Math.ceil(Math.max(posicoes['#/musicas'] || 0, tela.querySelector('#resultados') ? window.scrollY : 0) / 60);
+  let vez = 0;
   tela.innerHTML = `
     <div class="barra" style="justify-content:space-between;align-items:center;margin:0"><h1 style="margin:0">Músicas</h1>
       <a class="btn primario" href="#/importar" title="Digitar, colar, ou ler de foto, PDF, partitura, áudio ou YouTube">Colocar cifra</a></div>
@@ -271,6 +274,7 @@ function telaMusicas() {
   const opcoes = m => ({ acoes: acoes(m), larguraAcoes: x ? 128 : 64, extra: x ? `<button class="add-missa" data-add="${esc(m.chave)}" title="Pôr na missa${slot ? ' (' + esc(slot.rotulo) + ')' : ''}" aria-label="Pôr ${esc(m.nome)} na missa"><svg class="ic" aria-hidden="true"><use href="#i-mais"/></svg></button>` : '' });
   const atualizar = () => {
     guardarFiltro(); motor?.abertos.clear();
+    const minhaVez = ++vez;
     // Favoritas: as que servem ao tempo/parte escolhidos primeiro, as outras favoritas depois
     if (filtro.fav) {
       const fav = buscarFavoritas({ termo: filtro.termo, tempo: filtro.tempo ?? null, parte: filtro.parte ?? null, ano: filtro.ano ?? null });
@@ -286,9 +290,18 @@ function telaMusicas() {
     if (filtro.partitura) res = res.filter(m => m.daPartitura);
     document.getElementById('contagem').textContent = `${res.length} ${res.length === 1 ? 'música' : 'músicas'}${parcial ? ' com parte das palavras (nenhuma tem todas)' : ''}`;
     // Com busca por texto, mantém a ordem de relevância; sem busca, ordem alfabética com letras
-    document.getElementById('resultados').innerHTML = filtro.termo
-      ? (res.length ? res.slice(0, 300).map(m => itemMusica(m, opcoes(m))).join('') : '<p class="vazio">Nenhuma música encontrada.</p>')
-      : listaAlfabetica(res, opcoes);
+    const alvo = document.getElementById('resultados');
+    if (filtro.termo) { alvo.innerHTML = res.length ? res.slice(0, 300).map(m => itemMusica(m, opcoes(m))).join('') : '<p class="vazio">Nenhuma música encontrada.</p>'; return; }
+    const pedacos = listaEmPedacos(res, opcoes, primeiro);
+    primeiro = 60;
+    alvo.innerHTML = pedacos.next().value || '';
+    // o resto entra aos poucos, sem travar a tela; para se o filtro mudar ou se sair da tela
+    const resto = () => {
+      if (minhaVez !== vez || !alvo.isConnected) return;
+      const p = pedacos.next();
+      if (!p.done) { alvo.insertAdjacentHTML('beforeend', p.value); setTimeout(resto); }
+    };
+    setTimeout(resto);
   };
   let espera;
   tela.querySelector('#busca').addEventListener('input', e => { filtro.termo = e.target.value; clearTimeout(espera); espera = setTimeout(atualizar, 150); });
@@ -862,7 +875,8 @@ await carregarAcervo();
 iniciarPainel();
 rotear();
 // conta e grupo (Firebase): quando chegam as missas/cifras do grupo, redesenha as telas que mostram isso
-iniciarNuvem();
+// só quem usa conta carrega o Firebase na abertura; para os outros ele vem quando abrem Ajustes
+if (temConta()) iniciarNuvem();
 window.addEventListener('nuvem-mudou', () => {
   const h = location.hash || '';
   if (/^#\/(ajustes|missas)$/.test(h) || (h.startsWith('#/missa/') && !document.querySelector('.modal-fundo'))) { const y = window.scrollY; rotear(); window.scrollTo(0, y); }
