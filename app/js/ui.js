@@ -86,6 +86,27 @@ export function listaAlfabetica(musicas, opcoes) {
   return [...grupos].map(([l, ms]) => `<div class="letra-grupo">${l}</div><div>${ms.map(m => itemMusica(m, opcoes?.(m))).join('')}</div>`).join('');
 }
 
+// A mesma lista em pedaços, para a tela aparecer logo: o primeiro com `primeiro` músicas, os outros com 120.
+// Os itens só são montados quando o pedaço é pedido.
+export function* listaEmPedacos(musicas, opcoes, primeiro = 60) {
+  if (!musicas.length) { yield listaAlfabetica(musicas, opcoes); return; }
+  const grupos = new Map();
+  for (const m of musicas) {
+    const l = (m.nome.normalize('NFD')[0] || '#').toUpperCase();
+    const k = /[A-Z]/.test(l) ? l : '#';
+    if (!grupos.has(k)) grupos.set(k, []);
+    grupos.get(k).push(m);
+  }
+  let html = '', n = 0, limite = primeiro;
+  for (const [l, ms] of grupos) for (let i = 0; i < ms.length;) {
+    const parte = ms.slice(i, i + limite - n);
+    html += (i ? '' : `<div class="letra-grupo">${l}</div>`) + `<div>${parte.map(m => itemMusica(m, opcoes?.(m))).join('')}</div>`;
+    i += parte.length; n += parte.length;
+    if (n >= limite) { yield html; html = ''; n = 0; limite = 120; }
+  }
+  if (html) yield html;
+}
+
 // Favoritas na escolha de um canto: primeiro as que servem ao filtro (rotulo = parte/tempo), depois as outras
 export function listaFavoritas({ combinam, outras, total }, opcoes, { rotulo = '', termo = '' } = {}) {
   if (!total) return termo ? '<p class="vazio">Nenhuma favorita com essas palavras.</p>'
