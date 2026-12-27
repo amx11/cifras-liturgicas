@@ -23,8 +23,8 @@
   --topo: linear-gradient(135deg, #2a5548 0%, #2f5d50 55%, #3b7363 100%);
   --sombra: 0 1px 2px rgba(31, 36, 33, .05), 0 2px 10px rgba(31, 36, 33, .05);
   --sombra-alta: 0 4px 12px rgba(31, 36, 33, .08), 0 10px 28px rgba(31, 36, 33, .08);
-  --vidro: rgba(246, 244, 239, .86);
-  --vidro-cartao: rgba(255, 255, 255, .9);
+  --vidro: rgba(246, 244, 239, .97);
+  --vidro-cartao: rgba(255, 255, 255, .98);
   --primaria-suave: rgba(47, 93, 80, .12);
   --anel: rgba(47, 93, 80, .28);
   --fab: var(--primaria);
@@ -36,7 +36,7 @@
     --primaria: #6fb59e; --primaria-texto: #0d1411; --acorde: #ff9a6b; --refrao: #ff6b78; --realce: #3a3320; --perigo: #ff7b7b;
     --topo: linear-gradient(135deg, #18201d 0%, #1d2a25 100%); --topo-texto: #e8ebe9;
     --sombra: 0 1px 2px rgba(0, 0, 0, .35); --sombra-alta: 0 6px 22px rgba(0, 0, 0, .45);
-    --vidro: rgba(20, 24, 22, .86); --vidro-cartao: rgba(30, 36, 33, .9);
+    --vidro: rgba(20, 24, 22, .97); --vidro-cartao: rgba(30, 36, 33, .98);
     --primaria-suave: rgba(111, 181, 158, .16); --anel: rgba(111, 181, 158, .35);
     color-scheme: dark;
   }
@@ -46,7 +46,7 @@
   --primaria: #6fb59e; --primaria-texto: #0d1411; --acorde: #ff9a6b; --refrao: #ff6b78; --realce: #3a3320; --perigo: #ff7b7b;
   --topo: linear-gradient(135deg, #18201d 0%, #1d2a25 100%); --topo-texto: #e8ebe9;
   --sombra: 0 1px 2px rgba(0, 0, 0, .35); --sombra-alta: 0 6px 22px rgba(0, 0, 0, .45);
-  --vidro: rgba(20, 24, 22, .86); --vidro-cartao: rgba(30, 36, 33, .9);
+  --vidro: rgba(20, 24, 22, .97); --vidro-cartao: rgba(30, 36, 33, .98);
   --primaria-suave: rgba(111, 181, 158, .16); --anel: rgba(111, 181, 158, .35);
   color-scheme: dark;
 }
@@ -57,7 +57,7 @@
   --topo: linear-gradient(120deg, #1d5aa0 0%, #2468b0 50%, #2b74bf 100%);
   --sombra: 0 1px 2px rgba(18, 50, 79, .05), 0 3px 12px rgba(36, 104, 176, .07);
   --sombra-alta: 0 6px 16px rgba(36, 104, 176, .12), 0 14px 34px rgba(36, 104, 176, .12);
-  --vidro: rgba(238, 246, 253, .82); --vidro-cartao: rgba(255, 255, 255, .88);
+  --vidro: rgba(238, 246, 253, .97); --vidro-cartao: rgba(255, 255, 255, .98);
   --primaria-suave: rgba(36, 104, 176, .12); --anel: rgba(58, 134, 212, .35);
   --fab: linear-gradient(135deg, #2468b0 0%, #2b74bf 100%);
   color-scheme: light;
@@ -480,7 +480,7 @@ h2 { letter-spacing: -.01em; }
 .cartao { border-radius: 14px; box-shadow: var(--sombra); }
 .item { border-radius: 12px; box-shadow: var(--sombra); transition: box-shadow .15s, transform .15s, border-color .15s; }
 @media (hover: hover) { .item:hover { box-shadow: var(--sombra-alta); transform: translateY(-1px); } }
-.letra-grupo { background: var(--vidro); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-radius: 0 0 10px 10px; }
+.letra-grupo { background: var(--vidro); border-radius: 0 0 10px 10px; }
 
 .btn { transition: border-color .15s, background-color .15s, box-shadow .15s; }
 .btn.primario { background: var(--fab); border-color: transparent; box-shadow: 0 2px 8px var(--anel); }
@@ -498,9 +498,9 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: non
 .tons button { transition: background-color .15s, border-color .15s, box-shadow .15s; }
 .tons button.atual { box-shadow: 0 2px 8px rgba(0, 0, 0, .16); }
 .tons button.atual.original { box-shadow: inset 0 -3px 0 var(--primaria), 0 2px 8px rgba(0, 0, 0, .16); }
-.controles, .tocar-topo { background: var(--vidro); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.controles, .tocar-topo { background: var(--vidro); }
 
-.abas { background: var(--vidro-cartao); -webkit-backdrop-filter: saturate(1.4) blur(14px); backdrop-filter: saturate(1.4) blur(14px);
+.abas { background: var(--cartao);
   box-shadow: 0 -2px 18px rgba(0, 0, 0, .06); }
 .abas a .ico { display: inline-flex; align-items: center; justify-content: center; min-width: 48px; height: 28px; border-radius: 99px;
   transition: background-color .15s; }
@@ -509,7 +509,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: non
 .add-missa { border-radius: 12px; transition: background-color .15s, color .15s; }
 .montando { border: 1px solid rgba(201, 154, 46, .28); }
 .modal { box-shadow: var(--sombra-alta); }
-.modal-fundo { -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
+.modal-fundo { }
 .pn-slot { box-shadow: var(--sombra); }
 .pn-slot.vazio { box-shadow: none; }
 @media (min-width: 1000px) {
@@ -889,15 +889,15 @@ body.modo-tocar::after { animation-play-state: paused; }
 .topo-missa .ic { width: 14px; height: 14px; margin-right: 0; vertical-align: 0; }
 /* Botões translúcidos: o fundo (céu) aparece através deles, com desfoque, como a barra de abas */
 :root { --btn-vidro: color-mix(in srgb, var(--cartao) 52%, transparent); --btn-vidro-primario: color-mix(in srgb, var(--primaria) 80%, transparent); }
-.btn { background: var(--btn-vidro); border-color: color-mix(in srgb, var(--linha) 70%, transparent); -webkit-backdrop-filter: blur(10px) saturate(1.3); backdrop-filter: blur(10px) saturate(1.3); }
+.btn { background: var(--btn-vidro); border-color: color-mix(in srgb, var(--linha) 70%, transparent); }
 .btn.primario { background: var(--btn-vidro-primario); border-color: rgba(255, 255, 255, .3); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 2px 8px var(--anel); }
 .btn:hover { border-color: var(--primaria); }
-.segmento .btn { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.segmento .btn { background: transparent; }
 .barra-cifra .btn[aria-pressed=true] { background: var(--primaria-suave); }
 .ap-opcoes .btn.certo { background: #2e8b57; } .ap-opcoes .btn.errado { background: var(--perigo); }
-.chip { background: var(--btn-vidro); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.chip { background: var(--btn-vidro); }
 .chip[aria-pressed=true] { background: var(--cor, var(--primaria)); }
-.segmento, .tons button:not(.atual) { background: var(--btn-vidro); -webkit-backdrop-filter: blur(10px) saturate(1.3); backdrop-filter: blur(10px) saturate(1.3); }
+.segmento, .tons button:not(.atual) { background: var(--btn-vidro); }
 /* Botões azuis: luz dourada vinda do alto (o dourado da cruz do logo), como sol atravessando as nuvens.
    Ao tocar, uma faixa de luz passa pelo botão — só como resposta ao toque, nunca sozinha. */
 :root { --luz: 255, 210, 122; }
@@ -1025,3 +1025,7 @@ details.arquivadas > summary { cursor: pointer; font-family: var(--fonte-titulo,
 }
 /* margem do papel: o app Android imprime sem margem e pinta a borda com a cor da tela */
 @page { margin: 12mm; background: #fff; }
+
+/* Rolagem suave: o navegador só desenha as músicas que estão na tela; no celular as nuvens ficam paradas */
+#resultados .desliza, #resultados > div > .item { content-visibility: auto; contain-intrinsic-size: auto 62px; }
+@media (pointer: coarse) { :root[data-tema="ceu"] body::after { animation: none; will-change: auto; } }
