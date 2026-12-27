@@ -1,4 +1,5 @@
 // Cifra Orante — rotas e telas principais (músicas, cifra, edição, ajustes)
+import { tocarMelodia, pararMelodia } from './melodia-tocar.js';
 import { estado, carregarAcervo, musica, buscar, versoes, rotuloVersao, salvarPrefs, salvarTons, lembrarTom, lembrarCapo, CAPO_MAX, editarMusica, desfazerEdicao,
   excluirMinha, salvarMinha, criarPersonalizada, salvarCorrecao, exportarBackup, importarBackup, buscarFavoritas, ehFavorita, alternarFavorita } from './dados.js';
 import { renderizarHTML, renderizarTexto, semitonsEntre, preferirBemol, transporTom, textoParaChordPro,
@@ -348,6 +349,7 @@ function telaMusicas() {
 
 // ---------- Tela: uma música ----------
 function telaMusica(chave) {
+  pararMelodia();
   const m = musica(chave);
   if (!m) { tela.innerHTML = '<p class="vazio">Música não encontrada.</p>'; return; }
   const partes = (m.partes || []).map(nomeParte).filter(Boolean).join(' · ');
@@ -377,6 +379,7 @@ function telaMusica(chave) {
           ${m.fonte && /^https?:/.test(m.fonte) ? `<a class="menu-item" href="${esc(m.fonte)}" target="_blank" rel="noopener">Página de origem da cifra</a>` : ''}
           ${m.partituraEditor ? `<a class="menu-item" href="#/partitura/${esc(encodeURIComponent(m.chave))}">Editar partitura</a>` : m.chordpro ? `<a class="menu-item" href="#/partitura/nova/${esc(encodeURIComponent(m.chave))}">Escrever a partitura desta música</a>` : ''}
           ${m.partituraLocal || m.musicxml || m.partituraEditor ? `<button type="button" class="menu-item" id="ver-partitura">Partitura${m.musicxml || m.partituraEditor ? ' (troca o tom)' : ''}</button>` : m.partitura ? `<a class="menu-item" href="${esc(m.partitura)}" target="_blank" rel="noopener">Partitura no site</a>` : ''}
+          ${m.musicxml || m.partituraEditor ? '<button type="button" class="menu-item" id="melodia">Escutar melodia</button>' : ''}
           ${m.youtube ? `<button type="button" class="menu-item" id="yt">Vídeo do YouTube</button>` : ''}
           ${(m.audios || (m.audio ? [m.audio] : [])).map((u, i, l) => `<button type="button" class="menu-item" data-audio="${esc(u)}">Ouvir o áudio${l.length > 1 ? ' ' + (i + 1) : ''}</button><a class="menu-item" href="${esc(u)}" target="_blank" rel="noopener">Abrir o áudio${l.length > 1 ? ' ' + (i + 1) : ''}${m.audioQuebrado ? ' (erro no site da arquidiocese)' : ''}</a>`).join('')}
         </div>
@@ -389,7 +392,7 @@ function telaMusica(chave) {
     <div id="painel"></div>`;
   const painel = painelCifra(m, {
     tomAlvo: estado.tons[chave],
-    aoMudarTom: t => { lembrarTom(m, t); if (!tela.querySelector('#partitura-box').hidden) desenharPartituraDaMusica(); },
+    aoMudarTom: t => { pararMelodia(); lembrarTom(m, t); if (!tela.querySelector('#partitura-box').hidden) desenharPartituraDaMusica(); },
   });
   tela.querySelector('#painel').append(painel);
   const redesenhar = () => telaMusica(chave);
@@ -495,10 +498,27 @@ function telaMusica(chave) {
     const b = e.target.closest('[data-versao]'); if (!b) return;
     location.replace('#/musica/' + b.dataset.versao);
   });
+  tela.querySelector('#melodia')?.addEventListener('click', async () => {
+    const caixa = tela.querySelector('#midia');
+    pararMelodia();
+    try {
+      const xml = m.partituraEditor ? (await import('./partitura-modelo.js')).modeloParaMusicXML(m.partituraEditor).xml
+        : await (await import('./partitura-viva.js')).textoMusicXML(m.musicxml);
+      const origem = m.tomPartitura || m.tom, alvo = painel.tom() || m.tom;
+      let semitons = origem && alvo ? semitonsEntre(origem, alvo) : 0;
+      if (semitons > 6) semitons -= 12;                 // pelo caminho mais curto, sem mudar de oitava à toa
+      caixa.innerHTML = `<div class="cartao barra nao-imprimir" style="justify-content:space-between"><span>Tocando a melodia${alvo ? ` em ${esc(alvo)}` : ''}</span><button type="button" class="btn peq" id="melodia-parar">Parar</button></div>`;
+      const cartao = caixa.firstElementChild;
+      cartao.querySelector('button').onclick = pararMelodia;
+      if (!tocarMelodia(xml, { semitons, aoParar: () => cartao.remove() })) { cartao.remove(); aviso('Esta partitura não tem notas para tocar'); }
+    } catch { aviso('Não foi possível tocar a melodia'); }
+  });
   tela.querySelector('#yt')?.addEventListener('click', () => {
+    pararMelodia();
     tela.querySelector('#midia').innerHTML = `<div class="cartao" style="padding:0;overflow:hidden"><iframe style="width:100%;aspect-ratio:16/9;border:0;display:block" src="https://www.youtube-nocookie.com/embed/${esc(m.youtube)}${m.youtubeInicio ? '?start=' + m.youtubeInicio : ''}" allow="encrypted-media; picture-in-picture" allowfullscreen title="Vídeo da música"></iframe></div>`;
   });
   tela.querySelectorAll('[data-audio]').forEach(b => b.addEventListener('click', () => {
+    pararMelodia();
     tela.querySelector('#midia').innerHTML = `<audio controls autoplay src="${esc(b.dataset.audio)}" style="width:100%"></audio>`;
   }));
   rolagem(tela.querySelector('#rolar'));
