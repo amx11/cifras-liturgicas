@@ -114,16 +114,18 @@ export function detectarFrequencia(x, taxa, { fMin = 60, fMax = 1100, limiarPico
 //    demodulação complexa z(t) = x(t)·e^(−iωt), média móvel de comprimento = 2 períodos (anula todos os
 //    harmônicos e o ruído fora da banda), e a inclinação da fase de z ao longo da janela dá a correção Δf.
 //    Duas iterações; precisão limitada só pelo ruído e pela duração da janela.
-export function refinarFundamental(x, taxa, f0, iteracoes = 2) {
+// h = número do parcial medido (1 = nota principal); a janela continua em períodos da nota principal, o que anula os
+// outros harmônicos. Devolve { f: nota principal deduzida desse parcial, forca: energia dele }.
+function demodular(x, taxa, f0, h = 1, iteracoes = 2) {
   const n = x.length;
-  let f = f0;
+  let f = f0, forca = 0;
   for (let it = 0; it < iteracoes; it++) {
     // média móvel de P períodos (P de 2 a 4): quanto mais períodos, mais estreita a banda e mais o ruído perto da corda é
     // rejeitado (rumor de 59-70 Hz vazava para o Mi grave com só 2 períodos); P cresce enquanto a janela permitir (n ≥ 3·P períodos)
     const P = Math.min(4, Math.max(2, Math.floor(n / (3 * taxa / f))));
     const L = Math.max(8, Math.round(P * taxa / f));
-    if (n < L * 3) return f;
-    const w = 2 * Math.PI * f / taxa;
+    if (n < L * 3) return { f, forca };
+    const w = 2 * Math.PI * h * f / taxa;
     const re = new Float64Array(n), im = new Float64Array(n);
     for (let i = 0; i < n; i++) { re[i] = x[i] * Math.cos(w * i); im[i] = -x[i] * Math.sin(w * i); }
     // média móvel (soma acumulada)
@@ -143,13 +145,31 @@ export function refinarFundamental(x, taxa, f0, iteracoes = 2) {
       sw += peso; st += peso * k; sp += peso * ph; stt += peso * k * k; stp += peso * k * ph;
     }
     const den = sw * stt - st * st;
-    if (!(den > 0)) return f;
+    if (!(den > 0)) return { f, forca };
+    forca = sw;
     const incl = (sw * stp - st * sp) / den;                   // rad por amostra
-    const df = incl * taxa / (2 * Math.PI);
-    if (!isFinite(df) || Math.abs(df) > f * 0.03) return f;    // mais de ~50 cents: não confia
+    const df = incl * taxa / (2 * Math.PI) / h;
+    if (!isFinite(df) || Math.abs(df) > f * 0.03) return { f, forca: 0 };    // mais de ~50 cents: não confia
     f += df;
   }
-  return f;
+  return { f, forca };
+}
+
+// Vale a nota principal (1º parcial). Exceção medida em violão real no microfone de notebook: a principal chega fraca e
+// puxada pelo corpo do instrumento (no Ré, +4 cents) enquanto o 2º parcial, pelo menos 3× mais forte, fica em +12, junto
+// com o 3º — é o que o ouvido e o afinador de referência mostram. Só troca quando os dois concordam (até 1 cent) e
+// discordam da principal em mais de 5,5 cents (a inarmonicidade normal não passa de ~1 cent). No fim da nota o 3º some
+// e vale o 2º. Limites escolhidos para não mudar o resultado nos testes com ruído (tools/testes/afinador-real.mjs).
+export function refinarFundamental(x, taxa, f0, iteracoes = 2) {
+  const um = demodular(x, taxa, f0, 1, iteracoes);
+  const dois = demodular(x, taxa, um.f, 2, iteracoes);
+  if (dois.forca <= 3 * um.forca) return um.f;               // caso comum: nem precisa medir o 3º
+  const tres = demodular(x, taxa, um.f, 3, iteracoes);
+  const d2 = centsEntre(dois.f, um.f), d3 = centsEntre(tres.f, um.f);
+  if (Math.abs(d2) <= 5.5) return um.f;
+  if (tres.forca < 0.02 * dois.forca) return dois.f;
+  if (Math.abs(d2 - d3) > 1 || Math.abs(d3) <= 5.5) return um.f;
+  return (dois.f * dois.forca + tres.f * tres.forca) / (dois.forca + tres.forca);
 }
 
 // Precisão (tolerância para "afinado"), como nos afinadores de referência: Normal ±4 cents (a diferença quase não se

@@ -227,7 +227,7 @@ label.campo > span { display: block; font-size: 13px; color: var(--suave); margi
 .af-check small { display: block; }
 .af-escala .af-faixa { position: absolute; inset: 40% 0; background: var(--linha); border-radius: 99px; }
 .af-escala .af-centro { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: var(--suave); transform: translateX(-1px); }
-.af-escala .af-ponteiro { position: absolute; left: 50%; top: -2px; bottom: -2px; width: 4px; border-radius: 2px; background: var(--acorde); transform: translateX(-2px); transition: left .08s linear; }
+.af-escala .af-ponteiro { position: absolute; left: 50%; top: -2px; bottom: -2px; width: 4px; border-radius: 2px; background: var(--acorde); transform: translateX(-2px); transition: left .22s cubic-bezier(.22, .61, .36, 1); }
 .af-escala span { position: absolute; top: 100%; transform: translateX(-50%); font-size: 11px; color: var(--suave); }
 .af-cents { text-align: center; font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .af-info { text-align: center; color: var(--suave); font-variant-numeric: tabular-nums; margin: 4px 0 10px; }
