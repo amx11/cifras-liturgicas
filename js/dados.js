@@ -259,7 +259,9 @@ function montarIndice() {
     m.buscaTitulo = normalizar(`${m.numero ?? ''} ${m.nome} ${m.complemento || ''}`);
     m.buscaLetra = normalizar(m.chordpro || '');
   }
-  todas.sort((a, b) => (a.nomeAcervo || a.nome).localeCompare(b.nomeAcervo || b.nome, 'pt-BR', { sensitivity: 'base' })
+  // um comparador só: localeCompare com opções monta outro a cada comparação (um terço da abertura do app)
+  const porNome = new Intl.Collator('pt-BR', { sensitivity: 'base' }).compare;
+  todas.sort((a, b) => porNome(a.nomeAcervo || a.nome, b.nomeAcervo || b.nome)
     || (a.origem === 'minha') - (b.origem === 'minha') || (parseInt(a.numero) || 1e9) - (parseInt(b.numero) || 1e9)
     || (a.criada || '').localeCompare(b.criada || ''));
   // Versões: mesma letra/título com melodias diferentes ficam no mesmo grupo;
@@ -304,10 +306,12 @@ function montarIndice() {
   {
     const tamanho = new Map();
     for (const m of todas) if (m.origem === 'arquipoa') { const k = grupoDe.get(m.chave); tamanho.set(k, (tamanho.get(k) || 0) + 1); }
+    const porTitulo = new Map();
+    for (const g of tamanho.keys()) { const t = g.split('|')[0]; porTitulo.has(t) ? porTitulo.get(t).push(g) : porTitulo.set(t, [g]); }
     for (const m of todas) {
       if ((m.origem !== 'pasta' && m.origem !== 'adicionada') || SEPARAR.has(m.chave) || textoDoMissal(m)) continue;
       const k = chaveGrupo(m.nome);
-      const cands = [...tamanho.keys()].filter(g => g === k || g.startsWith(k + '|'));
+      const cands = [...porTitulo.get(k) || []];
       if (cands.length) grupoDe.set(m.chave, cands.sort((a, b) => tamanho.get(b) - tamanho.get(a))[0]);
     }
   }

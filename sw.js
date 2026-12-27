@@ -1,5 +1,5 @@
 // Service worker: guarda o app e o acervo para funcionar sem internet
-const VERSAO = 'cl-v154';
+const VERSAO = 'cl-v155';
 // acervo guardado pelo botão "Usar sem internet" (js/acervo-offline.js): não é apagado quando a versão muda
 const ACERVO = 'cl-acervo';
 // arquivos grandes que não mudam de conteúdo com frequência: do aparelho primeiro (abrem na hora, mesmo offline)
@@ -30,7 +30,9 @@ self.addEventListener('fetch', e => {
     return Response.redirect(new URL('./#/missas', self.registration.scope).href, 303);
   })());
 });
-// Rede primeiro (para pegar atualizações), cache quando estiver offline
+// O que foi guardado nesta VERSAO sai do aparelho na hora (cada publicação sobe a VERSAO e baixa tudo de novo).
+// Rede primeiro só para o que muda sem versão nova: sugestões do robô, lista do acervo e correções.
+const SEMPRE_DA_REDE = /\/(sw\.js|data\/(repertorios|acervo|correcoes)\.json)$/;
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
@@ -43,10 +45,16 @@ self.addEventListener('fetch', e => {
     })));
     return;
   }
-  // "no-cache": confere com o servidor se o arquivo mudou (resposta curta 304 quando não mudou), em vez de usar a
-  // cópia do navegador, que a Hostinger marca como válida por 7 dias — sem isso a versão nova demorava a chegar
-  e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(r => {
+  const daRede = () => fetch(e.request, { cache: 'no-cache' }).then(r => {
     if (r.ok) { const copia = r.clone(); caches.open(VERSAO).then(c => c.put(e.request, copia)); }
     return r;
-  }).catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match('index.html'))));
+  });
+  if (!SEMPRE_DA_REDE.test(url.pathname)) {
+    e.respondWith(caches.open(VERSAO).then(c => c.match(e.request, { ignoreSearch: true })).then(g => g || daRede())
+      .catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match('index.html'))));
+    return;
+  }
+  // "no-cache": confere com o servidor se o arquivo mudou (resposta curta 304 quando não mudou), em vez de usar a
+  // cópia do navegador, que a Hostinger marca como válida por 7 dias — sem isso a versão nova demorava a chegar
+  e.respondWith(daRede().catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match('index.html'))));
 });
