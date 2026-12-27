@@ -872,6 +872,7 @@ const automatica = () => missaAutomatica().then(m => {
   if (!m) return;
   window.dispatchEvent(new Event('missa-mudou'));
   if (location.hash === '#/missas') telaMissas(tela);
+  else if (location.hash.startsWith('#/missa/') && !document.querySelector('.modal-fundo')) rotear();
 }).catch(() => {});
 automatica();
 // quem guardou o acervo no aparelho: baixa sozinho o que mudou (depois de abrir, para não atrasar o início)

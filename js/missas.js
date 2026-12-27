@@ -429,12 +429,36 @@ function repertorioDosProximosDias(reps, iso) {
   }
   return melhor;
 }
+// repertório que é desta data mesmo (a missa de sábado à noite usa o do domingo)
+function repertorioDestaData(reps, iso) {
+  if (!iso) return null;
+  const d = new Date(iso + 'T12:00');
+  const vespera = d.getDay() === 6 ? new Date(d.getTime() + 864e5).toISOString().slice(0, 10) : null;
+  return reps.find(r => r.data === iso && r.musicas?.length) || reps.find(r => r.data === vespera && r.musicas?.length) || null;
+}
+// Missa que já existia antes de a Arquidiocese publicar (ou de o app receber) o repertório da data: preenche só o
+// que está vazio, uma vez. Canto escolhido pela pessoa não é trocado; missa "em branco" continua em branco.
+function completarComRepertorio(x, r) {
+  if (!r || x.repertorio === r.id || !x.itens?.length || (x.grupo && !coordenador())) return false;
+  const novos = itensDoRepertorio(r).itens;
+  if (!x.itens.some(it => it.chave)) {
+    const oracao = x.itens.find(it => it.tipo === 'oe' && it.oe && !it.sugerida);
+    if (oracao) Object.assign(novos.find(it => it.tipo === 'oe') || {}, { oe: oracao.oe });
+    x.itens = novos; x.roteiro = 2;
+  } else for (const n of novos) {
+    const vaga = n.chave && x.itens.find(it => it.rotulo === n.rotulo && !it.chave);
+    if (vaga) Object.assign(vaga, { chave: n.chave, tom: n.tom }, vaga.modo ? { modo: 'cantada' } : {});
+  }
+  x.repertorio = r.id;
+  garantirOracao(x);
+  return true;
+}
 // missa de uma data (QR code / foto do folheto): a que já existe, ou montada com o repertório e o folheto da data
 export async function missaDaData(data) {
   const fs = await listarFolhetos();
   const fol = folhetoDaData(fs, data);
   let x = estado.missas.find(y => y.data === data) || (fol && estado.missas.find(y => y.data === fol.data));
-  if (x) { if (fol) aplicarFolheto(x.itens, fol); salvar(); return x; }
+  if (x) { completarComRepertorio(x, repertorioDestaData(await carregarRepertorios(), x.data)); if (fol) aplicarFolheto(x.itens, fol); salvar(); return x; }
   const reps = await carregarRepertorios();
   const r = repertorioDaData(reps, data);
   const d = new Date(data + 'T12:00');
@@ -450,8 +474,12 @@ export async function missaDaData(data) {
 
 export async function missaAutomatica() {
   const reps = await carregarRepertorios();
+  let completou = null;
+  for (const x of estado.missas)
+    if (!x.arquivada && x.data >= hojeIso() && completarComRepertorio(x, repertorioDestaData(reps, x.data))) completou = x;
+  if (completou) salvar();
   const r = repertorioDosProximosDias(reps, hojeIso());
-  if (!r) return null;
+  if (!r) return completou;
   const feitas = estado.prefs.missasAutomaticas || [];
   const ja = estado.missas.find(y => y.repertorio === r.id || y.data === r.data);
   if (ja || feitas.includes(r.id)) return ja || null;
