@@ -194,3 +194,13 @@ h3 { font: 700 1.25rem var(--sans); letter-spacing: -.01em; margin: 0 0 12px; }
   .cifra { font-size: 1.25rem; padding: 22px 18px 14px; }
   .sistemas > div { padding: 20px; }
 }
+
+/* rodapé com mais de um link, e a página de política de privacidade (texto corrido, linha curta) */
+.rodape-links { display: flex; flex-wrap: wrap; gap: 6px 22px; }
+.legal { max-width: 70ch; padding-top: 40px; padding-bottom: 64px; }
+.legal h1 { font-size: clamp(2rem, 5vw, 2.8rem); margin: 0 0 8px; }
+.legal h2 { font-size: 1.3rem; letter-spacing: -.01em; margin: 36px 0 10px; }
+.legal p, .legal li { font-size: 1.02rem; line-height: 1.65; }
+.legal ul { padding-left: 1.2em; }
+.legal li + li { margin-top: 6px; }
+.legal-data { color: var(--suave, #5b6b7d); margin-top: 0; }
