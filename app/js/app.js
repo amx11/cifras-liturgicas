@@ -141,7 +141,7 @@ export function painelCifra(m, { tomAlvo, aoMudarTom, compacto = false } = {}) {
     if (b.dataset.instrumento !== undefined) {
       estado.prefs.instrumento = !b.dataset.instrumento || estado.prefs.instrumento === b.dataset.instrumento ? null : b.dataset.instrumento;
       // primeira vez no violão: mostra onde aprender a ler os desenhos
-      if (estado.prefs.instrumento === 'violao' && !estado.prefs.dicaAprender) { estado.prefs.dicaAprender = true; aviso('Primeira vez? Em Afinar → Aprender violão tem como ler os desenhos e os primeiros acordes.', 6000); }
+      if (estado.prefs.instrumento === 'violao' && !estado.prefs.dicaAprender) { estado.prefs.dicaAprender = true; aviso('Primeira vez? Em Aprender tem como ler os desenhos e os primeiros acordes.', 6000); }
       salvarPrefs(); desenhar(); return;
     }
     if (b.hasAttribute('data-ver-original')) {

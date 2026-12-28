@@ -113,3 +113,22 @@ assert.deepStrictEqual([nota(440, 0.2), nota(440, 0.2), nota(440, 0.2)].filter(x
 seguir({ tipo: 'silencio', rms: 0 });
 assert.deepStrictEqual([nota(261.6), nota(261.6), nota(261.6)].filter(x => x != null), [60]);
 console.log('ok: ouvir notas');
+
+// tocar junto: trechos e acordes na ordem, inclusive acorde repetido e dois num colchete
+const { montarTrechos } = await import('../../app/js/tocar-junto.js');
+const tj = montarTrechos('[C]Santo [G G7]santo\n\n[C]Hosana');
+assert.deepStrictEqual(tj.eventos.map(e => e.acorde), ['C', 'G', 'G7', 'C']);
+assert.deepStrictEqual(tj.trechos.map(t => [t.de, t.ate]), [[0, 3], [3, 4]]);
+console.log('ok: tocar junto');
+
+// praticar hoje: próxima lição, treino parado há mais tempo, canto em andamento; o feito hoje aparece marcado
+const { planoDeHoje } = await import('../../app/js/estudo.js');
+const base = { curso: 'violao', licoes: [{ id: 'a', titulo: 'A' }, { id: 'b', titulo: 'B' }], treinos: [{ id: 't1', titulo: 'T1' }, { id: 't2', titulo: 'T2' }], nomeDoCanto: k => k };
+const agora = new Date('2026-12-28T15:00:00').getTime();
+let plano = planoDeHoje({ aprender: { feitas: { a: true }, musicas: { x: { feitos: { 1: true } } } }, treino: { sessoes: { t1: [{ d: agora - 9e7, n: 50 }] } } }, base, agora);
+assert.deepStrictEqual(plano.map(p => p.resumo), ['Dois minutos antes de tocar.', 'B', 'T2', 'x']);
+plano = planoDeHoje({ aprender: { ultimaLicao: { violao: agora } }, treino: { sessoes: { t2: [{ d: agora, n: 50 }] } } }, base, agora);
+assert.deepStrictEqual(plano.map(p => !!p.feito), [false, true, true, false]);
+assert.strictEqual(plano[2].resumo, 'T2');
+assert.strictEqual(planoDeHoje({}, { ...base, curso: 'teclado' }, agora).length, 3);
+console.log('ok: praticar hoje');

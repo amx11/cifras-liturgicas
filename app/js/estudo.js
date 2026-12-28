@@ -122,6 +122,28 @@ export function telaEstudarMissa(tela, id, api) {
     : '<p class="vazio">Esta missa ainda não tem cantos com cifra para estudar.</p>'}`;
 }
 
+// ---------- praticar hoje ----------
+const mesmoDia = (a, b) => !!a && new Date(a).toDateString() === new Date(b).toDateString();
+// os passos do dia: afinar (violão), a próxima lição, o treino parado há mais tempo e um canto
+export function planoDeHoje(prefs, { curso, licoes, treinos, nomeDoCanto }, agora = Date.now()) {
+  const passos = [];
+  if (curso === 'violao') passos.push({ titulo: 'Afinar o violão', resumo: 'Dois minutos antes de tocar.', href: '#/afinador' });
+  const ap = prefs.aprender || {}, licao = licoes.find(l => !ap.feitas?.[l.id]);
+  const licaoHoje = mesmoDia(ap.ultimaLicao?.[curso], agora);
+  if (licao || licaoHoje) passos.push({ titulo: 'Lição', resumo: licao ? licao.titulo : 'Todas feitas.', href: licao ? `#/aprender/${licao.id}` : `#/aprender/${curso}`, feito: licaoHoje });
+  const ultima = t => prefs.treino?.sessoes?.[t.id]?.at(-1)?.d || 0;
+  const treino = [...treinos].sort((a, b) => ultima(b) - ultima(a));
+  const feitoHoje = treino.length && mesmoDia(ultima(treino[0]), agora);
+  const t = feitoHoje ? treino[0] : [...treinos].sort((a, b) => ultima(a) - ultima(b))[0];
+  if (t) passos.push({ titulo: 'Treino', resumo: t.titulo, href: `#/treino/${t.id}`, feito: !!feitoHoje });
+  const canto = Object.entries(ap.musicas || {}).find(([k, r]) => { const n = Object.values(r.feitos || {}).filter(Boolean).length; return n > 0 && n < PASSOS && nomeDoCanto(k); });
+  passos.push(canto ? { titulo: 'Canto', resumo: nomeDoCanto(canto[0]), href: `#/aprender/musica:${encodeURIComponent(canto[0])}` }
+    : { titulo: 'Canto', resumo: 'Escolher um canto para aprender.', href: '#/aprender/musica' });
+  return passos;
+}
+export const cartaoDeHoje = passos => `<section class="cartao hj"><h2>Praticar hoje</h2><ol>${passos.map((p, i) =>
+  `<li class="${p.feito ? 'feito' : ''}"><a href="${p.href}"><span class="ap-n">${p.feito ? '✓' : i + 1}</span><span><b>${esc(p.titulo)}</b><br><span class="pequeno suave">${esc(p.resumo)}</span></span></a></li>`).join('')}</ol></section>`;
+
 // ---------- progresso geral ----------
 const barra = (feito, total) => `<div class="pr-barra" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${feito}"><div style="width:${total ? Math.round(100 * feito / total) : 0}%"></div></div><span class="pequeno suave">${feito} de ${total}</span>`;
 const media = v => Math.round(v.reduce((a, b) => a + b, 0) / v.length);
