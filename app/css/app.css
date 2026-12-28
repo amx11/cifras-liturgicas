@@ -1029,3 +1029,35 @@ details.arquivadas > summary { cursor: pointer; font-family: var(--fonte-titulo,
 /* Rolagem suave: o navegador só desenha as músicas que estão na tela; no celular as nuvens ficam paradas */
 #resultados .desliza, #resultados > div > .item { content-visibility: auto; contain-intrinsic-size: auto 62px; }
 @media (pointer: coarse) { :root[data-tema="ceu"] body::after { animation: none; will-change: auto; } }
+
+/* Lições: seletor de instrumento, levadas e teclado que se toca */
+.ap-cursos { display: flex; gap: 6px; margin-bottom: 8px; }
+.ap-par { display: flex; justify-content: center; gap: 18px; flex-wrap: wrap; text-align: center; }
+.ap-mini .diag { width: 140px; }
+.ap-tabela { overflow-x: auto; }
+.ap-tabela table { border-collapse: collapse; width: 100%; text-align: center; font-size: 14px; }
+.ap-tabela th, .ap-tabela td { border-bottom: 1px solid var(--linha); padding: 5px 6px; white-space: nowrap; }
+.lv-acordes, .lv-passos { display: flex; gap: 4px; margin: 6px 0; flex-wrap: wrap; }
+.lv-acordes span { flex: 1; text-align: center; font-weight: 800; color: var(--acorde); border-bottom: 3px solid transparent; }
+.lv-acordes span.agora { border-bottom-color: var(--primaria); }
+.lv-passos span { flex: 1; min-width: 34px; text-align: center; font-size: 20px; padding: 6px 2px; border-radius: 8px; border: 1px solid var(--linha); }
+.lv-passos span.forte { font-weight: 800; }
+.lv-passos span.agora { background: var(--primaria); color: var(--primaria-texto); border-color: var(--primaria); }
+.levada .barra { flex-wrap: wrap; align-items: center; }
+.lv-vel, .lv-clique { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+.lv-vel input { width: 130px; }
+.tk-rolar { overflow-x: auto; margin: 6px 0; }
+.tk { display: block; width: 100%; height: auto; margin: 0 auto; user-select: none; -webkit-user-select: none; }
+.tk.toque [data-midi] { cursor: pointer; touch-action: manipulation; }
+.tk .batida { opacity: .6; }
+.tk text, .tk circle { pointer-events: none; }
+.tk-nome { font-size: 9px; fill: #555; font-family: system-ui, sans-serif; }
+.tk-nome.claro { fill: #fff; }
+.tk-bola { fill: #fff; stroke: #333; stroke-width: 1; }
+.tk-dedo { font-size: 11px; font-weight: 700; fill: #111; font-family: system-ui, sans-serif; }
+.tk-central { fill: var(--primaria); }
+.tk-teste { margin-top: 8px; }
+.aprender details summary { cursor: pointer; margin-top: 8px; font-weight: 600; }
+.tr-pad { width: 100%; min-height: 180px; font-size: 26px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.tr-pad.batido { filter: brightness(1.35); }
+.tr-alvo small { font-size: 18px; font-weight: 600; }

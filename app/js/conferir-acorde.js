@@ -96,7 +96,8 @@ export function avaliar(e, trastes, surdo = null) {
 //  - excesso = soma, nas frequências 78 Hz–4 kHz, do quanto passam de (ruído + 10 dB);
 //  - som = excesso bem acima do "fundo" (o excesso que o próprio ruído dá);  ataque = batida nova (o excesso salta).
 // Picos (notas) só contam 12 dB acima do ruído naquela frequência.
-export function criarConferidor(ctx, fonte, { janela = 0 } = {}) {
+// julgar: quem avalia o espectro — o padrão é corda por corda (violão); o teclado usa avaliarNotas (conferir-notas.js)
+export function criarConferidor(ctx, fonte, { janela = 0, julgar = avaliar } = {}) {
   const an = ctx.createAnalyser();
   an.fftSize = 16384; an.smoothingTimeConstant = 0.3;
   fonte.connect(an);
@@ -149,7 +150,7 @@ export function criarConferidor(ctx, fonte, { janela = 0 } = {}) {
       if (fila.length < janela) return { ...m, pronto: false };
       const s = new Float32Array(fila[0].length), c = new Uint8Array(s.length);
       for (const e of fila) for (let i = 0; i < s.length; i++) { s[i] += e[i]; if (e[i] > 0) c[i]++; }
-      return { ...m, pronto: true, ...avaliar(firmes(s, c, fila.length), trastes, surdos()) };
+      return { ...m, pronto: true, ...julgar(firmes(s, c, fila.length), trastes, surdos()) };
     },
   };
   return {
@@ -166,7 +167,7 @@ export function criarConferidor(ctx, fonte, { janela = 0 } = {}) {
       quadros++;
       if (quadros < 8) return { ...m, pronto: false };
       const esp = firmes(soma, conta, quadros);
-      return { ...m, pronto: true, espectro: esp, surdo: surdos(), ...avaliar(esp, trastes, surdos()) };
+      return { ...m, pronto: true, espectro: esp, surdo: surdos(), ...julgar(esp, trastes, surdos()) };
     },
   };
 }

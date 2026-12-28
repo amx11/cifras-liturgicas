@@ -1,4 +1,4 @@
-// Aprender violão: lições curtas (desenho, som e exercício), na aba Afinar. Progresso em estado.prefs.aprender
+// Aprender violão e teclado: lições curtas (desenho, som e exercício), na aba Afinar. Progresso em estado.prefs.aprender
 // (salvo no aparelho e na conta). O som vem de som-acorde.js; o "toque e o app escuta" usa conferir-acorde.js, que
 // compara o som corda por corda com a forma do desenho (roda no aparelho).
 import { estado, salvarPrefs } from './dados.js';
@@ -6,22 +6,25 @@ import { esc } from './ui.js';
 import { svgViolao, formaViolao, dedosDaForma, analisarAcorde } from './instrumentos.js';
 import { tocarAcorde } from './som-acorde.js';
 import { criarConferidor } from './conferir-acorde.js';
-import { detectarTom, transporTom } from './cifra.js';
+import { avaliarNotas } from './conferir-notas.js';
+import { pararSom } from './som-acorde.js';
+import { ligarLevadas, pararLevada } from './levada.js';
+import { CORDAS, botaoSom, notasDaForma, passoAPasso, embaralhar, opcoesCom, cantosPossiveis, exemplosDeCantos, linkCanto } from './aprender-comum.js';
+import { LICOES_VIOLAO_2, CONTEUDO_VIOLAO_2, GERADORES_VIOLAO_2, levadasViolao } from './licoes-violao.js';
+import { LICOES_TECLADO, CONTEUDO_TECLADO, GERADORES_TECLADO, ligarTeclado, levadasTeclado, pcsDe } from './licoes-teclado.js';
 
 export const LICOES = [
   { id: 'conhecer', tipo: 'teoria', titulo: 'Conhecendo o violão', resumo: 'As partes do violão, as 6 cordas, as casas e os dedos de cada mão.' },
   { id: 'afinar', tipo: 'pratica', titulo: 'Afinando', resumo: 'Afinar as 6 cordas com o afinador do app (ou de ouvido).' },
   { id: 'ler-desenho', tipo: 'teoria', titulo: 'Como ler o desenho do acorde', resumo: 'Cordas, casas, bolinhas, números dos dedos, ○, × e pestana.' },
   { id: 'primeiros-acordes', tipo: 'pratica', titulo: 'Primeiros acordes', resumo: 'Em, Am, E, A, D, G e C — e o app escuta se saiu certo.' },
+  ...LICOES_VIOLAO_2,
 ];
+const CURSOS = {
+  violao: { nome: 'Violão', titulo: 'Aprender violão', licoes: LICOES },
+  teclado: { nome: 'Teclado', titulo: 'Aprender teclado', licoes: LICOES_TECLADO },
+};
 export const ETIQUETA = { teoria: 'Teoria', pratica: 'Prática' };
-const ABERTAS = [40, 45, 50, 55, 59, 64];
-const CORDAS = [
-  { n: 6, nome: 'Mi', letra: 'E', midi: 40, obs: 'a mais grossa, em cima' },
-  { n: 5, nome: 'Lá', letra: 'A', midi: 45 }, { n: 4, nome: 'Ré', letra: 'D', midi: 50 }, { n: 3, nome: 'Sol', letra: 'G', midi: 55 },
-  { n: 2, nome: 'Si', letra: 'B', midi: 59 },
-  { n: 1, nome: 'Mi', letra: 'E', midi: 64, obs: 'a mais fina, embaixo' },
-];
 export const PRIMEIROS = [
   { nome: 'Em', pt: 'Mi menor', dica: 'O mais fácil: só dois dedos, e as 6 cordas tocam.' },
   { nome: 'Am', pt: 'Lá menor', dica: 'É a mesma forma do Mi maior (E), uma corda mais para baixo. Não toque a 6ª corda.' },
@@ -31,11 +34,10 @@ export const PRIMEIROS = [
   { nome: 'G', pt: 'Sol maior', dica: 'Todas as cordas tocam. O dedo 3 vai lá na 1ª corda, 3ª casa; o 2 na 6ª corda.' },
   { nome: 'C', pt: 'Dó maior', dica: 'Não toque a 6ª. O dedo 3, na 5ª corda, faz o baixo do acorde: comece a batida nele.' },
 ];
-const NOME_DEDO = { 1: 'indicador', 2: 'médio', 3: 'anelar', 4: 'mínimo' };
-const notasDaForma = f => f.trastes.flatMap((t, c) => (t < 0 ? [] : [ABERTAS[c] + t]));
-
 let microfone = null;   // { stream, ctx, conferidor, timer }
 export function pararAprender() {
+  pararLevada();
+  pararSom();
   if (!microfone) return;
   clearInterval(microfone.timer);
   microfone.trava?.release().catch(() => {});
@@ -53,20 +55,6 @@ export function subAbas(ativa) {
     <a href="#/afinador" class="${ativa === 'afinador' ? 'ativa' : ''}">Afinador</a>
     <a href="#/aprender" class="${ativa === 'aprender' ? 'ativa' : ''}">Lições</a>
     <a href="#/treino" class="${ativa === 'treino' ? 'ativa' : ''}">Treino</a></nav>`;
-}
-
-// Passo a passo de uma forma de violão, em frases ("6ª corda: não toque", "4ª corda: dedo 1 na 2ª casa"...)
-export function passoAPasso(f) {
-  if (!f) return [];
-  const d = dedosDaForma(f), out = [];
-  if (f.pestana) out.push(`<b>Pestana:</b> dedo 1 (indicador) deitado na ${f.pestana.casa}ª casa, apertando da ${6 - f.pestana.de}ª à 1ª corda.`);
-  f.trastes.forEach((t, c) => {
-    const corda = `<b>${6 - c}ª corda</b> (${CORDAS[c].nome})`;
-    if (t < 0) out.push(`${corda}: não toque <span class="suave">(×)</span>.`);
-    else if (t === 0) out.push(`${corda}: toca solta, sem apertar <span class="suave">(○)</span>.`);
-    else if (!(f.pestana && t === f.pestana.casa && c >= f.pestana.de)) out.push(`${corda}: dedo ${d[c]} (${NOME_DEDO[d[c]]}) na ${t}ª casa.`);
-  });
-  return out;
 }
 
 // ---------- desenhos ----------
@@ -110,7 +98,6 @@ function svgMao() {
 }
 
 // ---------- exercício (perguntas de múltipla escolha) ----------
-const embaralhar = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 function montarExercicio(box, gerar, aoTerminar) {
   let perguntas = gerar(), i = 0, acertos = 0;
   const mostrar = () => {
@@ -139,11 +126,6 @@ function montarExercicio(box, gerar, aoTerminar) {
   };
   mostrar();
 }
-const opcoesCom = (certa, todas, n = 4) => {
-  const outras = embaralhar([...new Set(todas)].filter(x => x !== certa)).slice(0, n - 1);
-  const ops = embaralhar([certa, ...outras]);
-  return { opcoes: ops, certa: ops.indexOf(certa) };
-};
 const rotCorda = c => `${CORDAS[c].n}ª (${CORDAS[c].nome})`;
 
 function perguntasConhecer() {
@@ -195,33 +177,6 @@ export function perguntasLerDesenho(n = 5) {
     }
   }
   return ps;
-}
-
-// ---------- cantos do acervo que dá para tocar com os acordes aprendidos (em algum tom) ----------
-const tipoTriade = a => `${a.raiz}:${a.notas[1] === 3 ? 'm' : ''}`;
-function cantosPossiveis(acordes) {
-  const temos = new Set(acordes.map(a => tipoTriade(analisarAcorde(a))));
-  const out = [], vistos = new Set();
-  for (const m of estado.musicas) {
-    if (!m.chordpro) continue;
-    const nomeBase = (m.nome || '').toLowerCase().replace(/\s+(i+|\d+)$/, '').trim();
-    if (vistos.has(nomeBase)) continue;   // versões da mesma música contam uma vez
-    const usados = new Set();
-    for (const x of m.chordpro.matchAll(/\[([^\]]+)\]/g)) {
-      const a = analisarAcorde(x[1].trim().replace(/^\(|\)$/g, ''));
-      if (a) usados.add(tipoTriade(a));
-    }
-    if (usados.size < 2) continue;
-    for (let s = 0; s < 12; s++) {
-      if ([...usados].every(u => { const [r, t] = u.split(':'); return temos.has(`${(+r + s) % 12}:${t}`); })) {
-        const tom = detectarTom(m.chordpro);
-        out.push({ m, s, tom: tom ? transporTom(tom, s) : '' });
-        vistos.add(nomeBase);
-        break;
-      }
-    }
-  }
-  return out;
 }
 
 // ---------- microfone: "toque o acorde e o app escuta" ----------
@@ -298,14 +253,51 @@ async function testarAcorde(alvo, saida, aoAcertar) {
   }, 100);
 }
 
+// ---------- microfone para instrumento de teclas: escuta até acertar (ou 20 s) ----------
+export async function testarTeclas(alvo, baixo, saida, aoAcertar) {
+  saida.innerHTML = '<span class="suave">Abrindo o microfone…</span>';
+  let mic;
+  try { mic = await microfoneParaTela(saida); } catch { saida.innerHTML = 'Sem acesso ao microfone. Libere o microfone para este site nas configurações do navegador.'; return; }
+  if (!mic) return;
+  clearInterval(mic.timer);
+  mic.teclas ||= criarConferidor(mic.ctx, mic.fonte, { julgar: (e, a) => avaliarNotas(e, a.pcs, a.baixo) });
+  mic.teclas.zerar();
+  const pedido = { pcs: pcsDe(alvo), baixo };
+  let inicio = Date.now(), ultimo = null;
+  saida.innerHTML = `<div>Toque o <b>${esc(alvo)}</b> no seu instrumento, as notas juntas, e segure.</div><div class="medidor"><div></div></div><div class="ap-ouvi pequeno"></div>`;
+  const barra = saida.querySelector('.medidor div'), ouvi = saida.querySelector('.ap-ouvi');
+  mic.timer = setInterval(() => {
+    if (!saida.isConnected) return pararAprender();
+    const r = mic.teclas.ler(pedido);
+    barra.style.width = Math.round(r.nivel * 100) + '%';
+    if (r.calibrando) { ouvi.textContent = 'Silêncio por 1 segundo: medindo o ruído do ambiente…'; inicio = Date.now(); return; }
+    if (ouvi.textContent.startsWith('Silêncio')) ouvi.textContent = 'Pode tocar!';
+    if (r.pronto) {
+      if (r.ok) { clearInterval(mic.timer); saida.innerHTML = `<b class="ap-ok">Isso! O ${esc(alvo)} saiu certo.</b>`; aoAcertar?.(); return; }
+      ultimo = r.problema.texto;
+      ouvi.innerHTML = `Quase: ${esc(ultimo)}. <b>Solte e toque de novo.</b>`;
+      mic.teclas.zerar();
+      inicio = Date.now();
+    }
+    if (Date.now() - inicio > 20000) {
+      clearInterval(mic.timer);
+      saida.innerHTML = `<div>${ultimo ? `Ainda não: ${esc(ultimo)}.` : 'Não consegui ouvir o acorde.'} Chegue o celular perto do alto-falante e toque o botão de novo.</div>`;
+    }
+  }, 100);
+}
+
 // ---------- telas ----------
 export function telaAprender(tela, id = null) {
   pararAprender();
-  const licao = LICOES.find(l => l.id === id);
-  if (!licao) return telaLista(tela);
-  const n = LICOES.indexOf(licao), prox = LICOES[n + 1];
+  const p = progresso();
+  if (CURSOS[id]) { if (p.curso !== id) { p.curso = id; salvarPrefs(); } return telaLista(tela, id); }
+  const curso = Object.keys(CURSOS).find(c => CURSOS[c].licoes.some(l => l.id === id));
+  if (!curso) return telaLista(tela, CURSOS[p.curso] ? p.curso : 'violao');
+  if (p.curso !== curso) { p.curso = curso; salvarPrefs(); }
+  const licoes = CURSOS[curso].licoes;
+  const licao = licoes.find(l => l.id === id), n = licoes.indexOf(licao), prox = licoes[n + 1];
   tela.innerHTML = `${subAbas('aprender')}
-    <p class="pequeno"><a href="#/aprender">← Todas as lições</a></p>
+    <p class="pequeno"><a href="#/aprender/${curso}">← Lições de ${CURSOS[curso].nome.toLowerCase()}</a></p>
     <span class="ap-etiqueta ${licao.tipo}">${ETIQUETA[licao.tipo]}</span>
     <h1>${n + 1}. ${esc(licao.titulo)}</h1>
     <div class="aprender">${CONTEUDO[licao.id]()}</div>
@@ -314,27 +306,34 @@ export function telaAprender(tela, id = null) {
       ${prox ? `<a class="btn" href="#/aprender/${prox.id}">Próxima: ${esc(prox.titulo)}</a>` : '<a class="btn primario" href="#/treino">Ir para o Treino →</a>'}
     </div>`;
   const marcarBotao = () => { const b = tela.querySelector('#ap-feita'); b.textContent = feita(licao.id) ? 'Lição feita' : 'Marcar como feita'; b.classList.toggle('primario', !feita(licao.id)); };
+  const marcarFeita = () => { marcar(licao.id); marcarBotao(); };
   tela.querySelector('#ap-feita').onclick = () => { marcar(licao.id, !feita(licao.id)); marcarBotao(); };
-  tela.querySelectorAll('[data-som]').forEach(b => b.onclick = () => tocarAcorde(b.dataset.som.split(',').map(Number), 'violao', b.dataset.modo || 'junto'));
+  tela.querySelectorAll('[data-som]').forEach(b => b.onclick = () => { pararLevada(); tocarAcorde(b.dataset.som.split(',').map(Number), b.dataset.inst, b.dataset.modo || 'junto'); });
   const ex = tela.querySelector('[data-exercicio]');
-  if (ex) montarExercicio(ex, GERADORES[licao.id], () => { marcar(licao.id); marcarBotao(); });
+  if (ex) montarExercicio(ex, GERADORES[licao.id], marcarFeita);
   if (licao.id === 'primeiros-acordes') ligarPrimeiros(tela, marcarBotao);
+  if (licao.id === 'pestana' || licao.id === 'setimas') ligarTestes(tela);
+  if (curso === 'violao') ligarLevadas(tela, levadasViolao());
+  else { ligarLevadas(tela, levadasTeclado()); ligarTeclado(tela, licao.id, marcarFeita, testarTeclas); }
 }
 
-function telaLista(tela) {
-  const feitas = LICOES.filter(l => feita(l.id)).length;
+function telaLista(tela, curso) {
+  const { titulo, licoes } = CURSOS[curso];
+  const feitas = licoes.filter(l => feita(l.id)).length;
   tela.innerHTML = `${subAbas('aprender')}
-    <h1>Aprender violão</h1>
-    <p>Do zero até tocar na missa. Cada lição tem desenho, som e um exercício. <span class="suave">${feitas} de ${LICOES.length} feitas.</span></p>
-    <div class="ap-lista">${LICOES.map((l, i) => `<a class="cartao ap-item ${feita(l.id) ? 'feita' : ''}" href="#/aprender/${l.id}">
+    <div class="ap-cursos" role="group" aria-label="Instrumento">${Object.entries(CURSOS).map(([c, x]) => `<a class="btn ${c === curso ? 'primario' : ''}" href="#/aprender/${c}" ${c === curso ? 'aria-current="page"' : ''}>${x.nome}</a>`).join('')}</div>
+    <h1>${titulo}</h1>
+    <p>Do zero até tocar na missa. Cada lição tem desenho, som e exercício. <span class="suave">${feitas} de ${licoes.length} feitas.</span></p>
+    ${curso === 'teclado' ? '<p class="pequeno suave">Serve para teclado, piano e órgão. O teclado da tela toca e confere; vale a pena repetir no seu instrumento.</p>' : ''}
+    <div class="ap-lista">${licoes.map((l, i) => `<a class="cartao ap-item ${feita(l.id) ? 'feita' : ''}" href="#/aprender/${l.id}">
       <span class="ap-n">${feita(l.id) ? '✓' : i + 1}</span><span><span class="ap-etiqueta ${l.tipo}">${ETIQUETA[l.tipo]}</span><br><b>${esc(l.titulo)}</b><br><span class="pequeno suave">${esc(l.resumo)}</span></span></a>`).join('')}</div>
     <a class="cartao ap-item ap-ir-treino" href="#/treino"><span class="ap-n"><svg class="ic" aria-hidden="true"><use href="#i-relogio"/></svg></span><span><b>Treino</b><br><span class="pequeno suave">Depois das lições: treinos com nota (ruim, bom, excelente) que mostram onde você precisa treinar mais.</span></span></a>
     <p class="pequeno suave">O progresso fica salvo neste aparelho (e na sua conta, se você entrou nela em Ajustes).</p>`;
 }
 
-const botaoSom = (notas, texto, modo = 'junto') => `<button class="btn peq" data-som="${notas.join(',')}" data-modo="${modo}">${texto}</button>`;
-
 const CONTEUDO = {
+  ...CONTEUDO_VIOLAO_2,
+  ...CONTEUDO_TECLADO,
   conhecer: () => `
     <section class="cartao"><h2>As partes</h2>${svgCorpoViolao()}
       <p>As <b>tarraxas</b>, na cabeça, esticam ou afrouxam as cordas: é com elas que se afina. A <b>pestana</b> é a peça onde as cordas
@@ -432,11 +431,9 @@ const CONTEUDO = {
 function resumoCantos(aprendidos) {
   const todos = cantosPossiveis(PRIMEIROS.map(a => a.nome));
   const ja = aprendidos.length >= 2 ? cantosPossiveis(aprendidos) : [];
-  // exemplos variados: os que já estão no tom certo primeiro, espalhados pelo alfabeto
-  const base = (ja.length ? ja : todos), passo = Math.max(1, Math.floor(base.length / 8));
-  const lista = [...base.filter(x => !x.s), ...base.filter(x => x.s)].filter((x, i) => i % passo === 0).slice(0, 8);
+  const lista = exemplosDeCantos(ja.length ? ja : todos);
   return `<p>Com estes 7 acordes dá para tocar <b>${todos.length} cantos do acervo</b> (mudando o tom pelo app quando precisar, e com 7ª, 9ª… na forma simples)${aprendidos.length >= 2 ? `; com os ${aprendidos.length} que você já tocou, <b>${ja.length}</b>` : ''}.</p>
-    ${lista.length ? `<p class="pequeno">${ja.length ? 'Você já consegue' : 'Por exemplo'}: ${lista.map(x => `<a href="#/musica/${encodeURIComponent(x.m.chave)}">${esc(x.m.nome)}</a>${x.s && x.tom ? ` <span class="suave">(em ${esc(x.tom)})</span>` : ''}`).join(' · ')}</p>` : ''}`;
+    ${lista.length ? `<p class="pequeno">${ja.length ? 'Você já consegue' : 'Por exemplo'}: ${lista.map(linkCanto).join(' · ')}</p>` : ''}`;
 }
 function ligarPrimeiros(tela, marcarBotao) {
   tela.querySelectorAll('[data-testar]').forEach(b => b.onclick = () => {
@@ -450,4 +447,15 @@ function ligarPrimeiros(tela, marcarBotao) {
     });
   });
 }
-const GERADORES = { conhecer: perguntasConhecer, afinar: perguntasAfinar, 'ler-desenho': perguntasLerDesenho };
+// pestana: os mesmos testes pelo microfone dos primeiros acordes
+function ligarTestes(tela) {
+  tela.querySelectorAll('[data-testar]').forEach(b => b.onclick = () => {
+    const nome = b.dataset.testar, sec = b.closest('.ap-acorde');
+    pararLevada();
+    testarAcorde(nome, sec.querySelector('.ap-teste'), () => {
+      const p = progresso(); p.acordes ||= {}; p.acordes[nome] = true; salvarPrefs();
+      sec.classList.add('feito'); sec.querySelector('.ap-selo').textContent = '✓';
+    });
+  });
+}
+const GERADORES = { conhecer: perguntasConhecer, afinar: perguntasAfinar, 'ler-desenho': perguntasLerDesenho, ...GERADORES_VIOLAO_2, ...GERADORES_TECLADO };

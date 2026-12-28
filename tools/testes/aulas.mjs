@@ -1,0 +1,52 @@
+// Contas das aulas: notas que o microfone aceita (teclado), batida no tempo, inversões e campo harmônico.
+import assert from 'node:assert';
+globalThis.document = { addEventListener() {}, querySelector: () => null, querySelectorAll: () => [] };
+globalThis.localStorage = { getItem: () => null, setItem() {} };
+globalThis.window = { addEventListener() {} };
+globalThis.addEventListener = () => {};
+globalThis.location = { protocol: 'http:', port: '', origin: '', hash: '' };
+const { avaliarNotas, notasSoando } = await import('../../app/js/conferir-notas.js');
+const { notaBatidas } = await import('../../app/js/treino-extra.js');
+const { inversoes, pcsDe, conferirTeclas, TODOS_TECLADO } = await import('../../app/js/licoes-teclado.js');
+const { campoHarmonico, dedosParados } = await import('../../app/js/licoes-violao.js');
+
+// espectro por semitom de notas com os harmônicos de um piano (a medida é a raiz da amplitude)
+const HARM = [[0, 1], [12, .55], [19, .32], [24, .18], [28, .12], [31, .07]];
+const espectro = notas => {
+  const amp = new Float32Array(65);
+  for (const n of notas) for (const [d, a] of HARM) { const i = n + d - 36; if (i >= 0 && i < 65) amp[i] += a; }
+  return amp.map(Math.sqrt);
+};
+assert.deepStrictEqual(notasSoando(espectro([60])).map(n => n.midi), [60], 'um Dó sozinho é só Dó');
+assert.ok(!avaliarNotas(espectro([60]), [0, 4, 7]).ok, 'um Dó sozinho não é Dó maior');
+let casos = 0;
+for (const nome of TODOS_TECLADO) {
+  for (const v of inversoes(nome)) {
+    assert.ok(v.notas[0] >= 60 && v.notas.at(-1) <= 83, `${nome} inversão ${v.k} fora do teclado`);
+    assert.ok(conferirTeclas(nome, v.notas, v.baixo).ok, `${nome} inversão ${v.k} na tela`);
+    for (const notas of [v.notas, [36 + 12 + pcsDe(nome)[0], ...v.notas]]) {
+      const baixo = notas.length === v.notas.length ? v.baixo : null;
+      const r = avaliarNotas(espectro(notas), pcsDe(nome), baixo);
+      assert.ok(r.ok, `${nome} inversão ${v.k}: ${r.problema?.texto}`);
+      casos++;
+    }
+    const outro = (v.baixo + 1) % 12;
+    assert.ok(!avaliarNotas(espectro(v.notas), pcsDe(nome), outro).ok, 'baixo errado é recusado');
+  }
+}
+assert.ok(!avaliarNotas(espectro([60, 63, 67]), [0, 4, 7]).ok, 'Cm não passa por C');
+assert.ok(!avaliarNotas(espectro([60, 64, 67, 70]), [0, 4, 7]).ok, 'C7 não passa por C');
+
+const batidas = Array.from({ length: 16 }, (_, k) => 2 + k * (60 / 90));
+assert.strictEqual(Math.round(notaBatidas(batidas, batidas.map(b => b + 0.01)).nota), 100);
+assert.strictEqual(Math.round(notaBatidas(batidas, batidas.map(b => b + 0.12)).nota), 100, 'atraso fixo do aparelho é descontado');
+assert.ok(notaBatidas(batidas, batidas.map((b, i) => b + (i % 2 ? 0.1 : -0.1))).nota < 50);
+assert.ok(notaBatidas(batidas, []).nota === 0);
+assert.ok(notaBatidas(batidas, batidas.slice(0, 8)).nota < 55);
+
+assert.deepStrictEqual(campoHarmonico('C'), ['C', 'Dm', 'Em', 'F', 'G7', 'Am']);
+assert.deepStrictEqual(campoHarmonico('F'), ['F', 'Gm', 'Am', 'Bb', 'C7', 'Dm']);
+assert.deepStrictEqual(campoHarmonico('D'), ['D', 'Em', 'F#m', 'G', 'A7', 'Bm']);
+assert.deepStrictEqual(campoHarmonico('E'), ['E', 'F#m', 'G#m', 'A', 'B7', 'C#m']);
+assert.deepStrictEqual(dedosParados('Am', 'C').map(x => x.dedo).sort(), [1, 2]);
+console.log(`ok: aulas (${casos} acordes pelo espectro)`);
