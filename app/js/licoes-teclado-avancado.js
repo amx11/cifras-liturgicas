@@ -3,7 +3,7 @@ import { analisarAcorde } from './instrumentos.js';
 import { htmlLevada } from './levada.js';
 import { botaoSom, embaralhar, opcoesCom, IC_PLAY } from './aprender-comum.js';
 import { teclado, ligarTeclas, caixaToque, cartoesAcordes, levadaTeclado, PT } from './licoes-teclado.js';
-import { conteudoHarmonia, perguntasHarmonia, conteudoPartitura, perguntasPauta, pauta } from './teoria.js';
+import { conteudoHarmonia, perguntasHarmonia } from './teoria.js';
 
 const int = 'Intermediário', adv = 'Avançado';
 export const LICOES_TECLADO_AV = [
@@ -14,7 +14,6 @@ export const LICOES_TECLADO_AV = [
   { id: 'tec-aberto', nivel: adv, tipo: 'pratica', titulo: 'Acordes abertos', resumo: 'Menos notas, mais espaço: a 3ª e a 7ª, e a sequência ii–V–I.' },
   { id: 'tec-melodia', nivel: adv, tipo: 'pratica', titulo: 'Melodia e acordes', resumo: 'A melodia na ponta da mão direita, com o acorde por baixo.' },
   { id: 'tec-harmonia', nivel: adv, tipo: 'teoria', titulo: 'Harmonia', resumo: 'Dominantes de passagem, substituições, diminutos e mudança de tom.' },
-  { id: 'tec-partitura', nivel: adv, tipo: 'teoria', titulo: 'Leitura de partitura', resumo: 'Claves de Sol e de Fá, notas e figuras.' },
 ];
 
 const NOTAS = ['Dó', 'Dó#', 'Ré', 'Ré#', 'Mi', 'Fá', 'Fá#', 'Sol', 'Sol#', 'Lá', 'Lá#', 'Si'];
@@ -112,7 +111,6 @@ export const CONTEUDO_TECLADO_AV = {
     <section class="cartao">${MELODIA.map(([ac, m]) => { const v = comMelodia(ac, m); return `<p><b>${ac}</b> <span class="suave">· melodia em ${NOTAS[m % 12]}</span></p>${teclado({ lo: 60, hi: 83, md: v, toque: false })}`; }).join('')}
       <button class="btn peq primario" data-seq-tec="${MELODIA.map(([ac, m]) => [48 + analisarAcorde(ac).raiz, ...comMelodia(ac, m)].join('+')).join(',')}">${IC_PLAY}Ouvir a frase</button></section>${exercicio}`,
   'tec-harmonia': () => `${conteudoHarmonia()}${exercicio}`,
-  'tec-partitura': () => `${conteudoPartitura(true)}<section class="cartao"><h2>Jogo: leia e toque</h2><div data-ler></div></section>${exercicio}`,
 };
 
 export const GERADORES_TECLADO_AV = {
@@ -138,7 +136,6 @@ export const GERADORES_TECLADO_AV = {
     { texto: 'A nota da melodia deve ficar…', ...opcoesCom('Em cima, a mais aguda', ['Em cima, a mais aguda', 'No baixo', 'No meio']), porque: 'O ouvido segue a nota mais aguda.' },
   ],
   'tec-harmonia': perguntasHarmonia,
-  'tec-partitura': perguntasPauta(['sol', 'fa']),
 };
 
 // jogos no teclado da tela
@@ -179,13 +176,5 @@ export function ligarTecladoAv(tela, id, marcarFeita, tocar) {
     total: () => 8,
     certo: (e, i, m) => m % 12 === (e.base + MAIOR[i]) % 12,
     proximoTexto: (e, i) => `<p><b>Escala de ${e.tom} maior: toque a ${i + 1}ª nota.</b></p>`,
-  });
-  const ler = tela.querySelector('[data-ler]');
-  if (ler) jogo(ler, {
-    lo: 48, hi: 83,
-    pedido: () => embaralhar([60, 62, 64, 65, 67, 69, 71, 72, 74, 76]).slice(0, 6),
-    total: v => v.length,
-    certo: (v, i, m) => m === v[i],
-    proximoTexto: (v, i) => `${pauta([v[i]])}<p><b>Toque esta nota, na altura certa (${i + 1} de ${v.length}).</b></p>`,
   });
 }

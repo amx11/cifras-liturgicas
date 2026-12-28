@@ -84,3 +84,22 @@ for (const [nome] of CORES) {
   for (const p of analisarAcorde(nome).pcs) assert.ok(soa.has(p), `${nome}: falta a nota ${p}`);
 }
 console.log('ok: intermediário e avançado');
+
+// aprendendo uma música: acordes lidos da cifra e tom mais fácil
+const { acordesDaMusica, melhorTom } = await import('../../app/js/licoes-musica.js');
+assert.deepStrictEqual(acordesDaMusica('[C]Can[G7]tai [G7]ao [(Am)]Se[F G]nhor [refrão] [/B]a'), ['C', 'G7', 'Am', 'F', 'G']);
+assert.strictEqual(melhorTom(['C', 'G', 'Am'], 'violao'), 0);
+assert.strictEqual(melhorTom(['Eb', 'Bb', 'Ab', 'Cm'], 'violao') !== 0, true);
+console.log('ok: aprendendo uma música');
+
+// ler partitura: posição na pauta e desenho sem coordenada quebrada
+const { desenhar, posicaoNaPauta, AULAS_PARTITURA } = await import('../../app/js/licoes-partitura.js');
+assert.strictEqual(posicaoNaPauta(64) + 2, posicaoNaPauta(67));
+assert.strictEqual(posicaoNaPauta(66, '#'), posicaoNaPauta(65));
+assert.strictEqual(posicaoNaPauta(70, 'b'), posicaoNaPauta(71));
+for (const clave of ['sol', 'fa']) {
+  const svg = desenhar([{ m: 60, d: 4 }, { m: 66, ac: '#', d: 0.5 }, { barra: true }, { pausa: true, d: 1 }], { clave, armadura: ['b', 2], compasso: 3 });
+  assert.ok(!/NaN|undefined/.test(svg));
+}
+assert.strictEqual(AULAS_PARTITURA('violao').length, 8);
+console.log('ok: ler partitura');
