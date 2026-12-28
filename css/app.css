@@ -1106,3 +1106,32 @@ details.arquivadas > summary { cursor: pointer; font-family: var(--fonte-titulo,
 .me-luzes span.agora { background: var(--primaria); }
 .pr-barra { height: 10px; border-radius: 6px; background: rgba(127, 127, 127, .25); overflow: hidden; }
 .pr-barra div { height: 100%; background: var(--primaria); }
+/* Tocar junto */
+.tj-painel { position: sticky; top: 50px; z-index: 4; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 14px; }
+.tj-agora { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.tj-agora > b { font-size: 2.2rem; color: var(--acorde); }
+.tj-agora .diag { width: 92px; height: auto; }
+.tj-agora .tk-rolar { max-width: 190px; }
+.tj-agora .tk { min-width: 0 !important; width: 100%; height: auto; }
+.tj-depois { text-align: right; display: flex; flex-direction: column; align-items: flex-end; }
+.tj-depois b { font-size: 1.3rem; }
+.tj-depois .me-luzes { margin: 6px 0 0; gap: 6px; }
+.tj-depois .me-luzes span { width: 10px; height: 10px; }
+.tj-controles { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin: 10px 0; }
+.tj-controles .barra, .tj-controles p { flex-basis: 100%; margin: 0; }
+.tj-controles [hidden] { display: none; }
+.tj-trecho { margin: 0 0 18px; }
+.tj-trecho.refrao { border-left: 4px solid var(--primaria); padding-left: 10px; }
+.tj-trecho p { margin: 0 0 6px; }
+.tj-seg { display: inline-block; vertical-align: bottom; white-space: pre-wrap; font-size: 1.05rem; }
+.tj-ac { display: block; width: max-content; min-width: 1ch; border: 0; border-radius: 6px; background: none; padding: 2px 4px 2px 0; font: inherit; font-weight: 700; color: var(--acorde); cursor: pointer; scroll-margin: 220px; }
+.tj-ac small { font-size: .65rem; margin-left: 2px; opacity: .75; }
+.tj-ac.agora { background: var(--primaria); color: var(--primaria-texto); padding: 2px 6px; }
+.tj-ac.vazio { cursor: default; }
+/* Praticar hoje */
+.hj ol { list-style: none; margin: 0; padding: 0; }
+.hj li a { display: flex; align-items: center; gap: 12px; padding: 8px 0; color: inherit; text-decoration: none; }
+.hj li + li { border-top: 1px solid rgba(127, 127, 127, .25); }
+.hj li.feito b { opacity: .6; }
+.hj h2 { margin-top: 0; }
+.hj .ap-n { flex: 0 0 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; color: var(--primaria); background: rgba(127, 127, 127, .16); }
