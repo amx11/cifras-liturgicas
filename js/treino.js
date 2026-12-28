@@ -8,6 +8,7 @@ import { esc } from './ui.js';
 import { svgViolao, formaViolao } from './instrumentos.js';
 import { subAbas, microfoneParaTela, pararAprender, perguntasLerDesenho, PRIMEIROS } from './aprender.js';
 import { criarConferidor } from './conferir-acorde.js';
+import { TREINOS_EXTRA, telaExtra, pararExtra, nomeItemExtra, acaoItemExtra } from './treino-extra.js';
 
 export const TREINOS = [
   { id: 'troca', icone: '', titulo: 'Troca de acordes', mic: true,
@@ -20,6 +21,7 @@ export const TREINOS = [
     resumo: '10 perguntas sobre desenhos de acordes: dedos, cordas soltas, × e quantas cordas tocam.',
     criterio: 'Certa em até 10 s = 100 · certa mais devagar = 75 · errada = 0.' },
 ];
+const todosTreinos = () => [...TREINOS, ...TREINOS_EXTRA];
 const EXTRAS = ['Dm', 'E7', 'A7', 'D7', 'B7', 'G7', 'C7', 'F', 'Bm'];
 const NOME_TIPO = { corda: 'Ler o desenho: o que cada corda faz', dedo: 'Ler o desenho: qual dedo', quantas: 'Ler o desenho: quantas cordas tocam' };
 
@@ -46,6 +48,8 @@ function registrarSessao(treino, nota) {
   salvarPrefs();
 }
 const nomeItem = id => {
+  const extra = nomeItemExtra(id);
+  if (extra) return extra;
   const [t, v] = id.split(':');
   if (t === 'troca') return `Troca ${v.replace('>', ' → ')}`;
   if (t === 'limpo') return `Acorde ${v} limpo`;
@@ -53,6 +57,8 @@ const nomeItem = id => {
 };
 // o que fazer com um item fraco
 const acoesItem = id => {
+  const extra = acaoItemExtra(id);
+  if (extra) return extra;
   const [t, v] = id.split(':');
   if (t === 'troca') return `<a class="btn peq primario" href="#/treino/troca?${encodeURIComponent(v.replace('>', ','))}">Treinar essa troca</a>`;
   if (t === 'limpo') return `<a class="btn peq primario" href="#/treino/limpo?${encodeURIComponent(v)}">Treinar o ${esc(v)}</a> <a class="btn peq" href="#/aprender/primeiros-acordes">Rever a lição</a>`;
@@ -63,12 +69,13 @@ let sessao = null;   // { timer, conf, mic }
 export function pararTreino() {
   if (sessao) { clearInterval(sessao.timer); try { if (sessao.conf) sessao.mic?.fonte.disconnect(sessao.conf.analisador); } catch { /* já desligado */ } }
   sessao = null;
+  pararExtra();
   pararAprender();
 }
 
 export function telaTreino(tela, id = null, consulta = '') {
   pararTreino();
-  const t = TREINOS.find(x => x.id === id);
+  const t = todosTreinos().find(x => x.id === id);
   if (!t) return painel(tela);
   const pedido = decodeURIComponent(consulta || '').split(',').map(s => s.trim()).filter(s => s && formaViolao(s));
   tela.innerHTML = `${subAbas('treino')}
@@ -77,6 +84,7 @@ export function telaTreino(tela, id = null, consulta = '') {
     <p>${esc(t.resumo)}</p><p class="pequeno suave">${esc(t.criterio)}</p>
     <div id="tr-area"></div>`;
   const area = tela.querySelector('#tr-area');
+  if (TREINOS_EXTRA.includes(t)) return telaExtra(area, t, { registrarItem, registrarSessao, resultado, selo, notaTempo });
   if (t.id === 'desenho') return treinoDesenho(area);
   escolherAcordes(area, t, pedido);
 }
@@ -96,7 +104,7 @@ function painel(tela) {
       : algum ? '<section class="cartao tr-agora"><h2>Tudo excelente!</h2><p>Inclua acordes novos nos treinos (D7, F, Bm…).</p></section>'
       : '<section class="cartao tr-agora"><h2>Comece por aqui</h2><p>Ainda sem notas. Comece pelo <a href="#/treino/desenho">Ler o desenho</a> (sem microfone) e depois o <a href="#/treino/limpo">Acorde limpo</a>.</p></section>'}
     <h2>Seu desempenho</h2>
-    <div class="tr-lista">${TREINOS.map(t => {
+    <div class="tr-lista">${todosTreinos().map(t => {
       const s = d.sessoes[t.id] || [], ult = s.at(-1)?.n, melhor = s.length ? Math.max(...s.map(x => x.n)) : null;
       const subiu = s.length >= 2 ? s.at(-1).n - s[0].n : 0;
       return `<section class="cartao tr-cartao">

@@ -130,7 +130,8 @@ export function painelCifra(m, { tomAlvo, aoMudarTom, compacto = false } = {}) {
       const inst = estado.prefs.instrumento || 'violao';
       modal(`<div class="barra" style="justify-content:space-between;margin-top:0"><b>${esc(nome)}</b><button class="btn peq" data-fechar>Fechar</button></div>
         ${diagramas(seq.includes(nome) ? seq : [nome], inst, nome)}
-        ${inst === 'violao' ? '<p class="pequeno"><a href="#/aprender/ler-desenho" data-fechar>Como ler este desenho</a> · <a href="#/aprender" data-fechar>Aprender violão</a></p>' : ''}
+        ${inst === 'violao' ? '<p class="pequeno"><a href="#/aprender/ler-desenho" data-fechar>Como ler este desenho</a> · <a href="#/aprender/violao" data-fechar>Aprender violão</a></p>' : ''}
+        ${inst === 'teclado' || inst === 'orgao' ? '<p class="pequeno"><a href="#/aprender/teclado" data-fechar>Aprender teclado</a></p>' : ''}
         <p class="pequeno suave">Escolha o instrumento em “Acordes no:”, em cima da cifra.</p>`);
       return;
     }
