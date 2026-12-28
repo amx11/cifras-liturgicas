@@ -105,6 +105,31 @@ export function tocarAcorde(notas, instrumento = 'violao', modo = 'junto') {
   });
 }
 
+// ---------- levadas das lições: tocar em hora marcada ----------
+export function contextoAudio() { iniciar(); return ctx; }
+export function pararSom() { if (ctx) parar(); }
+// notas tocadas a partir de `quando` (relógio do áudio), uma atrás da outra com `espalha` segundos entre elas.
+// amortecer: cala o que ainda soa naquele instante (a mão voltando às cordas / o pedal trocando)
+export function agendar(notas, instrumento, quando, { espalha = 0.012, dur = 1.2, vol, amortecer = false } = {}) {
+  iniciar();
+  if (amortecer) for (const { ganho } of tocando) ganho.gain.setTargetAtTime(0, quando, 0.03);
+  notas.forEach((m, i) => {
+    if (instrumento === 'violao') corda(m, quando + i * espalha, vol);
+    else tecla(m, quando + i * espalha, instrumento === 'orgao' ? 'orgao' : 'piano', dur);
+  });
+}
+// estalo do metrônomo (o 1º tempo do compasso é mais agudo)
+export function clique(quando, forte = false) {
+  iniciar();
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.frequency.value = forte ? 1600 : 1000;
+  g.gain.setValueAtTime(0, quando); g.gain.linearRampToValueAtTime(forte ? 0.22 : 0.12, quando + 0.002);
+  g.gain.setTargetAtTime(0, quando + 0.004, 0.012);
+  o.connect(g).connect(saida);
+  o.start(quando); o.stop(quando + 0.08);
+  guardar(o, g);
+}
+
 // botões em qualquer tela (cartões dos acordes, janelinha do acorde)
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-ouvir-acorde]');
