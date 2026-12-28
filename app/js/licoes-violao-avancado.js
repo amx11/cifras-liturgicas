@@ -3,7 +3,7 @@ import { svgViolao, formaViolao, analisarAcorde } from './instrumentos.js';
 import { tocarAcorde } from './som-acorde.js';
 import { htmlLevada } from './levada.js';
 import { botaoSom, notasDaForma, passoAPasso, embaralhar, opcoesCom, ABERTAS, IC_PLAY } from './aprender-comum.js';
-import { braco, tablatura, midiDaTab, conteudoHarmonia, perguntasHarmonia, conteudoPartitura, perguntasPauta } from './teoria.js';
+import { braco, tablatura, midiDaTab, conteudoHarmonia, perguntasHarmonia } from './teoria.js';
 
 const int = 'Intermediário', adv = 'Avançado';
 export const LICOES_VIOLAO_AV = [
@@ -15,7 +15,6 @@ export const LICOES_VIOLAO_AV = [
   { id: 'v-escalas', nivel: adv, tipo: 'pratica', titulo: 'Escalas no braço', resumo: 'Escala maior e pentatônica, e achar qualquer nota no braço.' },
   { id: 'v-melodia', nivel: adv, tipo: 'pratica', titulo: 'Melodia com acompanhamento', resumo: 'Tocar a melodia e o baixo ao mesmo tempo.' },
   { id: 'v-harmonia', nivel: adv, tipo: 'teoria', titulo: 'Harmonia', resumo: 'Dominantes de passagem, substituições, diminutos e mudança de tom.' },
-  { id: 'v-partitura', nivel: adv, tipo: 'teoria', titulo: 'Leitura de partitura', resumo: 'A pauta, a clave de Sol, as notas e as figuras.' },
 ];
 
 // ---------- pestana móvel ----------
@@ -165,7 +164,6 @@ export const CONTEUDO_VIOLAO_AV = {
       <p class="pequeno suave">Para tirar a melodia de um canto do acervo, abra-o e use “Escutar melodia” no menu Mais.</p></section>
     <section class="cartao">${MELODIAS.map(cartaoTab).join('')}</section>${exercicio}`,
   'v-harmonia': () => `${conteudoHarmonia()}${exercicio}`,
-  'v-partitura': () => `${conteudoPartitura(false)}${exercicio}`,
 };
 
 export const GERADORES_VIOLAO_AV = {
@@ -198,7 +196,6 @@ export const GERADORES_VIOLAO_AV = {
     { texto: 'Quando tocar o baixo junto?', ...opcoesCom('No tempo forte', ['No tempo forte', 'Em toda nota', 'Só no fim']), porque: 'O baixo marca o compasso sem pesar.' },
   ],
   'v-harmonia': perguntasHarmonia,
-  'v-partitura': perguntasPauta(['sol']),
 };
 
 // "ache a nota no braço"

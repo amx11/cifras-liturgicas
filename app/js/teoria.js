@@ -1,49 +1,6 @@
-// Peças dos níveis intermediário e avançado, comuns a violão e teclado: pauta (partitura), tablatura, braço do
-// violão e harmonia
+// Peças dos níveis intermediário e avançado, comuns a violão e teclado: tablatura, braço do violão e harmonia
 import { transporAcorde } from './cifra.js';
 import { ABERTAS, embaralhar, opcoesCom } from './aprender-comum.js';
-
-// ---------- pauta ----------
-const LETRAS = ['Dó', 'Ré', 'Mi', 'Fá', 'Sol', 'Lá', 'Si'];
-const GRAU = { 0: 0, 2: 1, 4: 2, 5: 3, 7: 4, 9: 5, 11: 6 };   // só notas naturais
-const posicao = m => (Math.floor(m / 12) - 1) * 7 + GRAU[m % 12];
-export const nomeNatural = m => LETRAS[GRAU[m % 12]];
-const LINHA_DE_BAIXO = { sol: posicao(64), fa: posicao(43) };   // Mi4 na clave de Sol; Sol2 na de Fá
-export function pauta(midis, clave = 'sol') {
-  const base = LINHA_DE_BAIXO[clave], y = p => 62 - (p - base) * 5, L = 70 + midis.length * 30;
-  const linhas = [0, 2, 4, 6, 8].map(k => `<line x1="4" y1="${y(base + k)}" x2="${L - 4}" y2="${y(base + k)}" class="pt-linha"/>`);
-  // a clave: o laço gira na linha do Sol (2ª) e os dois pontos abraçam a linha do Fá (4ª)
-  const desenho = clave === 'sol'
-    ? `<path class="pt-clave" d="M22 74c-6 4-11-3-6-6 M22 74c3 0 4-4 3-9L19 26c-2-9 3-17 6-14 3 4 1 12-5 18-8 7-13 13-10 21 3 9 19 8 19-2 0-8-12-10-14-2-1 4 2 7 5 7"/>`
-    : `<path class="pt-clave" d="M12 34c2-9 18-9 18 3 0 13-10 20-19 24"/><circle cx="12" cy="34" r="3.5"/><circle cx="36" cy="27" r="2"/><circle cx="36" cy="37" r="2"/>`;
-  const notas = midis.map((m, i) => {
-    const p = posicao(m), x = 62 + i * 30, extra = [];
-    for (let k = base - 2; k >= p; k -= 2) extra.push(k);
-    for (let k = base + 10; k <= p; k += 2) extra.push(k);
-    const sobe = p < base + 4;
-    return `${extra.map(k => `<line x1="${x - 9}" y1="${y(k)}" x2="${x + 9}" y2="${y(k)}" class="pt-linha"/>`).join('')}
-      <ellipse cx="${x}" cy="${y(p)}" rx="5.8" ry="4.4" class="pt-nota"/><line x1="${sobe ? x + 5.4 : x - 5.4}" y1="${y(p)}" x2="${sobe ? x + 5.4 : x - 5.4}" y2="${y(p) + (sobe ? -28 : 28)}" class="pt-haste"/>`;
-  });
-  return `<svg viewBox="0 -4 ${L} 100" style="max-width:${L * 2}px" class="pauta" role="img" aria-label="Pauta com clave de ${clave === 'sol' ? 'Sol' : 'Fá'}">${linhas.join('')}${desenho}${notas.join('')}</svg>`;
-}
-const NATURAIS = { sol: [60, 62, 64, 65, 67, 69, 71, 72, 74, 76, 77, 79], fa: [43, 45, 47, 48, 50, 52, 53, 55, 57, 59, 60] };
-export const perguntasPauta = claves => () => Array.from({ length: 8 }, (_, i) => {
-  const clave = claves[i % claves.length], m = NATURAIS[clave][Math.floor(Math.random() * NATURAIS[clave].length)];
-  return { svg: pauta([m], clave), texto: `Que nota é esta, na clave de ${clave === 'sol' ? 'Sol' : 'Fá'}?`, ...opcoesCom(nomeNatural(m), LETRAS),
-    porque: `É ${nomeNatural(m)}.` };
-});
-export const conteudoPartitura = comFa => `
-  <section class="cartao"><h2>A pauta</h2>
-    <p>São cinco linhas. Quanto mais alto a bolinha, mais agudo o som. Cada linha e cada espaço é uma nota, na ordem Dó Ré Mi Fá Sol Lá Si.
-    Notas mais altas ou mais baixas usam <b>linhas suplementares</b>.</p>
-    <p><b>Clave de Sol</b>: a 2ª linha (de baixo para cima) é o Sol. O Dó central fica numa linha suplementar, embaixo.</p>
-    ${pauta([60, 62, 64, 65, 67, 69, 71, 72])}
-    ${comFa ? `<p><b>Clave de Fá</b> (mão esquerda): a 4ª linha é o Fá. O Dó central fica numa linha suplementar, em cima.</p>${pauta([48, 50, 52, 53, 55, 57, 59, 60], 'fa')}` : '<p class="pequeno suave">O violão lê na clave de Sol e soa uma oitava abaixo do que está escrito.</p>'}
-    <p class="pequeno">Para decorar na clave de Sol: nas linhas, <b>Mi Sol Si Ré Fá</b>; nos espaços, <b>Fá Lá Dó Mi</b>.</p></section>
-  <section class="cartao"><h2>As figuras</h2><ul>
-    <li><b>Semibreve</b> (oval vazia, sem haste): 4 tempos.</li><li><b>Mínima</b> (vazia, com haste): 2 tempos.</li>
-    <li><b>Semínima</b> (cheia, com haste): 1 tempo.</li><li><b>Colcheia</b> (com um colchete): meio tempo.</li></ul>
-    <p class="pequeno suave">No app, muitos cantos têm a partitura: abra o canto e, no menu Mais, toque em “Partitura” para ler junto com “Escutar melodia”.</p></section>`;
 
 // ---------- tablatura ----------
 // notas: [corda 1..6, casa] ou [[corda, casa], ...] tocadas juntas

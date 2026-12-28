@@ -1077,3 +1077,19 @@ details.arquivadas > summary { cursor: pointer; font-family: var(--fonte-titulo,
 .br-num { font-size: 8px; font-weight: 700; fill: #111; font-family: system-ui, sans-serif; }
 .br-bola.forte + .br-num { fill: var(--primaria-texto); }
 .br-alvo { fill: transparent; cursor: pointer; }
+/* Aprendendo uma música */
+.ap-ir-musica { margin-bottom: 10px; }
+#am-busca { width: 100%; }
+.am-acordes { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); margin-bottom: 12px; }
+.am-acorde { min-width: 0; }
+.am-troca { margin-bottom: 12px; }
+.am-ok { color: var(--primaria); font-weight: 700; }
+.am-passo.feito { border-color: var(--primaria); }
+/* Ler partitura */
+.pauta ellipse.pt-vazia { fill: none; stroke: var(--texto); stroke-width: 1.8; }
+.pt-traco { fill: none; stroke: var(--texto); stroke-width: 1.8; stroke-linecap: round; }
+.pauta .pt-sinal { font-size: 15px; fill: var(--texto); }
+.pauta .pt-compasso { font-size: 20px; font-weight: 700; fill: var(--texto); font-family: serif; text-anchor: middle; }
+.pt-opcoes { display: grid; gap: 8px; }
+.pt-opcoes .btn { display: block; width: 100%; min-width: 0; }
+.ap-opcoes .pauta, .pt-opcoes .pauta { pointer-events: none; }
