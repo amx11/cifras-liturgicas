@@ -7,6 +7,8 @@ import { svgViolao, formaViolao, dedosDaForma, analisarAcorde } from './instrume
 import { tocarAcorde } from './som-acorde.js';
 import { criarConferidor } from './conferir-acorde.js';
 import { avaliarNotas } from './conferir-notas.js';
+import { LICOES_VIOLAO_AV, CONTEUDO_VIOLAO_AV, GERADORES_VIOLAO_AV, levadasViolaoAv, ligarViolaoAv, pararSequencia } from './licoes-violao-avancado.js';
+import { LICOES_TECLADO_AV, CONTEUDO_TECLADO_AV, GERADORES_TECLADO_AV, levadasTecladoAv, ligarTecladoAv, pararSequenciaTeclado } from './licoes-teclado-avancado.js';
 import { pararSom } from './som-acorde.js';
 import { ligarLevadas, pararLevada } from './levada.js';
 import { CORDAS, botaoSom, notasDaForma, passoAPasso, embaralhar, opcoesCom, cantosPossiveis, exemplosDeCantos, linkCanto } from './aprender-comum.js';
@@ -19,10 +21,11 @@ export const LICOES = [
   { id: 'ler-desenho', tipo: 'teoria', titulo: 'Como ler o desenho do acorde', resumo: 'Cordas, casas, bolinhas, números dos dedos, ○, × e pestana.' },
   { id: 'primeiros-acordes', tipo: 'pratica', titulo: 'Primeiros acordes', resumo: 'Em, Am, E, A, D, G e C — e o app escuta se saiu certo.' },
   ...LICOES_VIOLAO_2,
+  ...LICOES_VIOLAO_AV,
 ];
 const CURSOS = {
   violao: { nome: 'Violão', titulo: 'Aprender violão', licoes: LICOES },
-  teclado: { nome: 'Teclado', titulo: 'Aprender teclado', licoes: LICOES_TECLADO },
+  teclado: { nome: 'Teclado', titulo: 'Aprender teclado', licoes: [...LICOES_TECLADO, ...LICOES_TECLADO_AV] },
 };
 export const ETIQUETA = { teoria: 'Teoria', pratica: 'Prática' };
 export const PRIMEIROS = [
@@ -37,6 +40,8 @@ export const PRIMEIROS = [
 let microfone = null;   // { stream, ctx, conferidor, timer }
 export function pararAprender() {
   pararLevada();
+  pararSequencia();
+  pararSequenciaTeclado();
   pararSom();
   if (!microfone) return;
   clearInterval(microfone.timer);
@@ -312,9 +317,13 @@ export function telaAprender(tela, id = null) {
   const ex = tela.querySelector('[data-exercicio]');
   if (ex) montarExercicio(ex, GERADORES[licao.id], marcarFeita);
   if (licao.id === 'primeiros-acordes') ligarPrimeiros(tela, marcarBotao);
-  if (licao.id === 'pestana' || licao.id === 'setimas') ligarTestes(tela);
-  if (curso === 'violao') ligarLevadas(tela, levadasViolao());
-  else { ligarLevadas(tela, levadasTeclado()); ligarTeclado(tela, licao.id, marcarFeita, testarTeclas); }
+  if (licao.id !== 'primeiros-acordes') ligarTestes(tela);
+  if (curso === 'violao') { ligarLevadas(tela, { ...levadasViolao(), ...levadasViolaoAv() }); ligarViolaoAv(tela, licao.id, marcarFeita); }
+  else {
+    ligarLevadas(tela, { ...levadasTeclado(), ...levadasTecladoAv() });
+    ligarTeclado(tela, licao.id, marcarFeita, testarTeclas);
+    ligarTecladoAv(tela, licao.id, marcarFeita, notas => tocarAcorde(notas, 'teclado'));
+  }
 }
 
 function telaLista(tela, curso) {
@@ -323,15 +332,17 @@ function telaLista(tela, curso) {
   tela.innerHTML = `${subAbas('aprender')}
     <div class="ap-cursos" role="group" aria-label="Instrumento">${Object.entries(CURSOS).map(([c, x]) => `<a class="btn ${c === curso ? 'primario' : ''}" href="#/aprender/${c}" ${c === curso ? 'aria-current="page"' : ''}>${x.nome}</a>`).join('')}</div>
     <h1>${titulo}</h1>
-    <p>Do zero até tocar na missa. Cada lição tem desenho, som e exercício. <span class="suave">${feitas} de ${licoes.length} feitas.</span></p>
+    <p>Do zero ao avançado. Cada lição tem desenho, som e exercício. <span class="suave">${feitas} de ${licoes.length} feitas.</span></p>
     ${curso === 'teclado' ? '<p class="pequeno suave">Serve para teclado, piano e órgão. O teclado da tela toca e confere; vale a pena repetir no seu instrumento.</p>' : ''}
-    <div class="ap-lista">${licoes.map((l, i) => `<a class="cartao ap-item ${feita(l.id) ? 'feita' : ''}" href="#/aprender/${l.id}">
+    <div class="ap-lista">${licoes.map((l, i) => `${i === 0 || l.nivel !== licoes[i - 1].nivel ? `<h2 class="ap-nivel">${l.nivel || 'Básico'}</h2>` : ''}<a class="cartao ap-item ${feita(l.id) ? 'feita' : ''}" href="#/aprender/${l.id}">
       <span class="ap-n">${feita(l.id) ? '✓' : i + 1}</span><span><span class="ap-etiqueta ${l.tipo}">${ETIQUETA[l.tipo]}</span><br><b>${esc(l.titulo)}</b><br><span class="pequeno suave">${esc(l.resumo)}</span></span></a>`).join('')}</div>
     <a class="cartao ap-item ap-ir-treino" href="#/treino"><span class="ap-n"><svg class="ic" aria-hidden="true"><use href="#i-relogio"/></svg></span><span><b>Treino</b><br><span class="pequeno suave">Depois das lições: treinos com nota (ruim, bom, excelente) que mostram onde você precisa treinar mais.</span></span></a>
     <p class="pequeno suave">O progresso fica salvo neste aparelho (e na sua conta, se você entrou nela em Ajustes).</p>`;
 }
 
 const CONTEUDO = {
+  ...CONTEUDO_VIOLAO_AV,
+  ...CONTEUDO_TECLADO_AV,
   ...CONTEUDO_VIOLAO_2,
   ...CONTEUDO_TECLADO,
   conhecer: () => `
@@ -458,4 +469,4 @@ function ligarTestes(tela) {
     });
   });
 }
-const GERADORES = { conhecer: perguntasConhecer, afinar: perguntasAfinar, 'ler-desenho': perguntasLerDesenho, ...GERADORES_VIOLAO_2, ...GERADORES_TECLADO };
+const GERADORES = { ...GERADORES_VIOLAO_AV, ...GERADORES_TECLADO_AV, conhecer: perguntasConhecer, afinar: perguntasAfinar, 'ler-desenho': perguntasLerDesenho, ...GERADORES_VIOLAO_2, ...GERADORES_TECLADO };

@@ -50,3 +50,37 @@ assert.deepStrictEqual(campoHarmonico('D'), ['D', 'Em', 'F#m', 'G', 'A7', 'Bm'])
 assert.deepStrictEqual(campoHarmonico('E'), ['E', 'F#m', 'G#m', 'A', 'B7', 'C#m']);
 assert.deepStrictEqual(dedosParados('Am', 'C').map(x => x.dedo).sort(), [1, 2]);
 console.log(`ok: aulas (${casos} acordes pelo espectro)`);
+
+// níveis intermediário e avançado: o que está desenhado tem de soar o que o nome diz
+const { analisarAcorde, formaViolao } = await import('../../app/js/instrumentos.js');
+const { formaMovel, ESCALAS, CORES, BAIXOS, INTRODUCOES } = await import('../../app/js/licoes-violao-avancado.js');
+const { ESCALAS_TECLADO, comMelodia, comBaixo, CORES_TECLADO } = await import('../../app/js/licoes-teclado-avancado.js');
+const { midiDaTab } = await import('../../app/js/teoria.js');
+const ABERTAS = [40, 45, 50, 55, 59, 64];
+const pcsDaForma = f => new Set(f.trastes.flatMap((t, c) => (t < 0 ? [] : [(ABERTAS[c] + t) % 12])));
+for (const forma of ['E', 'Em', 'A', 'Am']) for (const raiz of ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B']) {
+  const f = formaMovel(forma, raiz);
+  assert.deepStrictEqual([...pcsDaForma(f)].sort(), [...analisarAcorde(f.nome).pcs].sort(), `${forma} em ${raiz}`);
+}
+for (const [nome] of [...CORES, ...BAIXOS]) {
+  const f = formaViolao(nome), a = analisarAcorde(nome), soa = pcsDaForma(f);
+  for (const p of soa) assert.ok(a.pcs.includes(p) || p === a.baixo, `${nome}: nota estranha ${p}`);
+  if (a.baixo != null) assert.strictEqual((ABERTAS[f.trastes.findIndex(t => t >= 0)] + f.trastes.find(t => t >= 0)) % 12, a.baixo, `${nome}: baixo`);
+}
+const escala = t => [0, 2, 4, 5, 7, 9, 11].map(i => (t + i) % 12);
+for (const [id, e] of Object.entries(ESCALAS)) {
+  const notas = id === 'pentaAm' ? [9, 0, 2, 4, 7] : escala(e.tonica);
+  for (const p of e.pos) assert.ok(notas.includes((ABERTAS[6 - p.corda] + p.casa) % 12), `${id}: ${p.corda}ª/${p.casa}`);
+  const midis = [...new Set(e.pos.map(p => ABERTAS[6 - p.corda] + p.casa))].sort((a, b) => a - b);
+  for (let i = 1; i < midis.length; i++) assert.ok(midis[i] - midis[i - 1] <= 3, `${id}: buraco na escala`);
+}
+for (const e of ESCALAS_TECLADO) assert.ok(e.md.length === 8 && e.me.length === 8);
+for (const nome of CORES_TECLADO) { assert.ok(pcsDe(nome).length >= 3, nome); for (const v of inversoes(nome)) assert.ok(conferirTeclas(nome, v.notas).ok, nome); }
+assert.deepStrictEqual(comMelodia('C', 76), [67, 72, 76]);
+assert.deepStrictEqual(comBaixo('G/B'), { me: 59, md: [62, 67, 71] });
+for (const t of INTRODUCOES) for (const n of t.notas) assert.ok(midiDaTab(n).every(Number.isFinite));
+for (const [nome] of CORES) {
+  const soa = pcsDaForma(formaViolao(nome));
+  for (const p of analisarAcorde(nome).pcs) assert.ok(soa.has(p), `${nome}: falta a nota ${p}`);
+}
+console.log('ok: intermediário e avançado');
