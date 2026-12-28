@@ -230,7 +230,7 @@ export const ehZumbido = f => REDE.some(r => Math.abs(centsEntre(f, r)) < 20);
 // curta não acha a nota, tenta uma janela maior (mais períodos = mais robusta com som fraco). A leitura segue a nota
 // enquanto ela soa (até cair a `manter` do pico) — só depois congela a última leitura boa.
 // As opções permitem reproduzir o comportamento antigo nos testes (comparação antes × depois).
-export function criarLeitor({ rmsMin = 0.0006, clarezaMin = 0.85, manter = 0.05, janelaExtra = true, pisoAdaptativo = true,
+export function criarLeitor({ fMax = 1100, rmsMin = 0.0006, clarezaMin = 0.85, manter = 0.05, janelaExtra = true, pisoAdaptativo = true,
   janelaMax = 16384, nEstab = 5, alfa = [0.35, 0.8], ataqueMs = 120, definirDesv = 1.0, destravar = 1.2, definirMs = 450, confirmar = 2, aceitar = null, lead = 0.08 } = {}) {
   const est = criarEstabilizador(nEstab);
   const estV = criarEstabilizador(2);          // leitura rápida para a seta (igual em todas as precisões)
@@ -250,7 +250,7 @@ export function criarLeitor({ rmsMin = 0.0006, clarezaMin = 0.85, manter = 0.05,
       let soma = 0; for (let i = 0; i < curto.length; i++) soma += curto[i] * curto[i];
       const rms = Math.sqrt(soma / curto.length);
       const limiar = pisoAdaptativo ? Math.max(rmsMin, FATOR_PISO * (s.piso ?? 0)) : rmsMin;
-      const opc = { fMin: 60, fMax: 1100, rmsMin: 0 };
+      const opc = { fMin: 60, fMax, rmsMin: 0 };
       let r = rms >= limiar ? detectarFrequencia(curto, taxa, opc) : null;
       if (!r && janelaExtra && rms >= limiar) r = detectarFrequencia(buf.subarray(buf.length - 8192), taxa, opc);
       if (r && ehZumbido(r.freq)) r = null;                  // rede elétrica, não corda (conta como ruído do ambiente)

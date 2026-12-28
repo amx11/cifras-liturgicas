@@ -61,7 +61,7 @@ function corda(m, t, vol = 0.32) {
 const ondas = {};
 function onda(tipo) {
   if (ondas[tipo]) return ondas[tipo];
-  const harm = { piano: [1, 0.55, 0.32, 0.18, 0.12, 0.07, 0.05], orgao: [1, 0.75, 0.08, 0.45, 0, 0.05, 0, 0.22], flauta: [1, 0.18, 0.06] }[tipo];
+  const harm = { piano: [1, 0.55, 0.32, 0.18, 0.12, 0.07, 0.05], orgao: [1, 0.75, 0.08, 0.45, 0, 0.05, 0, 0.22], flauta: [1, 0.18, 0.06], violino: [1, 0.5, 0.33, 0.25, 0.2, 0.16, 0.14, 0.1] }[tipo];
   const real = new Float32Array(harm.length + 1), imag = new Float32Array(harm.length + 1);
   harm.forEach((a, i) => { imag[i + 1] = a; });
   return (ondas[tipo] = ctx.createPeriodicWave(real, imag));
@@ -69,7 +69,7 @@ function onda(tipo) {
 function tecla(m, t, tipo, dur) {
   const o = ctx.createOscillator(), g = ctx.createGain();
   o.setPeriodicWave(onda(tipo)); o.frequency.value = freq(m);
-  const vol = tipo === 'orgao' ? 0.11 : tipo === 'flauta' ? 0.2 : 0.16;
+  const vol = tipo === 'orgao' ? 0.11 : tipo === 'flauta' ? 0.2 : tipo === 'violino' ? 0.12 : 0.16;
   g.gain.setValueAtTime(0, t);
   if (tipo === 'piano') {
     g.gain.linearRampToValueAtTime(vol, t + 0.006);
@@ -79,7 +79,7 @@ function tecla(m, t, tipo, dur) {
     g.gain.setValueAtTime(vol, t + dur);
     g.gain.setTargetAtTime(0, t + dur, tipo === 'flauta' ? 0.05 : 0.08);
   }
-  if (tipo === 'flauta') {
+  if (tipo === 'flauta' || tipo === 'violino') {
     const lfo = ctx.createOscillator(), prof = ctx.createGain();
     lfo.frequency.value = 5; prof.gain.value = freq(m) * 0.004;
     lfo.connect(prof).connect(o.frequency); lfo.start(t + 0.15); lfo.stop(t + dur + 0.5);
@@ -115,7 +115,7 @@ export function agendar(notas, instrumento, quando, { espalha = 0.012, dur = 1.2
   if (amortecer) for (const { ganho } of tocando) ganho.gain.setTargetAtTime(0, quando, 0.03);
   notas.forEach((m, i) => {
     if (instrumento === 'violao') corda(m, quando + i * espalha, vol);
-    else tecla(m, quando + i * espalha, instrumento === 'orgao' ? 'orgao' : 'piano', dur);
+    else tecla(m, quando + i * espalha, ['orgao', 'flauta', 'violino'].includes(instrumento) ? instrumento : 'piano', dur);
   });
 }
 // estalo do metrônomo (o 1º tempo do compasso é mais agudo)

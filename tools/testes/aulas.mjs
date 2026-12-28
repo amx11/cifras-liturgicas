@@ -132,3 +132,31 @@ assert.deepStrictEqual(plano.map(p => !!p.feito), [false, true, true, false]);
 assert.strictEqual(plano[2].resumo, 'T2');
 assert.strictEqual(planoDeHoje({}, { ...base, curso: 'teclado' }, agora).length, 3);
 console.log('ok: praticar hoje');
+
+// flauta e violino: digitação, faixa e nota repetida
+const { lugarNoViolino, ajustarFaixa, LICOES_MELODICAS, MELODICOS } = await import('../../app/js/melodicos.js');
+assert.deepStrictEqual([55, 69, 76, 83, 73].map(m => [lugarNoViolino(m).corda, lugarNoViolino(m).casa]), [[0, 0], [2, 0], [3, 0], [3, 7], [2, 4]]);
+assert.strictEqual(lugarNoViolino(84), null);
+for (const [inst, licoes] of Object.entries(LICOES_MELODICAS)) {
+  const [lo, hi] = MELODICOS[inst].faixa;
+  for (const l of licoes) for (const m of [...(l.notas || []), ...(l.frase || [])]) assert.ok(m >= lo && m <= hi, `${inst} ${l.id}: ${m} fora`);
+}
+assert.deepStrictEqual(ajustarFaixa([60, 64, 67, 72], [72, 86]), { midis: [72, 76, 79, 84], tom: 0 });
+assert.deepStrictEqual(ajustarFaixa([57, 69], [72, 86]), { midis: [72, 84], tom: 3 });
+const s2 = seguidorDeNota(), n2 = rms => s2({ tipo: 'nota', f: 440, rms });
+assert.deepStrictEqual([0.1, 0.1, 0.1, 0.1, 0.04, 0.1, 0.1, 0.1].map(n2).filter(x => x != null), [69, 69]);
+console.log('ok: flauta e violino');
+
+// o detector precisa ler cada nota da faixa de cada instrumento, com o limite de agudo que o app usa
+const { detectarFrequencia } = await import('../../app/js/afinador-nucleo.js');
+for (const [inst, { faixa: [lo, hi], fMax }] of Object.entries(MELODICOS)) {
+  for (const harm of [[1], [1, .5, .3]]) for (let m = lo; m <= hi; m++) {
+    const f = 440 * 2 ** ((m - 69) / 12);
+    for (const sr of [44100, 48000]) {
+      const x = Float32Array.from({ length: 4096 }, (_, i) => harm.reduce((s, a, k) => s + 0.2 * a * Math.sin(2 * Math.PI * f * (k + 1) * i / sr), 0));
+      const r = detectarFrequencia(x, sr, { fMin: 60, fMax });
+      assert.strictEqual(r && Math.round(69 + 12 * Math.log2(r.freq / 440)), m, `${inst}: nota ${m} a ${sr} Hz`);
+    }
+  }
+}
+console.log('ok: alturas da flauta e do violino');
