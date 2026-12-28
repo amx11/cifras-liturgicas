@@ -35,6 +35,14 @@ export function melhorTom(seq, curso) {
   return melhor;
 }
 
+// o tom em que o canto é ensinado: o mais fácil, a não ser que a pessoa tenha pedido o original
+export function tomDoCanto(m, curso, reg) {
+  const original = m.tom || detectarTom(m.chordpro) || '';
+  const facil = melhorTom(acordesDaMusica(m.chordpro), curso);
+  const s = facil && reg.tomOriginal !== true ? facil : 0;
+  return { original, facil, s, tom: s && original ? transporTom(original, s) : original };
+}
+
 let relogio = null;
 export function pararMusica() { clearInterval(relogio); relogio = null; }
 
@@ -105,11 +113,9 @@ function ritmoDaMusica(acordes, curso) {
 function telaCanto(tela, m, api) {
   const curso = api.curso(), reg = registro(m.chave);
   const original = acordesDaMusica(m.chordpro);
-  const tomOriginal = m.tom || detectarTom(m.chordpro) || '';
-  const facil = melhorTom(original, curso);
-  const usaFacil = facil !== 0 && reg.tomOriginal !== true;
-  const s = usaFacil ? facil : 0;
-  const tom = s && tomOriginal ? transporTom(tomOriginal, s) : tomOriginal;
+  const { original: tomOriginal, facil, s, tom } = tomDoCanto(m, curso, reg);
+  const usaFacil = s !== 0;
+  const linkJunto = `#/aprender/tocar:${encodeURIComponent(m.chave)}`;
   const seq = s ? original.map(a => transporAcorde(a, s, preferirBemol(tom))) : original;
   const unicos = [...new Set(seq)];
   const contagem = new Map();
@@ -132,6 +138,7 @@ function telaCanto(tela, m, api) {
     ${facil ? `<p class="pequeno">${usaFacil ? `Mostrando no tom <b>${esc(tom)}</b>, com acordes mais fáceis (o original é ${esc(tomOriginal)}).` : 'Mostrando no tom original.'}
       <button type="button" class="btn peq" id="am-tom">${usaFacil ? 'Usar o tom original' : 'Usar o tom mais fácil'}</button></p>` : ''}
     ${unicos.length ? `
+    <p><a class="btn primario" href="${linkJunto}">${IC_PLAY}Tocar junto: o canto todo, com a letra</a></p>
     ${passo(1, `<p>Ouça e cante antes de tocar: saber onde a melodia vai ajuda a sentir a hora de cada troca.</p>
       <p><a class="btn" href="${linkCanto}">Abrir o canto</a></p>
       <p class="pequeno suave">${m.musicxml || m.partituraEditor ? 'Neste canto há melodia: no menu Mais, toque em “Escutar melodia”.' : 'No canto, procure os links de áudio ou vídeo, se houver.'}${s ? ` Lá, mude o tom para ${esc(tom)}.` : ''}</p>`)}
@@ -145,8 +152,8 @@ function telaCanto(tela, m, api) {
       <p class="pequeno suave">Meta: 20 trocas em 30 segundos.</p>` : '<p>Este canto tem um acorde só: não há trocas para treinar.</p>')}
     ${passo(4, `<p>Toque junto, um compasso para cada acorde. Comece devagar e aumente a velocidade.</p>${htmlLevada('canto', ritmoDaMusica(seq, curso))}
       <p class="pequeno suave">É um treino com os primeiros acordes do canto. Na música de verdade, alguns duram mais ou menos: siga a letra.</p>`)}
-    ${passo(5, `<p>Agora o canto inteiro, com a cifra na tela. Use a rolagem automática e não pare quando errar: volte no próximo acorde.</p>
-      <p><a class="btn primario" href="${linkCanto}">Abrir o canto e tocar</a></p>`)}` : '<p class="vazio">Não encontrei acordes na cifra deste canto.</p>'}`;
+    ${passo(5, `<p>Agora o canto inteiro. No <b>Tocar junto</b> o app marca o acorde na letra, no tempo, ou espera você acertar cada um. Não pare quando errar: volte no próximo acorde.</p>
+      <div class="barra"><a class="btn primario" href="${linkJunto}">Tocar junto</a><a class="btn" href="${linkCanto}">Só a cifra</a></div>`)}` : '<p class="vazio">Não encontrei acordes na cifra deste canto.</p>'}`;
 
   const redesenhar = () => { const y = window.scrollY; api.pararTudo(); telaCanto(tela, m, api); window.scrollTo(0, y); };
   tela.querySelectorAll('[data-curso]').forEach(b => b.onclick = () => { api.trocarCurso(b.dataset.curso); redesenhar(); });

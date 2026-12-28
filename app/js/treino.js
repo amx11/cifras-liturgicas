@@ -23,7 +23,7 @@ export const TREINOS = [
 ];
 const todosTreinos = () => [...TREINOS, ...TREINOS_EXTRA];
 // o que cada instrumento mostra ('ouvido' e 'tempo' servem aos dois); o escolhido é o mesmo das lições
-const DO_CURSO = { violao: ['troca', 'limpo', 'desenho', 'ouvido', 'tempo'], teclado: ['tec-troca', 'tec-inversoes', 'ouvido', 'tempo'] };
+export const DO_CURSO = { violao: ['troca', 'limpo', 'desenho', 'ouvido', 'tempo'], teclado: ['tec-troca', 'tec-inversoes', 'ouvido', 'tempo'] };
 const SO_DO_CURSO = { violao: /^(troca|limpo|desenho):/, teclado: /^(teclas|inv):/ };
 const cursoAtual = () => (estado.prefs.aprender?.curso === 'teclado' ? 'teclado' : 'violao');
 function escolherCurso(curso) {

@@ -1,7 +1,7 @@
-// Aprender violão e teclado: lições curtas (desenho, som e exercício), na aba Afinar. Progresso em estado.prefs.aprender
+// Aprender violão e teclado: lições curtas (desenho, som e exercício), na aba Aprender. Progresso em estado.prefs.aprender
 // (salvo no aparelho e na conta). O som vem de som-acorde.js; o "toque e o app escuta" usa conferir-acorde.js, que
 // compara o som corda por corda com a forma do desenho (roda no aparelho).
-import { estado, salvarPrefs } from './dados.js';
+import { musica, estado, salvarPrefs } from './dados.js';
 import { esc } from './ui.js';
 import { svgViolao, formaViolao, dedosDaForma, analisarAcorde } from './instrumentos.js';
 import { tocarAcorde } from './som-acorde.js';
@@ -12,8 +12,9 @@ import { LICOES_TECLADO_AV, CONTEUDO_TECLADO_AV, GERADORES_TECLADO_AV, levadasTe
 import { pararSom } from './som-acorde.js';
 import { telaAprenderMusica, pararMusica } from './licoes-musica.js';
 import { telaPartitura, pararPartitura, AULAS_PARTITURA } from './licoes-partitura.js';
-import { telaProgresso, telaMetronomo, telaEstudarMissa, pararEstudo } from './estudo.js';
-import { TREINOS } from './treino.js';
+import { telaTocarJunto, pararTocarJunto } from './tocar-junto.js';
+import { telaProgresso, telaMetronomo, telaEstudarMissa, pararEstudo, planoDeHoje, cartaoDeHoje } from './estudo.js';
+import { TREINOS, DO_CURSO } from './treino.js';
 import { TREINOS_EXTRA } from './treino-extra.js';
 import { ligarLevadas, pararLevada } from './levada.js';
 import { CORDAS, botaoSom, notasDaForma, passoAPasso, embaralhar, opcoesCom, cantosPossiveis, exemplosDeCantos, linkCanto } from './aprender-comum.js';
@@ -50,6 +51,7 @@ export function pararAprender() {
   pararMusica();
   pararPartitura();
   pararEstudo();
+  pararTocarJunto();
   pararSom();
   if (!microfone) return;
   clearInterval(microfone.timer);
@@ -61,13 +63,18 @@ export function pararAprender() {
 
 const progresso = () => (estado.prefs.aprender ||= { feitas: {}, acordes: {} });
 const feita = id => !!progresso().feitas?.[id];
-function marcar(id, sim = true) { const p = progresso(); p.feitas ||= {}; p.feitas[id] = sim; salvarPrefs(); }
+function marcar(id, sim = true) {
+  const p = progresso(); p.feitas ||= {}; p.feitas[id] = sim;
+  const curso = Object.keys(CURSOS).find(c => CURSOS[c].licoes.some(l => l.id === id));
+  if (sim && curso) (p.ultimaLicao ||= {})[curso] = Date.now();
+  salvarPrefs();
+}
 
 export function subAbas(ativa) {
-  return `<nav class="sub-abas nao-imprimir" aria-label="Afinar, aprender e treinar">
-    <a href="#/afinador" class="${ativa === 'afinador' ? 'ativa' : ''}">Afinador</a>
+  return `<nav class="sub-abas nao-imprimir" aria-label="Lições, treino e afinador">
     <a href="#/aprender" class="${ativa === 'aprender' ? 'ativa' : ''}">Lições</a>
-    <a href="#/treino" class="${ativa === 'treino' ? 'ativa' : ''}">Treino</a></nav>`;
+    <a href="#/treino" class="${ativa === 'treino' ? 'ativa' : ''}">Treino</a>
+    <a href="#/afinador" class="${ativa === 'afinador' ? 'ativa' : ''}">Afinador</a></nav>`;
 }
 
 // ---------- desenhos ----------
@@ -319,6 +326,11 @@ export function telaAprender(tela, id = null) {
     microfone: el => microfoneParaTela(el).catch(() => null),
     pararTudo: pararAprender,
   });
+  if (id?.startsWith('tocar:')) return telaTocarJunto(tela, decodeURIComponent(id.slice(6)), {
+    curso: () => (CURSOS[progresso().curso] ? progresso().curso : 'violao'),
+    abas: () => subAbas('aprender'),
+    microfone: el => microfoneParaTela(el).catch(() => null),
+  });
   if (id === 'progresso') return telaProgresso(tela, {
     abas: () => subAbas('aprender'), cursos: { violao: CURSOS.violao.licoes, teclado: CURSOS.teclado.licoes },
     partitura: AULAS_PARTITURA, treinos: [...TREINOS, ...TREINOS_EXTRA],
@@ -364,6 +376,10 @@ function telaLista(tela, curso) {
     <h1>${titulo}</h1>
     <p>Do zero ao avançado. Cada lição tem desenho, som e exercício. <span class="suave">${feitas} de ${licoes.length} feitas.</span></p>
     ${curso === 'teclado' ? '<p class="pequeno suave">Serve para teclado, piano e órgão. O teclado da tela toca e confere; vale a pena repetir no seu instrumento.</p>' : ''}
+    ${cartaoDeHoje(planoDeHoje(estado.prefs, {
+      curso, licoes, treinos: [...TREINOS, ...TREINOS_EXTRA].filter(t => DO_CURSO[curso].includes(t.id)),
+      nomeDoCanto: k => musica(k)?.nome,
+    }))}
     <a class="cartao ap-item ap-ir-musica" href="#/aprender/musica"><span class="ap-n"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></span><span><b>Aprendendo uma música</b><br><span class="pequeno suave">Escolha um canto e aprenda em 5 passos: os acordes, as trocas, o ritmo e o canto inteiro.</span></span></a>
     <a class="cartao ap-item ap-ir-musica" href="#/aprender/partitura"><span class="ap-n"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></span><span><b>Ler partitura</b><br><span class="pequeno suave">Curso do zero: notas, figuras, compasso, ritmo e tocar lendo no ${curso === 'violao' ? 'violão' : 'teclado'}.</span></span></a>
     <p class="barra ap-ferramentas"><a class="btn" href="#/aprender/progresso">Meu progresso</a><a class="btn" href="#/aprender/metronomo">Metrônomo</a></p>
