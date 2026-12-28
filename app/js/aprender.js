@@ -13,6 +13,7 @@ import { pararSom } from './som-acorde.js';
 import { telaAprenderMusica, pararMusica } from './licoes-musica.js';
 import { telaPartitura, pararPartitura, AULAS_PARTITURA } from './licoes-partitura.js';
 import { telaTocarJunto, pararTocarJunto } from './tocar-junto.js';
+import { telaMelodico, pararMelodicos, MELODICOS } from './melodicos.js';
 import { telaProgresso, telaMetronomo, telaEstudarMissa, pararEstudo, planoDeHoje, cartaoDeHoje } from './estudo.js';
 import { TREINOS, DO_CURSO } from './treino.js';
 import { TREINOS_EXTRA } from './treino-extra.js';
@@ -52,6 +53,7 @@ export function pararAprender() {
   pararPartitura();
   pararEstudo();
   pararTocarJunto();
+  pararMelodicos();
   pararSom();
   if (!microfone) return;
   clearInterval(microfone.timer);
@@ -69,6 +71,8 @@ function marcar(id, sim = true) {
   if (sim && curso) (p.ultimaLicao ||= {})[curso] = Date.now();
   salvarPrefs();
 }
+
+const seletor = atual => `<div class="ap-cursos" role="group" aria-label="Instrumento">${[...Object.entries(CURSOS), ...Object.entries(MELODICOS)].map(([c, x]) => `<a class="btn ${c === atual ? 'primario' : ''}" href="#/aprender/${c}" ${c === atual ? 'aria-current="page"' : ''}>${x.nome}</a>`).join('')}</div>`;
 
 export function subAbas(ativa) {
   return `<nav class="sub-abas nao-imprimir" aria-label="Lições, treino e afinador">
@@ -310,6 +314,12 @@ export async function testarTeclas(alvo, baixo, saida, aoAcertar) {
 export function telaAprender(tela, id = null) {
   pararAprender();
   const p = progresso();
+  // flauta e violino têm telas próprias: '#/aprender/flauta', '…/violino:corda-la'; sem rota, volta ao último usado
+  const [inst, ...resto] = (id || p.ultimo || '').split(':');
+  if (MELODICOS[inst]) return telaMelodico(tela, inst, resto.join(':') || null, {
+    abas: () => subAbas('aprender'), seletor, microfone: el => microfoneParaTela(el).catch(() => null),
+  });
+  if (CURSOS[id] && p.ultimo) { delete p.ultimo; salvarPrefs(); }
   if (id === 'musica' || id?.startsWith('musica:')) return telaAprenderMusica(tela, id === 'musica' ? null : decodeURIComponent(id.slice(7)), {
     curso: () => (CURSOS[progresso().curso] ? progresso().curso : 'violao'),
     trocarCurso: c => { progresso().curso = c; salvarPrefs(); },
@@ -372,7 +382,7 @@ function telaLista(tela, curso) {
   const { titulo, licoes } = CURSOS[curso];
   const feitas = licoes.filter(l => feita(l.id)).length;
   tela.innerHTML = `${subAbas('aprender')}
-    <div class="ap-cursos" role="group" aria-label="Instrumento">${Object.entries(CURSOS).map(([c, x]) => `<a class="btn ${c === curso ? 'primario' : ''}" href="#/aprender/${c}" ${c === curso ? 'aria-current="page"' : ''}>${x.nome}</a>`).join('')}</div>
+    ${seletor(curso)}
     <h1>${titulo}</h1>
     <p>Do zero ao avançado. Cada lição tem desenho, som e exercício. <span class="suave">${feitas} de ${licoes.length} feitas.</span></p>
     ${curso === 'teclado' ? '<p class="pequeno suave">Serve para teclado, piano e órgão. O teclado da tela toca e confere; vale a pena repetir no seu instrumento.</p>' : ''}

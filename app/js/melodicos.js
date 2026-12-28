@@ -1,0 +1,230 @@
+// Flauta doce e violino: instrumentos de melodia (uma nota de cada vez). Lições do zero, digitação de cada nota,
+// prática no microfone e a melodia dos cantos. Progresso em estado.prefs.aprender.feitas['fl-…' | 'vi-…']
+import { estado, salvarPrefs, musica } from './dados.js';
+import { esc } from './ui.js';
+import { svgFlauta } from './instrumentos.js';
+import { transporTom, normalizar } from './cifra.js';
+import { agendar, contextoAudio, pararSom } from './som-acorde.js';
+import { desenhar } from './licoes-partitura.js';
+import { ouvirNotas, pararEstudo } from './estudo.js';
+import { notasDaMelodia } from './melodia-tocar.js';
+import { IC_PLAY } from './aprender-comum.js';
+
+// midi sempre é o SOM; a flauta doce soprano é escrita uma oitava abaixo do que soa
+export const MELODICOS = {
+  flauta: { nome: 'Flauta doce', titulo: 'Aprender flauta doce', pre: 'fl-', faixa: [72, 86], escrita: -12, fMax: 2000 },
+  violino: { nome: 'Violino', titulo: 'Aprender violino', pre: 'vi-', faixa: [55, 83], escrita: 0, fMax: 1600 },
+};
+const NOMES = ['Dó', 'Dó♯', 'Ré', 'Mi♭', 'Mi', 'Fá', 'Fá♯', 'Sol', 'Sol♯', 'Lá', 'Si♭', 'Si'];
+export const nomeDaNota = m => NOMES[m % 12];
+
+// ---------- violino: primeira posição ----------
+const CORDAS_V = [[55, 'Sol', 'G'], [62, 'Ré', 'D'], [69, 'Lá', 'A'], [76, 'Mi', 'E']];
+const DEDOS_V = ['corda solta', '1º dedo recuado', '1º dedo', '2º dedo junto do 1º', '2º dedo afastado', '3º dedo', '3º dedo avançado', '4º dedo'];
+export function lugarNoViolino(m) {
+  if (m < 55 || m > 83) return null;
+  const c = m >= 76 ? 3 : m >= 69 ? 2 : m >= 62 ? 1 : 0, casa = m - CORDAS_V[c][0];
+  return { corda: c, casa, nome: CORDAS_V[c][1], dedo: DEDOS_V[casa] };
+}
+export function svgViolino(m) {
+  const l = lugarNoViolino(m);
+  if (!l) return '';
+  const x = c => 14 + c * 16, y = casa => 26 + (casa - 0.5) * 12;
+  const cordas = CORDAS_V.map((c, i) => `<line x1="${x(i)}" y1="24" x2="${x(i)}" y2="112" class="pt-linha"/><text x="${x(i)}" y="11" text-anchor="middle" class="vl-rot">${c[2]}</text>`).join('');
+  const marca = l.casa ? `<circle cx="${x(l.corda)}" cy="${y(l.casa)}" r="6" class="pt-nota"/>` : `<circle cx="${x(l.corda)}" cy="18" r="4.5" class="vl-solta"/>`;
+  return `<svg viewBox="0 0 76 116" class="diag violino" role="img" aria-label="Violino: corda ${l.nome}, ${l.dedo}">${cordas}<rect x="10" y="23" width="56" height="3" class="pt-nota"/>${marca}</svg>`;
+}
+const digitacao = (inst, m) => (inst === 'flauta' ? svgFlauta(m) : svgViolino(m));
+const onde = (inst, m) => { if (inst === 'flauta') return ''; const l = lugarNoViolino(m); return l ? `corda ${l.nome}, ${l.dedo}` : ''; };
+
+// ---------- lições ----------
+// notas = as que a lição ensina (mostradas com o desenho); frase = o que praticar
+export const LICOES_MELODICAS = {
+  flauta: [
+    { id: 'conhecer', titulo: 'Conhecendo a flauta', resumo: 'As partes, como segurar e a posição das mãos.',
+      texto: `<p>A flauta doce soprano tem três partes: a <b>cabeça</b>, com o bocal; o <b>corpo</b>, com os furos; e o <b>pé</b>, com os dois furinhos de baixo.</p>
+      <p>A <b>mão esquerda fica em cima</b>: polegar no furo de trás e três dedos nos primeiros furos. A <b>mão direita fica embaixo</b>: o polegar apoia atrás, sem tapar nada, e quatro dedos vão nos outros furos.</p>
+      <p>Tape com a <b>polpa</b> do dedo, não com a ponta, sem apertar demais. No desenho, bolinha cheia é furo tapado; a de fora, à esquerda, é o polegar.</p>
+      <p class="pequeno suave">O app usa a digitação <b>barroca</b>, marcada na maioria das flautas com “B”. Na germânica (“G”) o Fá é diferente: polegar e os quatro primeiros furos.</p>` },
+    { id: 'soprar', titulo: 'Soprar e articular', resumo: 'O sopro suave e a língua dizendo “tu”. Primeira nota: Si.',
+      texto: `<p>Apoie o bico no lábio de baixo, <b>sem morder</b>. Sopre <b>suave e contínuo</b>. Forte demais, a nota apita.</p>
+      <p>Comece cada nota com a língua atrás dos dentes, dizendo <b>“tu”</b>. É a língua que separa uma nota da outra, não o sopro parando.</p>
+      <p>Seu primeiro Si: polegar atrás e só o primeiro dedo.</p>`, notas: [83], frase: [83, 83, 83, 83] },
+    { id: 'si-la-sol', titulo: 'Mão esquerda: Si, Lá e Sol', resumo: 'As três primeiras notas.',
+      texto: '<p>A cada nota, mais um dedo desce. Levante e abaixe os dedos pouco, sem afastá-los muito dos furos.</p>', notas: [83, 81, 79], frase: [83, 81, 79, 81, 83, 83, 83, 81, 81, 81, 83, 81, 79] },
+    { id: 'do-re', titulo: 'Dó e Ré agudos', resumo: 'Só o dedo do meio e o polegar.',
+      texto: '<p>No Dó, o polegar fica e o <b>segundo</b> dedo tapa. No Ré, o polegar sai. Segure a flauta firme com o polegar direito para ela não balançar.</p>', notas: [84, 86], frase: [79, 81, 83, 84, 86, 84, 83, 81, 79] },
+    { id: 'mi-re', titulo: 'Mão direita: Fá, Mi e Ré', resumo: 'Sopre mais de leve nas notas graves.',
+      texto: '<p>Quanto mais furos tapados, <b>mais leve</b> o sopro. Se a nota falhar, quase sempre é um furo mal tapado. No Fá barroco o quinto dedo fica levantado.</p>', notas: [77, 76, 74], frase: [79, 77, 76, 74, 76, 77, 79] },
+    { id: 'do-grave', titulo: 'O Dó grave', resumo: 'Todos os furos tapados.',
+      texto: '<p>É a nota mais difícil do começo: os oito furos bem vedados e um sopro muito leve, dizendo “du” em vez de “tu”.</p>', notas: [72], frase: [72, 74, 76, 77, 79, 77, 76, 74, 72] },
+    { id: 'sustenidos', titulo: 'Fá♯ e Si♭', resumo: 'As duas alterações mais usadas nos cantos.',
+      texto: '<p>Com essas duas notas já dá para tocar em Sol maior e em Fá maior.</p>', notas: [78, 82], frase: [79, 81, 83, 84, 86, 79, 78, 79, 81, 82, 81, 79] },
+  ],
+  violino: [
+    { id: 'conhecer', titulo: 'Conhecendo o violino', resumo: 'As partes, como segurar o violino e o arco.',
+      texto: `<p>Do alto para baixo: <b>voluta</b>, <b>cravelhas</b> (afinam), <b>braço</b> com o espelho, <b>corpo</b>, <b>cavalete</b> e <b>queixeira</b>. As 4 cordas, da grave para a aguda: <b>Sol, Ré, Lá, Mi</b>.</p>
+      <p>O violino apoia no <b>ombro esquerdo</b>, preso de leve pelo queixo: ele fica em pé sem a mão segurar. A mão esquerda fica livre, com o polegar solto ao lado do braço.</p>
+      <p><b>Arco:</b> polegar curvado junto ao talão, os outros dedos apoiados por cima, mindinho na ponta, redondo. Nada de mão dura.</p>` },
+    { id: 'arco', titulo: 'O arco e as cordas soltas', resumo: 'Puxar o som: peso, velocidade e lugar.',
+      texto: `<p>Passe o arco <b>no meio, entre o cavalete e o espelho</b>, sempre em linha reta, paralelo ao cavalete. Há o arco para baixo (do talão à ponta) e o arco para cima.</p>
+      <p>O som vem do <b>peso do braço</b>, não de força. Arranhou: menos peso ou mais velocidade. Chiou: um pouco mais de peso.</p>
+      <p>Antes de tocar, <a href="#/afinador">afine no afinador</a>, escolhendo <b>Violino</b>.</p>`, notas: [55, 62, 69, 76], frase: [69, 69, 62, 62, 76, 76, 55, 55] },
+    { id: 'corda-la', titulo: 'Corda Lá: 1º, 2º e 3º dedos', resumo: 'Lá, Si, Dó♯ e Ré.',
+      texto: '<p>Aperte com a ponta do dedo, curvado. Deixe os dedos anteriores apoiados quando colocar o próximo.</p>', notas: [69, 71, 73, 74], frase: [69, 71, 73, 74, 73, 71, 69] },
+    { id: 'corda-re', titulo: 'Corda Ré', resumo: 'Ré, Mi, Fá♯ e Sol, com o mesmo desenho da corda Lá.',
+      texto: '<p>Os dedos ficam nos mesmos lugares; só muda a corda. Incline o arco para alcançar a corda Ré sem encostar na vizinha.</p>', notas: [62, 64, 66, 67], frase: [62, 64, 66, 67, 69, 71, 73, 74, 73, 71, 69, 67, 66, 64, 62] },
+    { id: 'corda-mi', titulo: 'Corda Mi e o 4º dedo', resumo: 'Mi, Fá♯, Sol♯, Lá e o Si com o mindinho.',
+      texto: '<p>A corda Mi é fina e pede arco leve. O 4º dedo alcança o Si; leve o cotovelo esquerdo um pouco para dentro.</p>', notas: [76, 78, 80, 81, 83], frase: [76, 78, 80, 81, 83, 81, 80, 78, 76] },
+    { id: 'corda-sol', titulo: 'Corda Sol', resumo: 'Sol, Lá, Si e Dó♯, os graves.',
+      texto: '<p>A corda mais grossa pede um pouco mais de peso e arco mais devagar. O cotovelo esquerdo vem mais para dentro.</p>', notas: [55, 57, 59, 61], frase: [55, 57, 59, 61, 62, 61, 59, 57, 55] },
+    { id: '2o-dedo', titulo: 'O 2º dedo junto: Dó, Fá e Sol naturais', resumo: 'O mesmo dedo em dois lugares.',
+      texto: '<p>Encostado no 1º, o 2º dedo dá a nota meio tom abaixo. É o que permite tocar em Dó e em Sol maior.</p>', notas: [72, 65, 79], frase: [62, 64, 65, 67, 69, 71, 72, 74, 72, 71, 69, 67, 65, 64, 62] },
+    { id: 'escalas', titulo: 'Escalas de Ré e de Sol', resumo: 'Juntando as cordas. Atenção à afinação.',
+      texto: '<p>O violino não tem trastes: a afinação é o ouvido e a posição da mão. Toque devagar, e confira cada nota no microfone.</p>', frase: [62, 64, 66, 67, 69, 71, 73, 74, 55, 57, 59, 60, 62, 64, 66, 67] },
+  ],
+};
+
+// ---------- encaixar a melodia na faixa do instrumento ----------
+// prefere só mudar de oitava (o tom continua o mesmo); se não couber, o menor deslocamento que caiba
+export function ajustarFaixa(midis, [lo, hi]) {
+  const fora = s => midis.filter(m => m + s < lo || m + s > hi).length;
+  const resto = s => ((s % 12) + 12) % 12;
+  const distTom = s => Math.min(resto(s), 12 - resto(s));
+  const s = Array.from({ length: 49 }, (_, i) => i - 24).sort((a, b) => fora(a) - fora(b) || distTom(a) - distTom(b) || Math.abs(a) - Math.abs(b))[0];
+  const dobrar = m => { while (m > hi) m -= 12; while (m < lo) m += 12; return m; };
+  const tom = resto(s) > 6 ? resto(s) - 12 : resto(s);
+  return { midis: midis.map(m => dobrar(m + s)), tom };
+}
+
+// ---------- praticar uma sequência de notas ----------
+let tocando = [];
+export function pararMelodicos() { tocando.forEach(clearTimeout); tocando = []; pararEstudo(); pararSom(); }
+
+const alteracao = e => ([1, 3, 6, 8, 10].includes(e % 12) ? { ac: e % 12 === 3 || e % 12 === 10 ? 'b' : '#' } : {});
+const naPauta = (inst, m) => { const e = m + MELODICOS[inst].escrita; return { m: e, d: 1, ...alteracao(e) }; };
+
+function praticar(box, inst, notas, api, aoTerminar) {
+  const cfg = MELODICOS[inst];
+  let i = 0, ouvindo = null, erros = 0, pulou = false;
+  box.innerHTML = `<div data-pauta></div><div class="ml-agora" data-agora></div>
+    <p class="barra"><button type="button" class="btn" data-ouvir>${IC_PLAY}Ouvir</button>
+      <button type="button" class="btn primario" data-mic><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg><span>Tocar e conferir</span></button>
+      <button type="button" class="btn" data-pular>Próxima nota</button><button type="button" class="btn" data-inicio>Do começo</button></p>
+    <p class="ap-retorno" data-saida aria-live="polite"></p>`;
+  const $ = s => box.querySelector(s);
+  const mostrar = () => {
+    const ini = Math.floor(i / 8) * 8;
+    $('[data-pauta]').innerHTML = desenhar(notas.slice(ini, ini + 8).map(m => naPauta(inst, m)));
+    const m = notas[i];
+    $('[data-agora]').innerHTML = `${digitacao(inst, m)}<div><b class="ml-nome">${nomeDaNota(m)}</b><br><span class="pequeno suave">${onde(inst, m)}</span><br><span class="pequeno">Nota ${i + 1} de ${notas.length}</span></div>`;
+  };
+  const calar = () => { ouvindo?.(); ouvindo = null; $('[data-mic] span').textContent = 'Tocar e conferir'; };
+  const avancar = () => {
+    if (++i < notas.length) return mostrar();
+    const bom = !pulou;
+    $('[data-saida]').textContent = erros ? `Fim, com ${erros} ${erros === 1 ? 'nota errada' : 'notas erradas'} no caminho.` : 'Fim!';
+    calar(); i = 0; erros = 0; pulou = false; mostrar();
+    if (bom) aoTerminar?.();
+  };
+  $('[data-ouvir]').onclick = () => {
+    pararMelodicos(); calar();
+    const ctx = contextoAudio(), passo = 0.55, de = i;
+    notas.slice(de).forEach((m, k) => {
+      agendar([m], inst, ctx.currentTime + 0.1 + k * passo, { dur: passo * 0.8 });
+      tocando.push(setTimeout(() => { if (box.isConnected) { i = de + k; mostrar(); } }, 100 + k * passo * 1000));
+    });
+    tocando.push(setTimeout(() => { if (box.isConnected) { i = de; mostrar(); } }, 600 + (notas.length - de) * passo * 1000));
+  };
+  $('[data-mic]').onclick = async () => {
+    if (ouvindo) { calar(); $('[data-saida]').textContent = ''; return; }
+    pararMelodicos();
+    const mic = await api.microfone(box);
+    if (!mic) { $('[data-saida]').textContent = 'Sem acesso ao microfone. Libere o microfone para este site nas configurações do navegador.'; return; }
+    $('[data-mic] span').textContent = 'Parar de ouvir';
+    $('[data-saida]').textContent = 'Ouvindo: toque uma nota de cada vez, separando bem as repetidas.';
+    ouvindo = ouvirNotas(mic, m => {
+      if (m === notas[i]) { $('[data-saida]').textContent = 'Certo!'; return avancar(); }
+      erros++;
+      $('[data-saida]').textContent = m % 12 === notas[i] % 12 ? 'A nota é essa, mas em outra altura.' : `Saiu ${nomeDaNota(m)}. Toque ${nomeDaNota(notas[i])}.`;
+    }, () => box.isConnected, { fMax: cfg.fMax });
+  };
+  $('[data-pular]').onclick = () => { pulou = true; avancar(); };
+  $('[data-inicio]').onclick = () => { i = 0; erros = 0; pulou = false; $('[data-saida]').textContent = ''; mostrar(); };
+  mostrar();
+}
+
+// ---------- telas ----------
+const temMelodia = m => !!(m.musicxml || m.partituraEditor);
+async function xmlDoCanto(m) {
+  return m.partituraEditor ? (await import('./partitura-modelo.js')).modeloParaMusicXML(m.partituraEditor).xml
+    : (await import('./partitura-viva.js')).textoMusicXML(m.musicxml);
+}
+const cartoesDeNota = (inst, notas) => `<div class="ml-notas">${notas.map(m => `<button type="button" class="ap-mini" data-nota="${m}" aria-label="Ouvir ${nomeDaNota(m)}">${desenhar([naPauta(inst, m)])}${digitacao(inst, m)}<b>${nomeDaNota(m)}</b><br><span class="pequeno suave">${onde(inst, m)}</span></button>`).join('')}</div>`;
+
+// api = { abas(), seletor(inst), microfone(el) }
+export function telaMelodico(tela, inst, resto, api) {
+  pararMelodicos();
+  const cfg = MELODICOS[inst], licoes = LICOES_MELODICAS[inst], base = `#/aprender/${inst}`;
+  const p = (estado.prefs.aprender ||= { feitas: {}, acordes: {} });
+  if (p.ultimo !== inst) { p.ultimo = inst; salvarPrefs(); }
+  const feita = id => !!p.feitas?.[cfg.pre + id];
+  const voltar = `<p class="pequeno"><a href="${base}">← ${cfg.titulo}</a></p>`;
+
+  if (resto === 'musica') {
+    const cantos = estado.musicas.filter(temMelodia).sort((a, b) => a.nome.localeCompare(b.nome, 'pt'));
+    tela.innerHTML = `${api.abas()}${voltar}<h1>Melodia de um canto</h1><p>${cantos.length} cantos têm partitura, e o app tira dela as notas.</p>
+      <label class="campo"><span>Procurar</span><input type="search" id="ml-busca" placeholder="Nome do canto"></label><div class="ap-lista" id="ml-achados"></div>`;
+    const listar = q => {
+      const n = normalizar(q), achados = cantos.filter(m => normalizar(m.nome).includes(n));
+      tela.querySelector('#ml-achados').innerHTML = achados.slice(0, 30).map(m => `<a class="cartao ap-item" href="${base}:canto:${encodeURIComponent(m.chave)}"><span class="ap-n"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></span><span><b>${esc(m.nome)}</b></span></a>`).join('')
+        + (achados.length > 30 ? `<p class="pequeno suave">Mais ${achados.length - 30}: digite parte do nome.</p>` : achados.length ? '' : '<p class="vazio">Nenhum canto com partitura com esse nome.</p>');
+    };
+    tela.querySelector('#ml-busca').oninput = e => listar(e.target.value);
+    listar('');
+    return;
+  }
+
+  if (resto?.startsWith('canto:')) {
+    const m = musica(resto.slice(6));
+    tela.innerHTML = `${api.abas()}<p class="pequeno"><a href="${base}:musica">← Outro canto</a></p><h1>${esc(m?.nome || 'Canto')}</h1><p data-tom class="suave"></p><section class="cartao"><div data-praticar><p>Lendo a partitura…</p></div></section>`;
+    const box = tela.querySelector('[data-praticar]');
+    if (!m || !temMelodia(m)) { box.innerHTML = '<p class="vazio">Este canto não tem partitura.</p>'; return; }
+    xmlDoCanto(m).then(xml => {
+      if (!box.isConnected) return;
+      const originais = notasDaMelodia(xml).map(n => n.midi);
+      if (!originais.length) { box.innerHTML = '<p class="vazio">Esta partitura não tem notas.</p>'; return; }
+      const { midis, tom } = ajustarFaixa(originais, cfg.faixa);
+      const original = m.tomPartitura || m.tom;
+      tela.querySelector('[data-tom]').textContent = tom
+        ? `Transposta ${Math.abs(tom)} ${Math.abs(tom) === 1 ? 'semitom' : 'semitons'} ${tom > 0 ? 'acima' : 'abaixo'} para caber no instrumento. Quem acompanha precisa usar o mesmo tom${original ? `: ${transporTom(original, tom)}` : ''}.`
+        : original ? `No tom da partitura: ${original}.` : 'No tom da partitura.';
+      praticar(box, inst, midis, api);
+    }).catch(() => { if (box.isConnected) box.innerHTML = '<p class="vazio">Não consegui abrir a partitura. Verifique a internet e tente de novo.</p>'; });
+    return;
+  }
+
+  const licao = licoes.find(l => l.id === resto);
+  if (!licao) {
+    tela.innerHTML = `${api.abas()}${api.seletor(inst)}<h1>${cfg.titulo}</h1>
+      <p>Do zero, com o desenho de cada nota e o microfone conferindo. <span class="suave">${licoes.filter(l => feita(l.id)).length} de ${licoes.length} feitas.</span></p>
+      <a class="cartao ap-item ap-ir-musica" href="${base}:musica"><span class="ap-n"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></span><span><b>Melodia de um canto</b><br><span class="pequeno suave">Escolha um canto e toque a melodia, nota por nota.</span></span></a>
+      <a class="cartao ap-item ap-ir-musica" href="#/aprender/partitura"><span class="ap-n"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></span><span><b>Ler partitura</b><br><span class="pequeno suave">As aulas de notas, figuras e compasso valem para qualquer instrumento.</span></span></a>
+      <div class="ap-lista">${licoes.map((l, i) => `<a class="cartao ap-item ${feita(l.id) ? 'feita' : ''}" href="${base}:${l.id}"><span class="ap-n">${feita(l.id) ? '✓' : i + 1}</span><span><b>${l.titulo}</b><br><span class="pequeno suave">${l.resumo}</span></span></a>`).join('')}</div>`;
+    return;
+  }
+
+  const n = licoes.indexOf(licao), prox = licoes[n + 1];
+  tela.innerHTML = `${api.abas()}${voltar}<h1>${n + 1}. ${licao.titulo}</h1>
+    <div class="aprender"><section class="cartao">${licao.texto}</section>
+    ${licao.notas ? `<section class="cartao"><h2>As notas</h2><p class="pequeno suave">Toque numa nota para ouvir.</p>${cartoesDeNota(inst, licao.notas)}</section>` : ''}
+    ${licao.frase ? '<section class="cartao"><h2>Pratique</h2><div data-praticar></div></section>' : ''}</div>
+    <div class="barra ap-fim"><button class="btn ${feita(licao.id) ? '' : 'primario'}" id="ap-feita">${feita(licao.id) ? 'Lição feita' : 'Marcar como feita'}</button>
+    ${prox ? `<a class="btn" href="${base}:${prox.id}">Próxima: ${prox.titulo}</a>` : `<a class="btn primario" href="${base}:musica">Tocar um canto →</a>`}</div>`;
+  const botao = tela.querySelector('#ap-feita');
+  const marcar = sim => { (p.feitas ||= {})[cfg.pre + licao.id] = sim; salvarPrefs(); botao.textContent = sim ? 'Lição feita' : 'Marcar como feita'; botao.classList.toggle('primario', !sim); };
+  botao.onclick = () => marcar(!feita(licao.id));
+  tela.querySelectorAll('[data-nota]').forEach(b => b.onclick = () => { pararMelodicos(); agendar([+b.dataset.nota], inst, contextoAudio().currentTime + 0.05, { dur: 1 }); });
+  const box = tela.querySelector('[data-praticar]');
+  if (box) praticar(box, inst, licao.frase, api, () => marcar(true));
+}
