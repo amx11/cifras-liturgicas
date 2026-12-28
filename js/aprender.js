@@ -10,6 +10,8 @@ import { avaliarNotas } from './conferir-notas.js';
 import { LICOES_VIOLAO_AV, CONTEUDO_VIOLAO_AV, GERADORES_VIOLAO_AV, levadasViolaoAv, ligarViolaoAv, pararSequencia } from './licoes-violao-avancado.js';
 import { LICOES_TECLADO_AV, CONTEUDO_TECLADO_AV, GERADORES_TECLADO_AV, levadasTecladoAv, ligarTecladoAv, pararSequenciaTeclado } from './licoes-teclado-avancado.js';
 import { pararSom } from './som-acorde.js';
+import { telaAprenderMusica, pararMusica } from './licoes-musica.js';
+import { telaPartitura, pararPartitura } from './licoes-partitura.js';
 import { ligarLevadas, pararLevada } from './levada.js';
 import { CORDAS, botaoSom, notasDaForma, passoAPasso, embaralhar, opcoesCom, cantosPossiveis, exemplosDeCantos, linkCanto } from './aprender-comum.js';
 import { LICOES_VIOLAO_2, CONTEUDO_VIOLAO_2, GERADORES_VIOLAO_2, levadasViolao } from './licoes-violao.js';
@@ -42,6 +44,8 @@ export function pararAprender() {
   pararLevada();
   pararSequencia();
   pararSequenciaTeclado();
+  pararMusica();
+  pararPartitura();
   pararSom();
   if (!microfone) return;
   clearInterval(microfone.timer);
@@ -295,6 +299,21 @@ export async function testarTeclas(alvo, baixo, saida, aoAcertar) {
 export function telaAprender(tela, id = null) {
   pararAprender();
   const p = progresso();
+  if (id === 'musica' || id?.startsWith('musica:')) return telaAprenderMusica(tela, id === 'musica' ? null : decodeURIComponent(id.slice(7)), {
+    curso: () => (CURSOS[progresso().curso] ? progresso().curso : 'violao'),
+    trocarCurso: c => { progresso().curso = c; salvarPrefs(); },
+    abas: () => subAbas('aprender'),
+    testarViolao: (nome, saida, ok) => { pararLevada(); testarAcorde(nome, saida, ok); },
+    testarTeclas: (nome, baixo, saida, ok) => { pararLevada(); testarTeclas(nome, baixo, saida, ok); },
+    pararTudo: pararAprender,
+  });
+  if (id === 'partitura' || id?.startsWith('partitura:')) return telaPartitura(tela, id.slice(10), {
+    curso: () => (CURSOS[progresso().curso] ? progresso().curso : 'violao'),
+    trocarCurso: c => { progresso().curso = c; salvarPrefs(); },
+    abas: () => subAbas('aprender'),
+    exercicio: montarExercicio,
+    pararTudo: pararAprender,
+  });
   if (CURSOS[id]) { if (p.curso !== id) { p.curso = id; salvarPrefs(); } return telaLista(tela, id); }
   const curso = Object.keys(CURSOS).find(c => CURSOS[c].licoes.some(l => l.id === id));
   if (!curso) return telaLista(tela, CURSOS[p.curso] ? p.curso : 'violao');
@@ -334,6 +353,8 @@ function telaLista(tela, curso) {
     <h1>${titulo}</h1>
     <p>Do zero ao avançado. Cada lição tem desenho, som e exercício. <span class="suave">${feitas} de ${licoes.length} feitas.</span></p>
     ${curso === 'teclado' ? '<p class="pequeno suave">Serve para teclado, piano e órgão. O teclado da tela toca e confere; vale a pena repetir no seu instrumento.</p>' : ''}
+    <a class="cartao ap-item ap-ir-musica" href="#/aprender/musica"><span class="ap-n"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></span><span><b>Aprendendo uma música</b><br><span class="pequeno suave">Escolha um canto e aprenda em 5 passos: os acordes, as trocas, o ritmo e o canto inteiro.</span></span></a>
+    <a class="cartao ap-item ap-ir-musica" href="#/aprender/partitura"><span class="ap-n"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></span><span><b>Ler partitura</b><br><span class="pequeno suave">Curso do zero: notas, figuras, compasso, ritmo e tocar lendo no ${curso === 'violao' ? 'violão' : 'teclado'}.</span></span></a>
     <div class="ap-lista">${licoes.map((l, i) => `${i === 0 || l.nivel !== licoes[i - 1].nivel ? `<h2 class="ap-nivel">${l.nivel || 'Básico'}</h2>` : ''}<a class="cartao ap-item ${feita(l.id) ? 'feita' : ''}" href="#/aprender/${l.id}">
       <span class="ap-n">${feita(l.id) ? '✓' : i + 1}</span><span><span class="ap-etiqueta ${l.tipo}">${ETIQUETA[l.tipo]}</span><br><b>${esc(l.titulo)}</b><br><span class="pequeno suave">${esc(l.resumo)}</span></span></a>`).join('')}</div>
     <a class="cartao ap-item ap-ir-treino" href="#/treino"><span class="ap-n"><svg class="ic" aria-hidden="true"><use href="#i-relogio"/></svg></span><span><b>Treino</b><br><span class="pequeno suave">Depois das lições: treinos com nota (ruim, bom, excelente) que mostram onde você precisa treinar mais.</span></span></a>

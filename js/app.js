@@ -378,6 +378,7 @@ function telaMusica(chave) {
           <button type="button" class="menu-item" id="editar" title="${m.origem === 'minha' ? 'Editar esta música' : 'Alterar a cifra ou a letra; fica salva como versão personalizada e o original não muda'}">${m.origem === 'minha' ? 'Editar' : 'Personalizar'}</button>
           ${m.pdf ? `<a class="menu-item" href="${esc(m.pdf)}" target="_blank" rel="noopener">PDF da arquidiocese</a>` : ''}
           ${m.fonte && /^https?:/.test(m.fonte) ? `<a class="menu-item" href="${esc(m.fonte)}" target="_blank" rel="noopener">Página de origem da cifra</a>` : ''}
+          ${m.chordpro ? `<a class="menu-item" href="#/aprender/musica:${esc(encodeURIComponent(m.chave))}">Aprender esta música</a>` : ''}
           ${m.partituraEditor ? `<a class="menu-item" href="#/partitura/${esc(encodeURIComponent(m.chave))}">Editar partitura</a>` : m.chordpro ? `<a class="menu-item" href="#/partitura/nova/${esc(encodeURIComponent(m.chave))}">Escrever a partitura desta música</a>` : ''}
           ${m.partituraLocal || m.musicxml || m.partituraEditor ? `<button type="button" class="menu-item" id="ver-partitura">Partitura${m.musicxml || m.partituraEditor ? ' (troca o tom)' : ''}</button>` : m.partitura ? `<a class="menu-item" href="${esc(m.partitura)}" target="_blank" rel="noopener">Partitura no site</a>` : ''}
           ${m.musicxml || m.partituraEditor ? '<button type="button" class="menu-item" id="melodia">Escutar melodia</button>' : ''}
