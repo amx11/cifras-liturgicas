@@ -26,6 +26,8 @@ const nomeDe = m => NOTAS[m % 12];
 export const PT = {
   C: 'Dó maior', F: 'Fá maior', G: 'Sol maior', Am: 'Lá menor', Dm: 'Ré menor', Em: 'Mi menor',
   D: 'Ré maior', E: 'Mi maior', A: 'Lá maior', Bb: 'Si bemol maior', Bm: 'Si menor', 'F#m': 'Fá sustenido menor',
+  Am7: 'Lá menor com sétima', Dm7: 'Ré menor com sétima', Em7: 'Mi menor com sétima', C7M: 'Dó com sétima maior', F7M: 'Fá com sétima maior', G7M: 'Sol com sétima maior',
+  Dsus4: 'Ré com quarta', Asus4: 'Lá com quarta', C9: 'Dó com nona', G9: 'Sol com nona',
   G7: 'Sol com sétima', C7: 'Dó com sétima', D7: 'Ré com sétima', E7: 'Mi com sétima', A7: 'Lá com sétima', B7: 'Si com sétima',
 };
 export const ACORDES_TECLADO = ['C', 'F', 'G', 'Am', 'Dm', 'Em'];
@@ -33,7 +35,7 @@ export const ACORDES_PRETAS = ['D', 'E', 'A', 'Bb', 'Bm', 'F#m'];
 export const ACORDES_SETIMA = ['G7', 'C7', 'D7', 'E7', 'A7', 'B7'];
 export const TODOS_TECLADO = [...ACORDES_TECLADO, ...ACORDES_PRETAS, ...ACORDES_SETIMA];
 // posição fundamental na mão direita, a partir do Dó central
-export const fundamental = nome => { const a = analisarAcorde(nome); return a.notas.slice(0, 4).map(i => 60 + a.raiz + i); };
+export const fundamental = nome => { const a = analisarAcorde(nome); return a.notas.slice(0, 4).map(i => 60 + a.raiz + i).sort((x, y) => x - y); };
 export const pcsDe = nome => analisarAcorde(nome).pcs.slice(0, 4);
 export const dedosMD = (nome, k = 0) => (fundamental(nome).length === 4 ? (k ? [] : [1, 2, 3, 5]) : k === 1 ? [1, 2, 5] : [1, 3, 5]);
 // posição fundamental (0) e inversões: a nota de baixo sobe uma 8ª; o que passar do teclado desce inteiro
@@ -121,7 +123,7 @@ export function ligarTeclas(tela) {
 const PROG = ['C', 'G', 'Am', 'F'];
 const acordeMD = { C: [60, 64, 67], G: [59, 62, 67], Am: [60, 64, 69], F: [60, 65, 69] };
 // cada passo diz o que as mãos fazem: B = baixo, 5 = a 5ª do baixo, A = acorde, números = nota do acorde (arpejo)
-function levadaTeclado(porTempo, bpm, passos, dur) {
+export function levadaTeclado(porTempo, bpm, passos, dur) {
   return {
     instrumento: 'teclado', porTempo, bpm, voltas: PROG,
     passos: passos.map(([r, , forte]) => ({ r, forte })),
@@ -142,7 +144,7 @@ export const levadasTeclado = () => ({
 });
 
 const exercicio = '<section class="cartao"><h2>Exercício</h2><div data-exercicio></div></section>';
-const cartoesAcordes = lista => {
+export const cartoesAcordes = lista => {
   const feitos = estado.prefs.aprender?.teclado || {};
   return lista.map(a => `<section class="cartao ap-acorde ${feitos[a] ? 'feito' : ''}">
     <h2>${a} <span class="suave">· ${PT[a]}</span> <span class="ap-selo">${feitos[a] ? '✓' : ''}</span></h2>
@@ -397,7 +399,8 @@ function ligarOuvido(box, aoTerminar) {
   mostrar();
 }
 
-const GRUPOS = { 'tec-acordes': ACORDES_TECLADO, 'tec-pretas': ACORDES_PRETAS, 'tec-setimas': ACORDES_SETIMA };
+const GRUPOS = { 'tec-acordes': ACORDES_TECLADO, 'tec-pretas': ACORDES_PRETAS, 'tec-setimas': ACORDES_SETIMA,
+  'tec-cores': ['Am7', 'Dm7', 'Em7', 'C7M', 'F7M', 'G7M', 'Dsus4', 'Asus4', 'C9', 'G9'] };
 // ouvir(alvo, baixo, saida, aoAcertar): o teste pelo microfone (aprender.js)
 export function ligarTeclado(tela, id, marcarFeita, ouvir) {
   const acertou = (alvo, box) => {
