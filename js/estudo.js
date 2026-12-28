@@ -8,10 +8,14 @@ import { criarLeitor } from './afinador-nucleo.js';
 // Recebe cada leitura do afinador e diz quando uma nota nova firmou (3 leituras iguais). A mesma nota só conta de
 // novo depois de um silêncio ou de um novo toque (o volume salta)
 export function seguidorDeNota() {
-  let ultima = null, iguais = 0, entregue = null, rmsAnt = 0;
+  let ultima = null, iguais = 0, entregue = null, rmsAnt = 0, pico = 0, vale = Infinity;
   return r => {
-    const salto = r.rms > rmsAnt * 2 && r.rms > 0.01;
+    // novo toque: o volume salta, ou cai bem e volta a subir (língua na flauta, troca de arco)
+    const rearticulou = vale < pico * 0.6 && r.rms > vale * 1.5;
+    const salto = (r.rms > rmsAnt * 2 || rearticulou) && r.rms > 0.01;
     rmsAnt = r.rms;
+    if (salto) { pico = r.rms; vale = Infinity; }
+    else { pico = Math.max(pico, r.rms); if (r.rms < pico * 0.6) vale = Math.min(vale, r.rms); }
     if (salto) { entregue = null; iguais = 0; }
     if (r.tipo === 'silencio' || !r.f) { ultima = null; iguais = 0; if (r.tipo === 'silencio') entregue = null; return null; }
     const midi = Math.round(69 + 12 * Math.log2(r.f / 440));
@@ -25,12 +29,12 @@ export function seguidorDeNota() {
 
 let escuta = null;
 // mic = o microfone aberto pelo aprender.js ({ ctx, fonte }); devolve a função que para de ouvir
-export function ouvirNotas(mic, aoOuvir, vivo = () => true) {
+export function ouvirNotas(mic, aoOuvir, vivo = () => true, opcoes = {}) {
   pararEscuta();
   const an = mic.ctx.createAnalyser();
   an.fftSize = 16384; an.smoothingTimeConstant = 0;
   mic.fonte.connect(an);
-  const buf = new Float32Array(an.fftSize), leitor = criarLeitor(), seguir = seguidorDeNota();
+  const buf = new Float32Array(an.fftSize), leitor = criarLeitor(opcoes), seguir = seguidorDeNota();
   const timer = setInterval(() => {
     if (!vivo()) return pararEscuta();
     an.getFloatTimeDomainData(buf);

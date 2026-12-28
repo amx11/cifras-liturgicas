@@ -1135,3 +1135,15 @@ details.arquivadas > summary { cursor: pointer; font-family: var(--fonte-titulo,
 .hj li.feito b { opacity: .6; }
 .hj h2 { margin-top: 0; }
 .hj .ap-n { flex: 0 0 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; color: var(--primaria); background: rgba(127, 127, 127, .16); }
+/* Flauta e violino */
+.ap-cursos { flex-wrap: wrap; }
+.ml-agora { display: flex; justify-content: center; align-items: center; gap: 20px; margin: 10px 0; }
+.ml-nome { font-size: 2.2rem; color: var(--acorde); }
+.diag.violino { width: 90px; height: auto; }
+.ml-agora .diag.flauta { height: 140px; width: auto; }
+.vl-rot { font-size: 9px; fill: currentColor; }
+.vl-solta { fill: none; stroke: currentColor; stroke-width: 2; }
+.ml-notas { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; }
+.ml-notas button { border: 1px solid rgba(127, 127, 127, .3); border-radius: 10px; background: none; color: inherit; font: inherit; padding: 8px; cursor: pointer; }
+.ml-notas .pauta { max-width: 100% !important; }
+.ml-notas .diag.flauta { height: 110px; width: auto; }
