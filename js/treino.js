@@ -1,4 +1,4 @@
-// Treino do violão (aba Afinar → Treino): cada treino avalia e dá nota 0–100 → 🔴 Ruim (< 50), 🟡 Bom (50–84),
+// Treino de violão e de teclado (aba Afinar → Treino): cada treino avalia e dá nota 0–100 → 🔴 Ruim (< 50), 🟡 Bom (50–84),
 // 🟢 Excelente (≥ 85), por treino e por ITEM (cada troca de acorde, cada acorde, cada tipo de pergunta), para mostrar
 // onde a pessoa precisa voltar. Guardado em estado.prefs.treino = { itens: { id: { hist: [notas], melhor, data, dica } },
 // sessoes: { treino: [{ d, n }] } }. O microfone é o mesmo das lições (aprender.js); a conferência do acorde é a de
@@ -22,6 +22,14 @@ export const TREINOS = [
     criterio: 'Certa em até 10 s = 100 · certa mais devagar = 75 · errada = 0.' },
 ];
 const todosTreinos = () => [...TREINOS, ...TREINOS_EXTRA];
+// o que cada instrumento mostra ('ouvido' e 'tempo' servem aos dois); o escolhido é o mesmo das lições
+const DO_CURSO = { violao: ['troca', 'limpo', 'desenho', 'ouvido', 'tempo'], teclado: ['tec-troca', 'tec-inversoes', 'ouvido', 'tempo'] };
+const SO_DO_CURSO = { violao: /^(troca|limpo|desenho):/, teclado: /^(teclas|inv):/ };
+const cursoAtual = () => (estado.prefs.aprender?.curso === 'teclado' ? 'teclado' : 'violao');
+function escolherCurso(curso) {
+  const p = (estado.prefs.aprender ||= { feitas: {}, acordes: {} });
+  if (p.curso !== curso) { p.curso = curso; salvarPrefs(); }
+}
 const EXTRAS = ['Dm', 'E7', 'A7', 'D7', 'B7', 'G7', 'C7', 'F', 'Bm'];
 const NOME_TIPO = { corda: 'Ler o desenho: o que cada corda faz', dedo: 'Ler o desenho: qual dedo', quantas: 'Ler o desenho: quantas cordas tocam' };
 
@@ -75,8 +83,10 @@ export function pararTreino() {
 
 export function telaTreino(tela, id = null, consulta = '') {
   pararTreino();
+  if (DO_CURSO[id]) { escolherCurso(id); return painel(tela); }
   const t = todosTreinos().find(x => x.id === id);
   if (!t) return painel(tela);
+  if (!DO_CURSO[cursoAtual()].includes(t.id)) escolherCurso(cursoAtual() === 'violao' ? 'teclado' : 'violao');
   const pedido = decodeURIComponent(consulta || '').split(',').map(s => s.trim()).filter(s => s && formaViolao(s));
   tela.innerHTML = `${subAbas('treino')}
     <p class="pequeno"><a href="#/treino">← Seu desempenho</a></p>
@@ -91,20 +101,22 @@ export function telaTreino(tela, id = null, consulta = '') {
 
 // ---------- painel: notas por treino, itens mais fracos, evolução ----------
 function painel(tela) {
-  const d = dados();
-  const itens = Object.entries(d.itens).map(([id, it]) => ({ id, it, n: atual(it) })).filter(x => x.n != null);
+  const d = dados(), curso = cursoAtual(), outro = SO_DO_CURSO[curso === 'violao' ? 'teclado' : 'violao'];
+  const treinos = todosTreinos().filter(t => DO_CURSO[curso].includes(t.id));
+  const itens = Object.entries(d.itens).filter(([id]) => !outro.test(id)).map(([id, it]) => ({ id, it, n: atual(it) })).filter(x => x.n != null);
   const fracos = itens.filter(x => x.n < 85).sort((a, b) => a.n - b.n).slice(0, 3);
-  const algum = Object.values(d.sessoes).some(s => s.length);
+  const algum = treinos.some(t => d.sessoes[t.id]?.length);
   tela.innerHTML = `${subAbas('treino')}
-    <h1>Treino</h1>
+    <div class="ap-cursos" role="group" aria-label="Instrumento">${[['violao', 'Violão'], ['teclado', 'Teclado']].map(([c, nome]) => `<a class="btn ${c === curso ? 'primario' : ''}" href="#/treino/${c}" ${c === curso ? 'aria-current="page"' : ''}>${nome}</a>`).join('')}</div>
+    <h1>Treino de ${curso === 'violao' ? 'violão' : 'teclado'}</h1>
     <p>Cada treino dá uma nota: <span class="nota-selo nota-ruim">Ruim</span> <span class="nota-selo nota-bom">Bom</span> <span class="nota-selo nota-excelente">Excelente</span>.
     A nota vale para o treino e para cada parte dele, e o app mostra onde você precisa voltar.</p>
     ${fracos.length ? `<section class="cartao tr-agora"><h2>Treine agora</h2><p class="pequeno suave">O que está mais fraco:</p>
       ${fracos.map(x => `<div class="tr-item"><div><b>${esc(nomeItem(x.id))}</b> ${selo(x.n)}${x.it.dica ? `<br><span class="pequeno suave">${esc(x.it.dica)}</span>` : ''}</div><div class="barra">${acoesItem(x.id)}</div></div>`).join('')}</section>`
       : algum ? '<section class="cartao tr-agora"><h2>Tudo excelente!</h2><p>Inclua acordes novos nos treinos (D7, F, Bm…).</p></section>'
-      : '<section class="cartao tr-agora"><h2>Comece por aqui</h2><p>Ainda sem notas. Comece pelo <a href="#/treino/desenho">Ler o desenho</a> (sem microfone) e depois o <a href="#/treino/limpo">Acorde limpo</a>.</p></section>'}
+      : `<section class="cartao tr-agora"><h2>Comece por aqui</h2><p>Ainda sem notas. ${curso === 'violao' ? 'Comece pelo <a href="#/treino/desenho">Ler o desenho</a> (sem microfone) e depois o <a href="#/treino/limpo">Acorde limpo</a>.' : 'Comece pela <a href="#/treino/tec-troca">troca de acordes</a>, no teclado da tela.'}</p></section>`}
     <h2>Seu desempenho</h2>
-    <div class="tr-lista">${todosTreinos().map(t => {
+    <div class="tr-lista">${treinos.map(t => {
       const s = d.sessoes[t.id] || [], ult = s.at(-1)?.n, melhor = s.length ? Math.max(...s.map(x => x.n)) : null;
       const subiu = s.length >= 2 ? s.at(-1).n - s[0].n : 0;
       return `<section class="cartao tr-cartao">

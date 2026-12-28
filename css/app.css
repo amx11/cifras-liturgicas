@@ -1061,3 +1061,19 @@ details.arquivadas > summary { cursor: pointer; font-family: var(--fonte-titulo,
 .tr-pad { width: 100%; min-height: 180px; font-size: 26px; touch-action: none; user-select: none; -webkit-user-select: none; }
 .tr-pad.batido { filter: brightness(1.35); }
 .tr-alvo small { font-size: 18px; font-weight: 600; }
+/* Níveis, pauta, tablatura e braço do violão */
+.ap-nivel { margin: 10px 0 0; font-size: 1.1rem; }
+.pauta { display: block; width: 100%; height: auto; margin: 6px auto; }
+.pt-linha, .pt-haste { stroke: var(--texto); stroke-width: 1; }
+.pt-nota, .pauta circle { fill: var(--texto); }
+.pt-clave { fill: none; stroke: var(--texto); stroke-width: 2.2; stroke-linecap: round; }
+.tab { overflow-x: auto; font-size: 14px; line-height: 1.25; margin: 6px 0; }
+.braco { display: block; width: 100%; height: auto; margin: 0 auto; }
+.br-corda, .br-traste { stroke: var(--suave); }
+.br-pestana { stroke: var(--texto); stroke-width: 4; }
+.br-txt { font-size: 10px; fill: var(--texto); font-family: system-ui, sans-serif; }
+.br-bola { fill: #fff; stroke: var(--primaria); stroke-width: 1.5; }
+.br-bola.forte { fill: var(--primaria); }
+.br-num { font-size: 8px; font-weight: 700; fill: #111; font-family: system-ui, sans-serif; }
+.br-bola.forte + .br-num { fill: var(--primaria-texto); }
+.br-alvo { fill: transparent; cursor: pointer; }

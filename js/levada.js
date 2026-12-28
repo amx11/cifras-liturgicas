@@ -44,7 +44,7 @@ export function ligarLevadas(tela, defs) {
         // aba escondida: o navegador atrasa o relógio; retoma do agora em vez de disparar tudo junto
         if (quando < ctx.currentTime) quando = ctx.currentTime + 0.05;
         while (quando < ctx.currentTime + 0.25) {
-          for (const t of def.tocarEm ? def.tocarEm(passo, volta) : def.passos[passo].toques || []) agendar(t.notas, def.instrumento, quando, t);
+          for (const t of def.tocarEm ? def.tocarEm(passo, volta) : def.passos[passo].toques || []) agendar(t.notas, def.instrumento, quando + (t.atraso || 0), t);
           if (metro.checked && passo % def.porTempo === 0) clique(quando, passo === 0);
           const p = passo, v = def.voltas ? volta : -1;
           const id = setTimeout(() => { eu.atrasos.delete(id); acender(p, v); }, Math.max(0, (quando - ctx.currentTime) * 1000));
