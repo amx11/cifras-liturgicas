@@ -103,3 +103,13 @@ for (const clave of ['sol', 'fa']) {
 }
 assert.strictEqual(AULAS_PARTITURA('violao').length, 8);
 console.log('ok: ler partitura');
+
+// ouvir nota a nota: firma em 3 leituras, não repete sem silêncio ou novo toque
+const { seguidorDeNota } = await import('../../app/js/estudo.js');
+const seguir = seguidorDeNota(), nota = (f, rms = 0.05) => seguir({ tipo: 'nota', f, rms });
+const saidas = [nota(440), nota(440), nota(440), nota(440), nota(440)];
+assert.deepStrictEqual(saidas.filter(x => x != null), [69]);
+assert.deepStrictEqual([nota(440, 0.2), nota(440, 0.2), nota(440, 0.2)].filter(x => x != null), [69]);
+seguir({ tipo: 'silencio', rms: 0 });
+assert.deepStrictEqual([nota(261.6), nota(261.6), nota(261.6)].filter(x => x != null), [60]);
+console.log('ok: ouvir notas');
