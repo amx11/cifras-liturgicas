@@ -833,6 +833,7 @@ export function telaMissa(tela, id, modo) {
     <div class="barra nao-imprimir">
       ${soLer ? '' : `<button class="btn ${modo === 'montar' ? 'primario' : ''}" data-modo="montar">Montar</button>`}
       <button class="btn ${modo === 'ler' ? 'primario' : ''}" data-modo="ler">Ver cifras</button>
+      <a class="btn" href="#/aprender/missa:${encodeURIComponent(x.id)}">Estudar os cantos</a>
       <a class="btn primario" href="#/tocar/${x.id}/0" style="background:var(--acorde);border-color:var(--acorde)"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>Tocar</a>
       <button class="btn primario" id="pdf">Exportar PDF</button>
       <button class="btn primario" id="apresentacao" title="Só a letra, para o telão: apresentar, PowerPoint ou PDF">Apresentação</button>

@@ -11,7 +11,10 @@ import { LICOES_VIOLAO_AV, CONTEUDO_VIOLAO_AV, GERADORES_VIOLAO_AV, levadasViola
 import { LICOES_TECLADO_AV, CONTEUDO_TECLADO_AV, GERADORES_TECLADO_AV, levadasTecladoAv, ligarTecladoAv, pararSequenciaTeclado } from './licoes-teclado-avancado.js';
 import { pararSom } from './som-acorde.js';
 import { telaAprenderMusica, pararMusica } from './licoes-musica.js';
-import { telaPartitura, pararPartitura } from './licoes-partitura.js';
+import { telaPartitura, pararPartitura, AULAS_PARTITURA } from './licoes-partitura.js';
+import { telaProgresso, telaMetronomo, telaEstudarMissa, pararEstudo } from './estudo.js';
+import { TREINOS } from './treino.js';
+import { TREINOS_EXTRA } from './treino-extra.js';
 import { ligarLevadas, pararLevada } from './levada.js';
 import { CORDAS, botaoSom, notasDaForma, passoAPasso, embaralhar, opcoesCom, cantosPossiveis, exemplosDeCantos, linkCanto } from './aprender-comum.js';
 import { LICOES_VIOLAO_2, CONTEUDO_VIOLAO_2, GERADORES_VIOLAO_2, levadasViolao } from './licoes-violao.js';
@@ -46,6 +49,7 @@ export function pararAprender() {
   pararSequenciaTeclado();
   pararMusica();
   pararPartitura();
+  pararEstudo();
   pararSom();
   if (!microfone) return;
   clearInterval(microfone.timer);
@@ -312,8 +316,15 @@ export function telaAprender(tela, id = null) {
     trocarCurso: c => { progresso().curso = c; salvarPrefs(); },
     abas: () => subAbas('aprender'),
     exercicio: montarExercicio,
+    microfone: el => microfoneParaTela(el).catch(() => null),
     pararTudo: pararAprender,
   });
+  if (id === 'progresso') return telaProgresso(tela, {
+    abas: () => subAbas('aprender'), cursos: { violao: CURSOS.violao.licoes, teclado: CURSOS.teclado.licoes },
+    partitura: AULAS_PARTITURA, treinos: [...TREINOS, ...TREINOS_EXTRA],
+  });
+  if (id === 'metronomo') return telaMetronomo(tela, { abas: () => subAbas('aprender') });
+  if (id?.startsWith('missa:')) return telaEstudarMissa(tela, decodeURIComponent(id.slice(6)), { abas: () => subAbas('aprender') });
   if (CURSOS[id]) { if (p.curso !== id) { p.curso = id; salvarPrefs(); } return telaLista(tela, id); }
   const curso = Object.keys(CURSOS).find(c => CURSOS[c].licoes.some(l => l.id === id));
   if (!curso) return telaLista(tela, CURSOS[p.curso] ? p.curso : 'violao');
@@ -355,6 +366,7 @@ function telaLista(tela, curso) {
     ${curso === 'teclado' ? '<p class="pequeno suave">Serve para teclado, piano e órgão. O teclado da tela toca e confere; vale a pena repetir no seu instrumento.</p>' : ''}
     <a class="cartao ap-item ap-ir-musica" href="#/aprender/musica"><span class="ap-n"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></span><span><b>Aprendendo uma música</b><br><span class="pequeno suave">Escolha um canto e aprenda em 5 passos: os acordes, as trocas, o ritmo e o canto inteiro.</span></span></a>
     <a class="cartao ap-item ap-ir-musica" href="#/aprender/partitura"><span class="ap-n"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></span><span><b>Ler partitura</b><br><span class="pequeno suave">Curso do zero: notas, figuras, compasso, ritmo e tocar lendo no ${curso === 'violao' ? 'violão' : 'teclado'}.</span></span></a>
+    <p class="barra ap-ferramentas"><a class="btn" href="#/aprender/progresso">Meu progresso</a><a class="btn" href="#/aprender/metronomo">Metrônomo</a></p>
     <div class="ap-lista">${licoes.map((l, i) => `${i === 0 || l.nivel !== licoes[i - 1].nivel ? `<h2 class="ap-nivel">${l.nivel || 'Básico'}</h2>` : ''}<a class="cartao ap-item ${feita(l.id) ? 'feita' : ''}" href="#/aprender/${l.id}">
       <span class="ap-n">${feita(l.id) ? '✓' : i + 1}</span><span><span class="ap-etiqueta ${l.tipo}">${ETIQUETA[l.tipo]}</span><br><b>${esc(l.titulo)}</b><br><span class="pequeno suave">${esc(l.resumo)}</span></span></a>`).join('')}</div>
     <a class="cartao ap-item ap-ir-treino" href="#/treino"><span class="ap-n"><svg class="ic" aria-hidden="true"><use href="#i-relogio"/></svg></span><span><b>Treino</b><br><span class="pequeno suave">Depois das lições: treinos com nota (ruim, bom, excelente) que mostram onde você precisa treinar mais.</span></span></a>

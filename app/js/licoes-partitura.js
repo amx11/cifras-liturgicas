@@ -4,6 +4,7 @@ import { esc } from './ui.js';
 import { tocarAcorde, agendar, clique, contextoAudio, pararSom } from './som-acorde.js';
 import { teclado, ligarTeclas } from './licoes-teclado.js';
 import { braco } from './teoria.js';
+import { ouvirNotas, pararEstudo } from './estudo.js';
 import { embaralhar, opcoesCom, IC_PLAY } from './aprender-comum.js';
 
 // ---------- desenho ----------
@@ -136,8 +137,9 @@ function jogoRitmo(box, aoTerminar) {
 }
 
 // "leia e toque": no braço (violão) ou no teclado da tela; itens = [{ m, ac }] em midi escrito
-function jogoTocar(box, curso, { itens, clave = 'sol', armadura = null, emFrase = false }, aoTerminar) {
-  let fila = itens(), i = 0, erros = 0;
+function jogoTocar(box, curso, { itens, clave = 'sol', armadura = null, emFrase = false }, aoTerminar, ouvir) {
+  let fila = itens(), i = 0, erros = 0, pararOuvir = null;
+  const calar = () => { pararOuvir?.(); pararOuvir = null; };
   const instrumento = () => (curso === 'violao' ? braco({ de: 0, ate: 4, toque: true }) : teclado({ lo: clave === 'fa' ? 48 : 60, hi: clave === 'fa' ? 71 : 83, nomes: false }));
   // nota alterada pela armadura: a pauta desenha a natural (o sinal está no começo)
   const naPauta = n => ({ ...n, m: n.naArmadura ? n.m - 1 : n.m, d: 1 });
@@ -145,12 +147,15 @@ function jogoTocar(box, curso, { itens, clave = 'sol', armadura = null, emFrase 
     : `${desenhar([naPauta(fila[i])], { clave, armadura })}<p class="pequeno">${i + 1} de ${fila.length}</p>`);
   const montar = () => {
     if (i >= fila.length) {
+      calar();
       box.innerHTML = `<p><b>${erros ? `Terminou com ${erros} ${erros === 1 ? 'erro' : 'erros'}.` : 'Acertou tudo!'}</b></p><button class="btn" data-de-novo>Fazer de novo</button>`;
       box.querySelector('[data-de-novo]').onclick = () => { fila = itens(); i = 0; erros = 0; montar(); };
       if (!erros) aoTerminar();
       return;
     }
-    box.innerHTML = `<div data-pede>${escrita()}</div>${instrumento()}<p class="ap-retorno" aria-live="polite">Toque a nota escrita.</p>`;
+    box.innerHTML = `<div data-pede>${escrita()}</div>${instrumento()}<p class="ap-retorno" aria-live="polite">Toque a nota escrita.</p>
+      <p><button type="button" class="btn peq" data-mic><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg>Usar meu instrumento</button></p>`;
+    calar();
     const responder = tocada => {
       const alvo = soa(fila[i].m, curso), saida = box.querySelector('.ap-retorno');
       if (tocada === alvo) { i++; if (i >= fila.length) return montar(); box.querySelector('[data-pede]').innerHTML = escrita(); saida.textContent = 'Certo!'; return; }
@@ -158,14 +163,24 @@ function jogoTocar(box, curso, { itens, clave = 'sol', armadura = null, emFrase 
       const escrito = curso === 'violao' ? tocada + 12 : tocada, preta = !(escrito % 12 in GRAU);
       saida.textContent = tocada % 12 === alvo % 12 ? 'A nota é essa, mas em outra altura.' : `Essa é ${nomeDe(escrito, preta ? '#' : undefined)}. Tente de novo.`;
     };
+    box.querySelector('[data-mic]').onclick = async e => {
+      const botao = e.currentTarget, saida = box.querySelector('.ap-retorno');
+      if (pararOuvir) { calar(); botao.lastChild.textContent = 'Usar meu instrumento'; saida.textContent = 'Toque a nota escrita.'; return; }
+      pararSom();
+      const mic = await ouvir(box);
+      if (!mic) { saida.textContent = 'Sem acesso ao microfone. Libere o microfone para este site nas configurações do navegador.'; return; }
+      botao.lastChild.textContent = 'Parar de ouvir';
+      saida.textContent = 'Ouvindo: toque uma nota de cada vez e deixe soar.';
+      pararOuvir = ouvirNotas(mic, m => { if (i < fila.length) responder(m); }, () => box.isConnected);
+    };
     if (curso === 'violao') {
       const svg = box.querySelector('.braco');
-      const tocar = e => { const k = e.target.closest('[data-midi]'); if (!k || i >= fila.length) return; const m = +k.getAttribute('data-midi'); tocarAcorde([m], 'violao'); responder(m); };
+      const tocar = e => { const k = e.target.closest('[data-midi]'); if (!k || i >= fila.length || pararOuvir) return; const m = +k.getAttribute('data-midi'); tocarAcorde([m], 'violao'); responder(m); };
       svg.addEventListener('click', tocar);
       svg.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tocar(e); } });
     } else {
       ligarTeclas(box);
-      box.querySelector('.tk').addEventListener('tecla', e => { if (i < fila.length) responder(e.detail); });
+      box.querySelector('.tk').addEventListener('tecla', e => { if (i < fila.length && !pararOuvir) responder(e.detail); });
     }
   };
   montar();
@@ -238,7 +253,7 @@ function opcoesDoJogo(id, curso) {
 }
 
 // ---------- telas ----------
-// api = { curso(), trocarCurso(c), abas(), exercicio(box, gerar, aoTerminar), pararTudo() }
+// api = { curso(), trocarCurso(c), abas(), exercicio(box, gerar, aoTerminar), microfone(el), pararTudo() }
 export function telaPartitura(tela, id, api) {
   pararPartitura();
   const curso = api.curso(), aulas = AULAS_PARTITURA(curso), aula = aulas.find(a => a.id === id);
@@ -267,7 +282,7 @@ export function telaPartitura(tela, id, api) {
   if (ex) api.exercicio(ex, PERGUNTAS[aula.id], () => marcar(true));
   tela.querySelectorAll('[data-jogo]').forEach(box => {
     if (box.dataset.jogo === 'ritmo') jogoRitmo(box, () => marcar(true));
-    else jogoTocar(box, curso, opcoesDoJogo(box.dataset.jogo, curso), () => marcar(true));
+    else jogoTocar(box, curso, opcoesDoJogo(box.dataset.jogo, curso), () => marcar(true), api.microfone);
   });
   tela.querySelectorAll('[data-frase]').forEach(b => b.onclick = () => {
     pararPartitura();
