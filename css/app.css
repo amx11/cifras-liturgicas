@@ -1093,3 +1093,16 @@ details.arquivadas > summary { cursor: pointer; font-family: var(--fonte-titulo,
 .pt-opcoes { display: grid; gap: 8px; }
 .pt-opcoes .btn { display: block; width: 100%; min-width: 0; }
 .ap-opcoes .pauta, .pt-opcoes .pauta { pointer-events: none; }
+/* Metrônomo e progresso */
+.me-caixa { text-align: center; }
+.me-caixa input[type=range] { width: 100%; }
+.me-caixa .ap-cursos { justify-content: center; }
+.me-bpm { display: flex; align-items: center; justify-content: center; gap: 18px; }
+.me-bpm b { font-size: 3rem; min-width: 3ch; }
+.me-bpm .btn { font-size: 1.6rem; min-width: 56px; min-height: 56px; }
+.me-luzes { display: flex; justify-content: center; gap: 14px; margin: 16px 0; }
+.me-luzes span { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--primaria); }
+.me-luzes span.forte { border-width: 4px; }
+.me-luzes span.agora { background: var(--primaria); }
+.pr-barra { height: 10px; border-radius: 6px; background: rgba(127, 127, 127, .25); overflow: hidden; }
+.pr-barra div { height: 100%; background: var(--primaria); }
