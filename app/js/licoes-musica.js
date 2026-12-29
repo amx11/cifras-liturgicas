@@ -1,5 +1,6 @@
 // "Aprendendo uma música": escolhe um canto do acervo e aprende em 5 passos com os acordes dele (violão ou teclado).
 // Progresso em estado.prefs.aprender.musicas[chave] = { feitos: { passo: true }, trocas: { "A>B": melhor } }
+import { registrar } from './metas.js';
 import { estado, salvarPrefs, buscar, musica } from './dados.js';
 import { esc } from './ui.js';
 import { analisarAcorde, formaViolao, svgViolao } from './instrumentos.js';
@@ -169,6 +170,7 @@ function telaCanto(tela, m, api) {
   tela.querySelectorAll('[data-fiz]').forEach(b => b.onclick = () => {
     const n = b.dataset.fiz, sec = b.closest('.am-passo');
     reg.feitos[n] = !reg.feitos[n]; salvarPrefs();
+    if (reg.feitos[n]) registrar(`passo:${m.chave}:${n}`, 10, { umaVez: true });
     sec.classList.toggle('feito', reg.feitos[n]); sec.querySelector('.ap-selo').textContent = reg.feitos[n] ? '✓' : '';
     b.textContent = reg.feitos[n] ? 'Feito' : 'Marcar como feito'; b.classList.toggle('primario', !reg.feitos[n]);
   });
