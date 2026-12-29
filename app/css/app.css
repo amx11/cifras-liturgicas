@@ -1147,3 +1147,4 @@ details.arquivadas > summary { cursor: pointer; font-family: var(--fonte-titulo,
 .ml-notas button { border: 1px solid rgba(127, 127, 127, .3); border-radius: 10px; background: none; color: inherit; font: inherit; padding: 8px; cursor: pointer; }
 .ml-notas .pauta { max-width: 100% !important; }
 .ml-notas .diag.flauta { height: 110px; width: auto; }
+.ml-digitacao { margin: 0 0 12px; }
