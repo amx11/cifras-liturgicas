@@ -903,6 +903,10 @@ window.addEventListener('nuvem-mudou', () => {
   const h = location.hash || '';
   if (/^#\/(ajustes|missas)$/.test(h) || (h.startsWith('#/missa/') && !document.querySelector('.modal-fundo'))) { const y = window.scrollY; rotear(); window.scrollTo(0, y); }
 });
+// progresso dos estudos chegou da conta: atualiza as telas de lista (não mexe numa lição ou num treino abertos)
+window.addEventListener('estudo-mudou', () => {
+  if (/^#\/aprender(\/(violao|teclado|flauta|transversal|violino|metas|progresso))?$/.test(location.hash)) { const y = window.scrollY; rotear(); window.scrollTo(0, y); }
+});
 // missa do dia/fim de semana montada sozinha pela data (ao abrir e ao voltar para o app num outro dia)
 const automatica = () => missaAutomatica().then(m => {
   if (!m) return;

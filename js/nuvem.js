@@ -1,5 +1,5 @@
 // Conta (Firebase): cada pessoa entra com a conta Google e tem as SUAS coisas, independentes das de qualquer outra
-// pessoa — missas, cifras colocadas/personalizadas, nomes editados, tons, favoritas, paróquia e instrumento —, iguais em qualquer
+// pessoa — missas, cifras colocadas/personalizadas, nomes editados, tons, favoritas, paróquia, instrumento e o progresso dos estudos —, iguais em qualquer
 // aparelho em que entrar. Funciona sem internet (cache do Firestore) e sincroniza quando a conexão volta.
 // No 1º login o que já estava no aparelho vai para a conta; ao sair, as coisas da conta saem do aparelho (continuam
 // na conta), para outra pessoa que use o mesmo aparelho não ver nada. Folhetos (assinatura) ficam só no aparelho.
@@ -7,7 +7,8 @@
 // MINISTÉRIO (opcional): quem cria é coordenador e CADASTRA os membros pelo e-mail Google; quem entra com um e-mail
 // cadastrado cai no ministério. As missas do ministério (e as cifras próprias usadas nelas) aparecem para todos os
 // membros; só o coordenador muda; o membro pode duplicar (fica uma cópia pessoal).
-import { estado, ganchos, recarregarIndice, guardarNoAparelho } from './dados.js';
+import { estado, ganchos, recarregarIndice, guardarNoAparelho, receberEstudo, apagarEstudoDoAparelho } from './dados.js';
+import { extrairEstudo, assinatura } from './progresso.js';
 import { firebaseConfig } from './firebase-config.js';
 
 export const conta = { ativa: false, usuario: null, pronto: false, erro: '', aviso: '', grupo: null, grupoNome: '', papel: null };
@@ -15,7 +16,8 @@ export const coordenador = () => !!conta.grupo && conta.papel === 'coordenador';
 const enviadosMin = { missas: new Map(), musicas: new Map() };
 let fb = null;            // { auth, db, a: funções do Auth, f: funções do Firestore }
 let assinaturas = [];
-const enviados = { missas: new Map(), musicas: new Map(), edicoes: new Map(), config: '' };   // último conteúdo enviado/recebido
+let estudoRecusado = false;   // a conta recusou gravar o progresso: não insiste e não apaga o do aparelho ao sair
+const enviados = { missas: new Map(), musicas: new Map(), edicoes: new Map(), config: '', estudo: '' };   // último conteúdo enviado/recebido
 const avisar = () => window.dispatchEvent(new Event('nuvem-mudou'));
 const PREFS_DA_CONTA = ['paroquia', 'instrumento', 'nivel', 'missasAutomaticas'];
 
@@ -215,15 +217,44 @@ function assinar(uid) {
     if (caposAntes !== pares(estado.capos)) window.dispatchEvent(new Event('capos-mudou'));
     if (repor) f.setDoc(docu(uid, 'config', 'preferencias'), { ...configAtual(), ...marca(uid) }).catch(() => {});
   }));
+  assinarEstudo(uid);
 }
-function parar() { assinaturas.forEach(u => u()); assinaturas = []; Object.values(enviados).forEach(v => v.clear?.()); enviados.config = ''; enviadosMin.missas.clear(); enviadosMin.musicas.clear(); }
+// Progresso dos estudos: um documento só, em texto (usuarios/{uid}/config/estudo). O que chega é juntado com o do aparelho,
+// e o resultado volta para a conta quando ela ainda não tinha tudo.
+function assinarEstudo(uid) {
+  const { f } = fb;
+  // includeMetadataChanges: sem internet e sem cópia local vem "não existe"; a confirmação do servidor precisa chegar depois
+  assinaturas.push(f.onSnapshot(docu(uid, 'config', 'estudo'), { includeMetadataChanges: true }, d => {
+    if (!d.exists() && d.metadata.fromCache) return;       // ainda não se sabe o que há na conta: não passa por cima
+    if (estado.prefs.estudoDe && estado.prefs.estudoDe !== uid) apagarEstudoDoAparelho();
+    let naConta = {}, em = 0;
+    if (d.exists()) { try { naConta = JSON.parse(d.data().json); em = d.data().em || 0; } catch { return; } }
+    const mudou = receberEstudo(naConta, em);
+    estado.prefs.estudoDe = uid; guardarNoAparelho();
+    enviados.estudo = assinatura(naConta);
+    enviarEstudo(uid);
+    if (mudou) window.dispatchEvent(new Event('estudo-mudou'));
+  }));
+}
+// só envia depois de ter juntado com o que está na conta (estudoDe), e só quando há diferença
+function enviarEstudo(uid) {
+  if (estado.prefs.estudoDe !== uid || estudoRecusado) return;
+  const estudo = extrairEstudo(estado.prefs), s = assinatura(estudo);
+  if (s === enviados.estudo || s === '{}') return;
+  enviados.estudo = s;
+  fb.f.setDoc(docu(uid, 'config', 'estudo'), { json: s, em: estado.prefs.estudoEm || 0, ...marca(uid) })
+    .catch(e => { estudoRecusado = true; enviados.estudo = ''; conta.erro = 'não foi possível guardar o progresso na conta: ' + e.message; avisar(); });
+}
+function parar() { estudoRecusado = false; assinaturas.forEach(u => u()); assinaturas = []; Object.values(enviados).forEach(v => v.clear?.()); enviados.config = ''; enviados.estudo = ''; enviadosMin.missas.clear(); enviadosMin.musicas.clear(); }
 // ao sair: as coisas da conta saem deste aparelho (continuam na conta)
 function limparDaConta() {
+  const guardado = !estudoRecusado;
   parar();
   estado.missas = estado.missas.filter(x => !x.dono && !x.grupo);
   estado.minhas = estado.minhas.filter(m => !m.dono && !m.grupo);
   Object.assign(conta, { grupo: null, grupoNome: '', papel: null });
   estado.edicoes = {}; estado.tons = {}; estado.favoritas = {}; estado.capos = {}; delete estado.prefs.favoritasDe;
+  if (estado.prefs.estudoDe && guardado) apagarEstudoDoAparelho();     // só o que já está guardado na conta
   for (const k of PREFS_DA_CONTA) delete estado.prefs[k];
   if (estado.prefs.missaAtiva && !estado.missas.some(x => x.id === estado.prefs.missaAtiva)) estado.prefs.missaAtiva = null;
   guardarNoAparelho(); recarregarIndice(); avisar();
@@ -278,6 +309,7 @@ async function aoSalvar(tipo, arg) {
     } else if (tipo === 'desfazerEdicao') {
       enviados.edicoes.delete(arg); await f.deleteDoc(docu(uid, 'edicoes', arg));
     } else if (tipo === 'prefs' || tipo === 'tons' || tipo === 'favoritas' || tipo === 'capos') {
+      if (tipo === 'prefs') enviarEstudo(uid);
       const c = configAtual(), s = JSON.stringify(c);
       if (enviados.config !== s) { enviados.config = s; await f.setDoc(docu(uid, 'config', 'preferencias'), { ...c, ...marca(uid) }); }
     }
@@ -293,12 +325,12 @@ export function cartaoConta() {
   if (!conta.pronto) return `<div class="cartao">${cab}<p class="pequeno suave">Carregando…</p></div>`;
   const u = conta.usuario;
   if (!u) return `<div class="cartao">${cab}
-    <p class="pequeno suave">Entre com a sua conta Google para ter as suas missas, cifras, nomes editados, tons, capotraste e favoritas em qualquer aparelho. Cada conta é independente: ninguém vê as coisas de outra pessoa. O que já está neste aparelho vai para a sua conta no primeiro login.</p>
+    <p class="pequeno suave">Entre com a sua conta Google para ter as suas missas, cifras, nomes editados, tons, capotraste, favoritas e o progresso dos estudos em qualquer aparelho. Cada conta é independente: ninguém vê as coisas de outra pessoa. O que já está neste aparelho vai para a sua conta no primeiro login.</p>
     <button class="btn primario" data-conta="entrar">Entrar com Google</button>
     ${conta.erro ? `<p class="pequeno" style="color:var(--perigo,#b00020)">${esc(conta.erro)}</p>` : ''}</div>`;
   return `<div class="cartao">${cab}
     <p>${u.foto ? `<img src="${esc(u.foto)}" alt="" width="28" height="28" style="border-radius:50%;vertical-align:middle;margin-right:6px">` : ''}<b>${esc(u.nome)}</b> <span class="pequeno suave">${esc(u.email)}</span></p>
-    <p class="pequeno suave">Suas missas, cifras, nomes editados, tons, capotraste, favoritas, paróquia e instrumento ficam guardados na sua conta e aparecem em qualquer aparelho em que você entrar. Os folhetos continuam só no aparelho.</p>
+    <p class="pequeno suave">Suas missas, cifras, nomes editados, tons, capotraste, favoritas, paróquia, instrumento e o progresso dos estudos ficam guardados na sua conta e aparecem em qualquer aparelho em que você entrar. Os folhetos continuam só no aparelho.</p>
     ${conta.aviso ? `<p class="pequeno">${esc(conta.aviso)}</p>` : ''}
     <button class="btn" data-conta="sair">Sair da conta</button>
     ${conta.erro ? `<p class="pequeno" style="color:var(--perigo,#b00020)">${esc(conta.erro)}</p>` : ''}</div>`;
