@@ -11,6 +11,7 @@ import { teclado } from './licoes-teclado.js';
 import { notasDaForma } from './aprender-comum.js';
 import { tomDoCanto } from './licoes-musica.js';
 import { acordesDaPartitura } from './melodia-tocar.js';
+import { registrar } from './metas.js';
 import { ouvirAtaques, pararEstudo } from './estudo.js';
 
 // trechos (parágrafos) → linhas → segmentos { acorde, texto, ev }; eventos = os acordes na ordem de tocar
@@ -214,7 +215,7 @@ export function telaTocarJunto(tela, chave, api) {
             t = 0;
             if (++i >= ate) {
               if ($('#tj-repetir').checked) i = de;
-              else { acabando = true; depoisDe(() => { terminou(false); if (conferir) relatorio(); }, quando + 60 / cfg.bpm); }
+              else { acabando = true; depoisDe(() => { terminou(false); if (conferir) relatorio(); if (trecho < 0) registrar(`canto:${chave}`, 15); }, quando + 60 / cfg.bpm); }
             }
           }
         }
@@ -243,7 +244,7 @@ export function telaTocarJunto(tela, chave, api) {
     let i = pos >= de && pos < ate ? pos : de, pulou = i !== de, novoToque = false;
     const avancar = () => {
       conferidor.zerar();
-      if (++i >= ate) { if ($('#tj-repetir').checked) i = de; else return terminou(!pulou); }
+      if (++i >= ate) { if ($('#tj-repetir').checked) i = de; else { terminou(!pulou); if (trecho < 0 && !pulou) registrar(`canto:${chave}`, 15); return; } }
       mostrar(i);
     };
     const eu = sessao = { atrasos: new Set(), parar: () => { try { mic.fonte.disconnect(conferidor.analisador); } catch { /* já fechado */ } } };

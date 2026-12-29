@@ -5,6 +5,7 @@ import { tocarAcorde, agendar, clique, contextoAudio, pararSom } from './som-aco
 import { teclado, ligarTeclas } from './licoes-teclado.js';
 import { braco } from './teoria.js';
 import { ouvirNotas, pararEstudo } from './estudo.js';
+import { registrar } from './metas.js';
 import { embaralhar, opcoesCom, IC_PLAY } from './aprender-comum.js';
 
 // ---------- desenho ----------
@@ -275,7 +276,7 @@ export function telaPartitura(tela, id, api) {
     <div class="barra ap-fim"><button class="btn ${feita(aula.id) ? '' : 'primario'}" id="ap-feita">${feita(aula.id) ? 'Lição feita' : 'Marcar como feita'}</button>
     ${prox ? `<a class="btn" href="#/aprender/partitura:${prox.id}">Próxima: ${prox.titulo}</a>` : ''}</div>`;
   const botao = tela.querySelector('#ap-feita');
-  const marcar = sim => { feitas()[prefixo(curso) + aula.id] = sim; salvarPrefs(); botao.textContent = sim ? 'Lição feita' : 'Marcar como feita'; botao.classList.toggle('primario', !sim); };
+  const marcar = sim => { feitas()[prefixo(curso) + aula.id] = sim; salvarPrefs(); if (sim) registrar(`licao:${prefixo(curso)}${aula.id}`, 20, { umaVez: true }); botao.textContent = sim ? 'Lição feita' : 'Marcar como feita'; botao.classList.toggle('primario', !sim); };
   botao.onclick = () => marcar(!feita(aula.id));
   trocar();
   const ex = tela.querySelector('[data-exercicio]');

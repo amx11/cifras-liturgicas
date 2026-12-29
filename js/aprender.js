@@ -14,6 +14,7 @@ import { telaAprenderMusica, pararMusica } from './licoes-musica.js';
 import { telaPartitura, pararPartitura, AULAS_PARTITURA } from './licoes-partitura.js';
 import { telaTocarJunto, pararTocarJunto } from './tocar-junto.js';
 import { telaMelodico, pararMelodicos, MELODICOS, LICOES_MELODICAS, TREINOS_MELODICOS } from './melodicos.js';
+import { registrar, cartaoDeMetas, telaMetas } from './metas.js';
 import { telaProgresso, telaMetronomo, telaEstudarMissa, pararEstudo, planoDeHoje, cartaoDeHoje } from './estudo.js';
 import { TREINOS, DO_CURSO } from './treino.js';
 import { TREINOS_EXTRA } from './treino-extra.js';
@@ -69,6 +70,7 @@ function marcar(id, sim = true) {
   const p = progresso(); p.feitas ||= {}; p.feitas[id] = sim;
   const curso = Object.keys(CURSOS).find(c => CURSOS[c].licoes.some(l => l.id === id));
   if (sim && curso) (p.ultimaLicao ||= {})[curso] = Date.now();
+  if (sim) registrar(`licao:${id}`, 20, { umaVez: true });
   salvarPrefs();
 }
 
@@ -349,6 +351,7 @@ export function telaAprender(tela, id = null) {
     outros: Object.entries(MELODICOS).map(([inst, c]) => ({ nome: c.nome, href: `#/aprender/${inst}`, total: LICOES_MELODICAS[inst].length,
       feitas: LICOES_MELODICAS[inst].filter(l => feita(c.pre + l.id)).length })),
   });
+  if (id === 'metas') return telaMetas(tela, { abas: () => subAbas('aprender') });
   if (id === 'metronomo') return telaMetronomo(tela, { abas: () => subAbas('aprender') });
   if (id?.startsWith('missa:')) return telaEstudarMissa(tela, decodeURIComponent(id.slice(6)), { abas: () => subAbas('aprender') });
   if (CURSOS[id]) { if (p.curso !== id) { p.curso = id; salvarPrefs(); } return telaLista(tela, id); }
@@ -390,6 +393,7 @@ function telaLista(tela, curso) {
     <h1>${titulo}</h1>
     <p>Do zero ao avançado. Cada lição tem desenho, som e exercício. <span class="suave">${feitas} de ${licoes.length} feitas.</span></p>
     ${curso === 'teclado' ? '<p class="pequeno suave">Serve para teclado, piano e órgão. O teclado da tela toca e confere; vale a pena repetir no seu instrumento.</p>' : ''}
+    ${cartaoDeMetas()}
     ${cartaoDeHoje(planoDeHoje(estado.prefs, {
       curso, licoes, treinos: [...TREINOS, ...TREINOS_EXTRA].filter(t => DO_CURSO[curso].includes(t.id)),
       nomeDoCanto: k => musica(k)?.nome,
@@ -514,7 +518,7 @@ function ligarPrimeiros(tela, marcarBotao) {
     const nome = b.dataset.testar, sec = b.closest('.ap-acorde');
     testarAcorde(nome, sec.querySelector('.ap-teste'), () => {
       const p = progresso(); p.acordes ||= {}; p.acordes[nome] = true;
-      if (PRIMEIROS.every(a => p.acordes[a.nome])) { p.feitas ||= {}; p.feitas['primeiros-acordes'] = true; marcarBotao(); }
+      if (PRIMEIROS.every(a => p.acordes[a.nome])) { p.feitas ||= {}; p.feitas['primeiros-acordes'] = true; registrar('licao:primeiros-acordes', 20, { umaVez: true }); marcarBotao(); }
       salvarPrefs();
       sec.classList.add('feito'); sec.querySelector('.ap-selo').textContent = '✓';
       tela.querySelector('#ap-cantos').innerHTML = resumoCantos(PRIMEIROS.filter(a => p.acordes[a.nome]).map(a => a.nome));
