@@ -6,6 +6,7 @@
 import { estado, salvarPrefs } from './dados.js';
 import { esc } from './ui.js';
 import { svgViolao, formaViolao } from './instrumentos.js';
+import { registrar } from './metas.js';
 import { subAbas, seletorTreino, microfoneParaTela, pararAprender, perguntasLerDesenho, PRIMEIROS } from './aprender.js';
 import { criarConferidor } from './conferir-acorde.js';
 import { TREINOS_EXTRA, telaExtra, pararExtra, nomeItemExtra, acaoItemExtra } from './treino-extra.js';
@@ -54,6 +55,7 @@ function registrarSessao(treino, nota) {
   const s = (dados().sessoes[treino] ||= []);
   s.push({ d: Date.now(), n: Math.round(nota) }); if (s.length > 20) s.shift();
   salvarPrefs();
+  registrar(`treino:${treino}`, nota >= 85 ? 15 : 10, { excelente: nota >= 85 });
 }
 const nomeItem = id => {
   const extra = nomeItemExtra(id);

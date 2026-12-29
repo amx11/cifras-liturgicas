@@ -183,3 +183,18 @@ assert.deepStrictEqual([0, 0, .2, .18, .15, .1, .08, .25, .2].map((v, i) => at(v
 const { notasDoTreino } = await import('../../app/js/melodicos.js');
 assert.deepStrictEqual(notasDoTreino('flauta'), [83, 81, 79]);
 console.log('ok: pendências');
+
+// metas: conta uma vez, cumpre a meta, sequência de dias e conquistas
+const { novasMetas, anotar, sequencia, nivel } = await import('../../app/js/metas.js');
+const mm = novasMetas(), dia = n => new Date(2026, 11, n, 15).getTime();
+assert.strictEqual(anotar(mm, 'licao:a', 20, { umaVez: true }, dia(1)).cumpriu, false);
+assert.strictEqual(anotar(mm, 'licao:a', 20, { umaVez: true }, dia(2)).contou, false);
+assert.strictEqual(anotar(mm, 'treino:t', 15, { excelente: true }, dia(1)).cumpriu, true);
+assert.strictEqual(anotar(mm, 'treino:t', 15, {}, dia(1)).contou, false);
+assert.deepStrictEqual([sequencia(mm, dia(1)), sequencia(mm, dia(2)), sequencia(mm, dia(3))], [1, 1, 0]);
+for (const d of [2, 3]) { anotar(mm, 'treino:t', 10, {}, dia(d)); anotar(mm, 'canto:x', 15, {}, dia(d)); }
+assert.strictEqual(sequencia(mm, dia(3)), 3);
+assert.deepStrictEqual(Object.keys(mm.conquistas).sort(), ['canto1', 'excelente', 'primeiro', 'seq3']);
+assert.strictEqual(mm.pontos, 85);
+assert.deepStrictEqual([nivel(85).nome, nivel(100).nome, nivel(2000).proximo], ['Iniciante', 'Aprendiz', null]);
+console.log('ok: metas');

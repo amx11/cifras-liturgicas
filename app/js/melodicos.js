@@ -8,6 +8,7 @@ import { agendar, contextoAudio, pararSom } from './som-acorde.js';
 import { desenhar } from './licoes-partitura.js';
 import { ouvirNotas, pararEstudo, planoDeHoje, cartaoDeHoje } from './estudo.js';
 import { notasDaMelodia } from './melodia-tocar.js';
+import { registrar, cartaoDeMetas } from './metas.js';
 import { IC_PLAY } from './aprender-comum.js';
 
 // midi sempre é o SOM; a flauta doce soprano é escrita uma oitava abaixo do que soa
@@ -172,6 +173,7 @@ function treinar(box, inst, modo, api) {
     const nota = Math.round(100 * acertos / TOTAL), s = sessoesDe(id);
     s.push({ d: Date.now(), n: nota }); if (s.length > 20) s.shift();
     salvarPrefs();
+    registrar(`treino:${id}`, nota >= 85 ? 15 : 10, { excelente: nota >= 85 });
     botoes(false); i = 0; acertos = 0;
     fila.sort(() => Math.random() - 0.5);
     $('[data-pede]').innerHTML = ''; $('[data-dica]').innerHTML = '';
@@ -315,7 +317,7 @@ export function telaMelodico(tela, inst, resto, api) {
       tela.querySelector('[data-tom]').textContent = tom
         ? `Transposta ${Math.abs(tom)} ${Math.abs(tom) === 1 ? 'semitom' : 'semitons'} ${tom > 0 ? 'acima' : 'abaixo'} para caber no instrumento. Quem acompanha precisa usar o mesmo tom${original ? `: ${transporTom(original, tom)}` : ''}.`
         : original ? `No tom da partitura: ${original}.` : 'No tom da partitura.';
-      praticar(box, inst, midis, api);
+      praticar(box, inst, midis, api, () => registrar(`canto:${m.chave}`, 15));
     }).catch(() => { if (box.isConnected) box.innerHTML = '<p class="vazio">Não consegui abrir a partitura. Verifique a internet e tente de novo.</p>'; });
     return;
   }
@@ -323,7 +325,7 @@ export function telaMelodico(tela, inst, resto, api) {
   const licao = licoes.find(l => l.id === resto);
   if (!licao) {
     tela.innerHTML = `${api.abas()}${api.seletor(inst)}<h1>${cfg.titulo}</h1>
-      ${escolha}${hoje(inst)}<p>Do zero, com o desenho de cada nota e o microfone conferindo. <span class="suave">${licoes.filter(l => feita(l.id)).length} de ${licoes.length} feitas.</span></p>
+      ${escolha}${cartaoDeMetas()}${hoje(inst)}<p>Do zero, com o desenho de cada nota e o microfone conferindo. <span class="suave">${licoes.filter(l => feita(l.id)).length} de ${licoes.length} feitas.</span></p>
       <a class="cartao ap-item ap-ir-musica" href="${base}:musica"><span class="ap-n"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></span><span><b>Melodia de um canto</b><br><span class="pequeno suave">Escolha um canto e toque a melodia, nota por nota.</span></span></a>
       <p class="barra ap-ferramentas"><a class="btn" href="${base}:treino">Treino</a><a class="btn" href="#/aprender/progresso">Meu progresso</a><a class="btn" href="#/aprender/metronomo">Metrônomo</a></p>
       <a class="cartao ap-item ap-ir-musica" href="#/aprender/partitura"><span class="ap-n"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></span><span><b>Ler partitura</b><br><span class="pequeno suave">As aulas de notas, figuras e compasso valem para qualquer instrumento.</span></span></a>
@@ -340,7 +342,7 @@ export function telaMelodico(tela, inst, resto, api) {
     <div class="barra ap-fim"><button class="btn ${feita(licao.id) ? '' : 'primario'}" id="ap-feita">${feita(licao.id) ? 'Lição feita' : 'Marcar como feita'}</button>
     ${prox ? `<a class="btn" href="${base}:${prox.id}">Próxima: ${prox.titulo}</a>` : `<a class="btn primario" href="${base}:musica">Tocar um canto →</a>`}</div>`;
   const botao = tela.querySelector('#ap-feita');
-  const marcar = sim => { (p.feitas ||= {})[cfg.pre + licao.id] = sim; if (sim) (p.ultimaLicao ||= {})[inst] = Date.now(); salvarPrefs(); botao.textContent = sim ? 'Lição feita' : 'Marcar como feita'; botao.classList.toggle('primario', !sim); };
+  const marcar = sim => { (p.feitas ||= {})[cfg.pre + licao.id] = sim; if (sim) (p.ultimaLicao ||= {})[inst] = Date.now(); salvarPrefs(); if (sim) registrar(`licao:${cfg.pre}${licao.id}`, 20, { umaVez: true }); botao.textContent = sim ? 'Lição feita' : 'Marcar como feita'; botao.classList.toggle('primario', !sim); };
   botao.onclick = () => marcar(!feita(licao.id));
   tela.querySelectorAll('[data-nota]').forEach(b => b.onclick = () => { pararMelodicos(); agendar([+b.dataset.nota], somDe(inst), contextoAudio().currentTime + 0.05, { dur: 1 }); });
   ligarDigitacao(tela, redesenhar);
