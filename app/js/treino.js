@@ -6,7 +6,7 @@
 import { estado, salvarPrefs } from './dados.js';
 import { esc } from './ui.js';
 import { svgViolao, formaViolao } from './instrumentos.js';
-import { subAbas, microfoneParaTela, pararAprender, perguntasLerDesenho, PRIMEIROS } from './aprender.js';
+import { subAbas, seletorTreino, microfoneParaTela, pararAprender, perguntasLerDesenho, PRIMEIROS } from './aprender.js';
 import { criarConferidor } from './conferir-acorde.js';
 import { TREINOS_EXTRA, telaExtra, pararExtra, nomeItemExtra, acaoItemExtra } from './treino-extra.js';
 
@@ -83,7 +83,9 @@ export function pararTreino() {
 
 export function telaTreino(tela, id = null, consulta = '') {
   pararTreino();
-  if (DO_CURSO[id]) { escolherCurso(id); return painel(tela); }
+  const ultimo = estado.prefs.aprender?.ultimo;
+  if (!id && ultimo) return location.replace(`#/aprender/${ultimo}:treino`);   // quem estuda flauta ou violino
+  if (DO_CURSO[id]) { delete estado.prefs.aprender?.ultimo; escolherCurso(id); salvarPrefs(); return painel(tela); }
   const t = todosTreinos().find(x => x.id === id);
   if (!t) return painel(tela);
   if (!DO_CURSO[cursoAtual()].includes(t.id)) escolherCurso(cursoAtual() === 'violao' ? 'teclado' : 'violao');
@@ -107,7 +109,7 @@ function painel(tela) {
   const fracos = itens.filter(x => x.n < 85).sort((a, b) => a.n - b.n).slice(0, 3);
   const algum = treinos.some(t => d.sessoes[t.id]?.length);
   tela.innerHTML = `${subAbas('treino')}
-    <div class="ap-cursos" role="group" aria-label="Instrumento">${[['violao', 'Violão'], ['teclado', 'Teclado']].map(([c, nome]) => `<a class="btn ${c === curso ? 'primario' : ''}" href="#/treino/${c}" ${c === curso ? 'aria-current="page"' : ''}>${nome}</a>`).join('')}</div>
+    ${seletorTreino(curso)}
     <h1>Treino de ${curso === 'violao' ? 'violão' : 'teclado'}</h1>
     <p>Cada treino dá uma nota: <span class="nota-selo nota-ruim">Ruim</span> <span class="nota-selo nota-bom">Bom</span> <span class="nota-selo nota-excelente">Excelente</span>.
     A nota vale para o treino e para cada parte dele, e o app mostra onde você precisa voltar.</p>

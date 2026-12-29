@@ -51,6 +51,35 @@ function pararEscuta() {
   escuta = null;
 }
 
+// avisa a hora (segundos de performance.now) de cada batida nova ouvida; 0,1 s é o atraso típico do microfone
+export function ouvirAtaques(mic, aoAtaque, vivo = () => true) {
+  pararEscuta();
+  const an = mic.ctx.createAnalyser();
+  an.fftSize = 1024; an.smoothingTimeConstant = 0;
+  mic.fonte.connect(an);
+  const buf = new Float32Array(an.fftSize), ataque = detectorDeAtaque();
+  const timer = setInterval(() => {
+    if (!vivo()) return pararEscuta();
+    an.getFloatTimeDomainData(buf);
+    let soma = 0; for (const v of buf) soma += v * v;
+    const agora = performance.now() / 1000;
+    if (ataque(Math.sqrt(soma / buf.length), agora)) aoAtaque(agora - 0.1);
+  }, 15);
+  escuta = { timer, an, mic };
+  return pararEscuta;
+}
+export function detectorDeAtaque() {
+  let antes = [], ultimo = -1;
+  return (rms, agora) => {
+    const base = antes.length ? Math.min(...antes) : 0;
+    const anterior = antes.at(-1) ?? 0;
+    antes.push(rms); if (antes.length > 5) antes.shift();
+    if (rms < 0.012 || rms < base * 1.8 + 0.004 || rms < anterior * 1.25 || agora - ultimo < 0.18) return false;
+    ultimo = agora;
+    return true;
+  };
+}
+
 // ---------- metrônomo ----------
 let metro = null;
 function pararMetronomo() {
@@ -129,9 +158,9 @@ export function telaEstudarMissa(tela, id, api) {
 // ---------- praticar hoje ----------
 const mesmoDia = (a, b) => !!a && new Date(a).toDateString() === new Date(b).toDateString();
 // os passos do dia: afinar (violão), a próxima lição, o treino parado há mais tempo e um canto
-export function planoDeHoje(prefs, { curso, licoes, treinos, nomeDoCanto }, agora = Date.now()) {
+export function planoDeHoje(prefs, { curso, licoes, treinos, nomeDoCanto, cantoFixo }, agora = Date.now()) {
   const passos = [];
-  if (curso === 'violao') passos.push({ titulo: 'Afinar o violão', resumo: 'Dois minutos antes de tocar.', href: '#/afinador' });
+  if (curso === 'violao' || curso === 'violino') passos.push({ titulo: curso === 'violao' ? 'Afinar o violão' : 'Afinar o violino', resumo: 'Dois minutos antes de tocar.', href: '#/afinador' });
   const ap = prefs.aprender || {}, licao = licoes.find(l => !ap.feitas?.[l.id]);
   const licaoHoje = mesmoDia(ap.ultimaLicao?.[curso], agora);
   if (licao || licaoHoje) passos.push({ titulo: 'Lição', resumo: licao ? licao.titulo : 'Todas feitas.', href: licao ? `#/aprender/${licao.id}` : `#/aprender/${curso}`, feito: licaoHoje });
@@ -139,9 +168,10 @@ export function planoDeHoje(prefs, { curso, licoes, treinos, nomeDoCanto }, agor
   const treino = [...treinos].sort((a, b) => ultima(b) - ultima(a));
   const feitoHoje = treino.length && mesmoDia(ultima(treino[0]), agora);
   const t = feitoHoje ? treino[0] : [...treinos].sort((a, b) => ultima(a) - ultima(b))[0];
-  if (t) passos.push({ titulo: 'Treino', resumo: t.titulo, href: `#/treino/${t.id}`, feito: !!feitoHoje });
+  if (t) passos.push({ titulo: 'Treino', resumo: t.titulo, href: t.href || `#/treino/${t.id}`, feito: !!feitoHoje });
   const canto = Object.entries(ap.musicas || {}).find(([k, r]) => { const n = Object.values(r.feitos || {}).filter(Boolean).length; return n > 0 && n < PASSOS && nomeDoCanto(k); });
-  passos.push(canto ? { titulo: 'Canto', resumo: nomeDoCanto(canto[0]), href: `#/aprender/musica:${encodeURIComponent(canto[0])}` }
+  if (cantoFixo) passos.push(cantoFixo);
+  else passos.push(canto ? { titulo: 'Canto', resumo: nomeDoCanto(canto[0]), href: `#/aprender/musica:${encodeURIComponent(canto[0])}` }
     : { titulo: 'Canto', resumo: 'Escolher um canto para aprender.', href: '#/aprender/musica' });
   return passos;
 }
@@ -152,7 +182,8 @@ export const cartaoDeHoje = passos => `<section class="cartao hj"><h2>Praticar h
 const barra = (feito, total) => `<div class="pr-barra" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${feito}"><div style="width:${total ? Math.round(100 * feito / total) : 0}%"></div></div><span class="pequeno suave">${feito} de ${total}</span>`;
 const media = v => Math.round(v.reduce((a, b) => a + b, 0) / v.length);
 
-// api = { abas(), cursos: { violao: [licoes], teclado: [licoes] }, partitura(curso) → aulas, treinos: [{ id, titulo }] }
+// api = { abas(), cursos: { violao: [licoes], teclado: [licoes] }, partitura(curso) → aulas, treinos: [{ id, titulo }],
+//         outros: [{ nome, href, feitas, total }] }
 export function telaProgresso(tela, api) {
   const feitas = estado.prefs.aprender?.feitas || {};
   const instrumento = (curso, nome) => {
@@ -167,6 +198,7 @@ export function telaProgresso(tela, api) {
   const treinos = api.treinos.filter(t => sessoes[t.id]?.length);
   tela.innerHTML = `${api.abas()}<p class="pequeno"><a href="#/aprender">← Lições</a></p><h1>Meu progresso</h1>
     ${instrumento('violao', 'Violão')}${instrumento('teclado', 'Teclado')}
+    ${(api.outros || []).map(o => `<section class="cartao"><h2><a href="${o.href}">${o.nome}</a></h2><p>Lições</p>${barra(o.feitas, o.total)}</section>`).join('')}
     <section class="cartao"><h2>Músicas</h2>${cantos.length ? `<ul>${cantos.map(k => `<li><a href="#/aprender/musica:${encodeURIComponent(k)}">${esc(musica(k).nome)}</a> <span class="suave">· ${passosFeitos(k)} de ${PASSOS} passos</span></li>`).join('')}</ul>` : '<p class="suave">Nenhum canto começado. <a href="#/aprender/musica">Escolher um canto</a></p>'}</section>
     <section class="cartao"><h2>Treinos</h2>${treinos.length ? `<ul>${treinos.map(t => { const v = sessoes[t.id].map(s => s.n); return `<li><b>${esc(t.titulo)}</b> <span class="suave">· última ${v.at(-1)}, média das 3 últimas ${media(v.slice(-3))}, ${v.length} ${v.length === 1 ? 'vez' : 'vezes'}</span></li>`; }).join('')}</ul>` : '<p class="suave">Nenhum treino com nota ainda. <a href="#/treino">Ir para o Treino</a></p>'}</section>`;
 }

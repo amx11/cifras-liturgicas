@@ -166,3 +166,20 @@ const { svgFlauta, svgTransversal } = await import('../../app/js/instrumentos.js
 assert.deepStrictEqual(Array.from({ length: 15 }, (_, i) => 72 + i).filter(m => svgFlauta(m) !== svgFlauta(m, true)), [77, 78]);
 for (const l of LICOES_MELODICAS.transversal) for (const m of [...(l.notas || []), ...(l.frase || [])]) assert.ok(svgTransversal(m), `transversal sem desenho: ${m}`);
 console.log('ok: germânica e transversal');
+
+// duração tirada da partitura, mesmo em outro tom; tempo de entrada; notas do treino
+const { temposDaPartitura, avaliarTempo } = await import('../../app/js/tocar-junto.js');
+const { acordesDaPartitura } = await import('../../app/js/melodia-tocar.js');
+const h = (r, k) => `<harmony><root><root-step>${r}</root-step></root><kind>${k}</kind></harmony>`;
+const nt = d => `<note><pitch><step>C</step><octave>4</octave></pitch><duration>${d}</duration><voice>1</voice></note>`;
+const xml = `<part id="P1"><measure><attributes><divisions>2</divisions></attributes>${h('C', 'major')}${nt(8)}</measure><measure>${h('A', 'minor')}${nt(4)}${h('G', 'major')}${nt(4)}</measure></part>`;
+assert.deepStrictEqual(acordesDaPartitura(xml).map(a => [a.raiz, a.menor, a.tempos]), [[0, false, 4], [9, true, 2], [7, false, 2]]);
+assert.deepStrictEqual(temposDaPartitura(['D', 'Bm', 'A7'], acordesDaPartitura(xml)), [4, 2, 2]);
+assert.deepStrictEqual(temposDaPartitura(['Em', 'F#m', 'Bm'], acordesDaPartitura(xml)).filter(Boolean), []);
+assert.deepStrictEqual(avaliarTempo([10, 12, 14, 16], [10.05, 11.6, 14.4]), { noTempo: 1, cedo: 1, tarde: 1, perdidos: 1, nota: 25 });
+const { detectorDeAtaque } = await import('../../app/js/estudo.js');
+const at = detectorDeAtaque();
+assert.deepStrictEqual([0, 0, .2, .18, .15, .1, .08, .25, .2].map((v, i) => at(v, i * 0.05) ? i : null).filter(x => x != null), [2, 7]);
+const { notasDoTreino } = await import('../../app/js/melodicos.js');
+assert.deepStrictEqual(notasDoTreino('flauta'), [83, 81, 79]);
+console.log('ok: pendências');

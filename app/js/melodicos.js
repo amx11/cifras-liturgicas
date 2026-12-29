@@ -6,7 +6,7 @@ import { svgFlauta, svgTransversal } from './instrumentos.js';
 import { transporTom, normalizar } from './cifra.js';
 import { agendar, contextoAudio, pararSom } from './som-acorde.js';
 import { desenhar } from './licoes-partitura.js';
-import { ouvirNotas, pararEstudo } from './estudo.js';
+import { ouvirNotas, pararEstudo, planoDeHoje, cartaoDeHoje } from './estudo.js';
 import { notasDaMelodia } from './melodia-tocar.js';
 import { IC_PLAY } from './aprender-comum.js';
 
@@ -117,6 +117,86 @@ export function ajustarFaixa(midis, [lo, hi]) {
   return { midis: midis.map(m => dobrar(m + s)), tom };
 }
 
+// ---------- treino e plano do dia ----------
+export const TREINOS_MELODICOS = Object.entries(MELODICOS).flatMap(([inst, c]) => [
+  { id: `${c.pre}ler`, inst, modo: 'ler', titulo: `Ler e tocar (${c.nome.toLowerCase()})`, resumo: 'A nota aparece na pauta: toque sem ver o nome.' },
+  { id: `${c.pre}ouvido`, inst, modo: 'ouvido', titulo: `Tocar de ouvido (${c.nome.toLowerCase()})`, resumo: 'O app toca uma nota: ache no instrumento.' },
+].map(t => ({ ...t, href: `#/aprender/${inst}:treino` })));
+
+// as notas já ensinadas: as das lições até a primeira ainda não feita
+export function notasDoTreino(inst, feitas = {}) {
+  const set = new Set();
+  for (const l of LICOES_MELODICAS[inst]) {
+    (l.notas || []).forEach(m => set.add(m));
+    if (!feitas[MELODICOS[inst].pre + l.id] && set.size >= 3) break;
+  }
+  return [...set];
+}
+const sessoesDe = id => { const t = (estado.prefs.treino ||= { itens: {}, sessoes: {} }); return ((t.sessoes ||= {})[id] ||= []); };
+
+function hoje(inst) {
+  const cfg = MELODICOS[inst], p = estado.prefs.aprender;
+  const licoes = LICOES_MELODICAS[inst].map(l => ({ id: `${inst}:${l.id}`, titulo: l.titulo }));
+  const feitas = Object.fromEntries(LICOES_MELODICAS[inst].filter(l => p.feitas?.[cfg.pre + l.id]).map(l => [`${inst}:${l.id}`, true]));
+  return cartaoDeHoje(planoDeHoje({ aprender: { feitas, ultimaLicao: p.ultimaLicao }, treino: estado.prefs.treino }, {
+    curso: inst, licoes, treinos: TREINOS_MELODICOS.filter(t => t.inst === inst), nomeDoCanto: () => null,
+    cantoFixo: { titulo: 'Canto', resumo: 'Tocar a melodia de um canto.', href: `#/aprender/${inst}:musica` },
+  }));
+}
+
+function treinar(box, inst, modo, api) {
+  const cfg = MELODICOS[inst], id = cfg.pre + modo, TOTAL = 10;
+  const pool = notasDoTreino(inst, estado.prefs.aprender.feitas);
+  const fila = [];
+  while (fila.length < TOTAL) { const m = pool[Math.floor(Math.random() * pool.length)]; if (m !== fila.at(-1)) fila.push(m); }
+  let i = 0, acertos = 0, errou = false, ouvindo = null;
+  box.innerHTML = `<div data-pede></div><div class="ml-agora" data-dica></div>
+    <p class="barra"><button type="button" class="btn primario" data-comecar><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg>Começar</button>
+      <button type="button" class="btn" data-repetir hidden>Ouvir de novo</button><button type="button" class="btn" data-ver hidden>Ver a posição</button><button type="button" class="btn" data-pular hidden>Pular</button></p>
+    <p class="ap-retorno" data-saida aria-live="polite">São ${TOTAL} notas. Vale ponto quem acerta de primeira.</p>`;
+  const $ = s => box.querySelector(s);
+  const tocar = () => { pararSom(); agendar([fila[i]], somDe(inst), contextoAudio().currentTime + 0.05, { dur: 0.8 }); };
+  const botoes = sim => { ['[data-ver]', '[data-pular]'].forEach(s => { $(s).hidden = !sim; }); $('[data-repetir]').hidden = !sim || modo !== 'ouvido'; $('[data-comecar]').hidden = sim; };
+  // no treino de ouvido o microfone só volta a contar depois que a nota do app para de soar
+  let surdoAte = 0;
+  const mostrar = () => {
+    errou = false;
+    $('[data-dica]').innerHTML = '';
+    $('[data-pede]').innerHTML = `${modo === 'ler' ? desenhar([naPauta(inst, fila[i])]) : ''}<p class="pequeno">${i + 1} de ${TOTAL}</p>`;
+    if (modo === 'ouvido') { surdoAte = Date.now() + 1300; tocar(); }
+  };
+  const proxima = certo => {
+    if (certo && !errou) acertos++;
+    if (++i < TOTAL) return mostrar();
+    ouvindo?.(); ouvindo = null;
+    const nota = Math.round(100 * acertos / TOTAL), s = sessoesDe(id);
+    s.push({ d: Date.now(), n: nota }); if (s.length > 20) s.shift();
+    salvarPrefs();
+    botoes(false); i = 0; acertos = 0;
+    fila.sort(() => Math.random() - 0.5);
+    $('[data-pede]').innerHTML = ''; $('[data-dica]').innerHTML = '';
+    $('[data-comecar]').lastChild.textContent = 'Treinar de novo';
+    $('[data-saida]').textContent = `Nota ${nota}. ${nota >= 85 ? 'Excelente!' : nota >= 50 ? 'Bom, continue.' : 'Vale repetir a lição e tentar de novo.'}`;
+  };
+  $('[data-comecar]').onclick = async () => {
+    pararMelodicos();
+    const mic = await api.microfone(box);
+    if (!mic) { $('[data-saida]').textContent = 'Sem acesso ao microfone. Libere o microfone para este site nas configurações do navegador.'; return; }
+    botoes(true);
+    $('[data-saida]').textContent = 'Ouvindo…';
+    mostrar();
+    ouvindo = ouvirNotas(mic, m => {
+      if (Date.now() < surdoAte) return;
+      if (m === fila[i]) { $('[data-saida]').textContent = 'Certo!'; return proxima(true); }
+      errou = true;
+      $('[data-saida]').textContent = `Saiu ${nomeDaNota(m)}. Tente de novo.`;
+    }, () => box.isConnected, { fMax: cfg.fMax });
+  };
+  $('[data-repetir]').onclick = () => { surdoAte = Date.now() + 1300; tocar(); };
+  $('[data-ver]').onclick = () => { errou = true; $('[data-dica]').innerHTML = `${digitacao(inst, fila[i])}<b class="ml-nome">${nomeDaNota(fila[i])}</b>`; };
+  $('[data-pular]').onclick = () => proxima(false);
+}
+
 // ---------- praticar uma sequência de notas ----------
 let tocando = [];
 export function pararMelodicos() { tocando.forEach(clearTimeout); tocando = []; pararEstudo(); pararSom(); }
@@ -185,7 +265,7 @@ const cartoesDeNota = (inst, notas) => `<div class="ml-notas">${notas.map(m => `
 const botoesDigitacao = () => `<div class="ap-cursos ml-digitacao" role="group" aria-label="Digitação da flauta doce">${[[false, 'Barroca (B)'], [true, 'Germânica (G)']].map(([g, n]) => `<button type="button" class="btn peq ${g === germanica() ? 'primario' : ''}" data-germanica="${g ? 1 : ''}" aria-pressed="${g === germanica()}">${n}</button>`).join('')}</div>`;
 const ligarDigitacao = (tela, redesenhar) => tela.querySelectorAll('[data-germanica]').forEach(b => b.onclick = () => { estado.prefs.aprender.germanica = !!b.dataset.germanica; salvarPrefs(); redesenhar(); });
 
-// api = { abas(), seletor(inst), microfone(el) }
+// api = { abas(ativa), seletor(inst), seletorTreino(inst), microfone(el) }
 export function telaMelodico(tela, inst, resto, api) {
   pararMelodicos();
   const cfg = MELODICOS[inst], licoes = LICOES_MELODICAS[inst], base = `#/aprender/${inst}`;
@@ -195,6 +275,16 @@ export function telaMelodico(tela, inst, resto, api) {
   const voltar = `<p class="pequeno"><a href="${base}">← ${cfg.titulo}</a></p>`;
   const escolha = inst === 'flauta' ? botoesDigitacao() : '';
   const redesenhar = () => telaMelodico(tela, inst, resto, api);
+
+  if (resto === 'treino') {
+    const ts = TREINOS_MELODICOS.filter(t => t.inst === inst);
+    tela.innerHTML = `${api.abas('treino')}${api.seletorTreino(inst)}<h1>Treino de ${cfg.nome.toLowerCase()}</h1>${escolha}
+      ${ts.map(t => { const s = sessoesDe(t.id); return `<section class="cartao tr-cartao"><h2>${t.titulo.replace(/ \(.*/, '')}</h2><p class="pequeno suave">${t.resumo}</p>
+        <p class="pequeno">${s.length ? `Últimas notas: ${s.slice(-5).map(x => x.n).join(' → ')}` : 'Ainda não treinou.'}</p><div data-treino="${t.modo}"></div></section>`; }).join('')}`;
+    ligarDigitacao(tela, redesenhar);
+    tela.querySelectorAll('[data-treino]').forEach(box => treinar(box, inst, box.dataset.treino, api));
+    return;
+  }
 
   if (resto === 'musica') {
     const cantos = estado.musicas.filter(temMelodia).sort((a, b) => a.nome.localeCompare(b.nome, 'pt'));
@@ -233,8 +323,9 @@ export function telaMelodico(tela, inst, resto, api) {
   const licao = licoes.find(l => l.id === resto);
   if (!licao) {
     tela.innerHTML = `${api.abas()}${api.seletor(inst)}<h1>${cfg.titulo}</h1>
-      ${escolha}<p>Do zero, com o desenho de cada nota e o microfone conferindo. <span class="suave">${licoes.filter(l => feita(l.id)).length} de ${licoes.length} feitas.</span></p>
+      ${escolha}${hoje(inst)}<p>Do zero, com o desenho de cada nota e o microfone conferindo. <span class="suave">${licoes.filter(l => feita(l.id)).length} de ${licoes.length} feitas.</span></p>
       <a class="cartao ap-item ap-ir-musica" href="${base}:musica"><span class="ap-n"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></span><span><b>Melodia de um canto</b><br><span class="pequeno suave">Escolha um canto e toque a melodia, nota por nota.</span></span></a>
+      <p class="barra ap-ferramentas"><a class="btn" href="${base}:treino">Treino</a><a class="btn" href="#/aprender/progresso">Meu progresso</a><a class="btn" href="#/aprender/metronomo">Metrônomo</a></p>
       <a class="cartao ap-item ap-ir-musica" href="#/aprender/partitura"><span class="ap-n"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></span><span><b>Ler partitura</b><br><span class="pequeno suave">As aulas de notas, figuras e compasso valem para qualquer instrumento.</span></span></a>
       <div class="ap-lista">${licoes.map((l, i) => `<a class="cartao ap-item ${feita(l.id) ? 'feita' : ''}" href="${base}:${l.id}"><span class="ap-n">${feita(l.id) ? '✓' : i + 1}</span><span><b>${l.titulo}</b><br><span class="pequeno suave">${l.resumo}</span></span></a>`).join('')}</div>`;
     ligarDigitacao(tela, redesenhar);
@@ -249,7 +340,7 @@ export function telaMelodico(tela, inst, resto, api) {
     <div class="barra ap-fim"><button class="btn ${feita(licao.id) ? '' : 'primario'}" id="ap-feita">${feita(licao.id) ? 'Lição feita' : 'Marcar como feita'}</button>
     ${prox ? `<a class="btn" href="${base}:${prox.id}">Próxima: ${prox.titulo}</a>` : `<a class="btn primario" href="${base}:musica">Tocar um canto →</a>`}</div>`;
   const botao = tela.querySelector('#ap-feita');
-  const marcar = sim => { (p.feitas ||= {})[cfg.pre + licao.id] = sim; salvarPrefs(); botao.textContent = sim ? 'Lição feita' : 'Marcar como feita'; botao.classList.toggle('primario', !sim); };
+  const marcar = sim => { (p.feitas ||= {})[cfg.pre + licao.id] = sim; if (sim) (p.ultimaLicao ||= {})[inst] = Date.now(); salvarPrefs(); botao.textContent = sim ? 'Lição feita' : 'Marcar como feita'; botao.classList.toggle('primario', !sim); };
   botao.onclick = () => marcar(!feita(licao.id));
   tela.querySelectorAll('[data-nota]').forEach(b => b.onclick = () => { pararMelodicos(); agendar([+b.dataset.nota], somDe(inst), contextoAudio().currentTime + 0.05, { dur: 1 }); });
   ligarDigitacao(tela, redesenhar);

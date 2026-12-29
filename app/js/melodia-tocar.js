@@ -63,6 +63,32 @@ export function notasDaMelodia(xml) {
   return notas;
 }
 
+// os acordes escritos na partitura, na ordem cantada: [{ raiz (0–11), menor, tempos (semínimas até o próximo) }]
+export function acordesDaPartitura(xml) {
+  const partes = [...xml.matchAll(/<part\s+id="[^"]*"[^>]*>([\s\S]*?)<\/part>/g)].map(m => m[1]);
+  const parte = partes.find(p => p.includes('<harmony')) || '';
+  const voz = tag(parte, 'voice') || '1';
+  const acordes = [];
+  let divisoes = 1, tempo = 0;
+  const comps = [...parte.matchAll(/<measure\b[^>]*>([\s\S]*?)<\/measure>/g)].map(m => lerCompasso(m[1]));
+  for (const c of ordemDeExecucao(comps)) {
+    for (const [el] of c.x.matchAll(/<divisions>\d+<\/divisions>|<harmony\b[\s\S]*?<\/harmony>|<note\b[\s\S]*?<\/note>/g)) {
+      if (el.startsWith('<divisions')) { divisoes = +tag(el, 'divisions'); continue; }
+      if (el.startsWith('<harmony')) {
+        const passo = tag(el, 'root-step');
+        if (!passo) continue;
+        const raiz = (PASSO[passo] + +(tag(el, 'root-alter') || 0) + 12) % 12, menor = /^(minor|half-diminished|diminished)/.test(tag(el, 'kind') || '');
+        const ant = acordes[acordes.length - 1];
+        if (!ant || ant.raiz !== raiz || ant.menor !== menor) acordes.push({ raiz, menor, inicio: tempo });
+        continue;
+      }
+      if (/<grace\b|<chord\s*\/>/.test(el) || (tag(el, 'voice') || voz) !== voz) continue;
+      tempo += (+tag(el, 'duration') || 0) / divisoes;
+    }
+  }
+  return acordes.map((a, i) => ({ raiz: a.raiz, menor: a.menor, tempos: (acordes[i + 1]?.inicio ?? tempo) - a.inicio }));
+}
+
 let tocando = null;
 
 export function pararMelodia() {
