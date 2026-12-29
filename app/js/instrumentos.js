@@ -400,8 +400,10 @@ export function linhaFlauta(sequencia, inst = 'flauta') {
   }
   return out;
 }
-export function svgFlauta(midi) {
-  const d = DIGITACAO[midi];
+// flauta germânica: nas notas que as lições usam, só o Fá e o Fá♯ graves mudam
+const GERMANICA = { 77: [1, 1, 1, 1, 1, 0, 0, 0], 78: [1, 1, 1, 1, 0, 1, 1, 1] };
+export function svgFlauta(midi, germanica = false) {
+  const d = (germanica && GERMANICA[midi]) || DIGITACAO[midi];
   if (!d) return '';
   const cx = 11, furos = [];
   furos.push(`<circle cx="4" cy="10" r="3.2" class="d-furo ${d[0] === 1 ? 'tapado' : ''}"/>`);   // polegar (atrás)

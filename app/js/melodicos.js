@@ -2,7 +2,7 @@
 // prática no microfone e a melodia dos cantos. Progresso em estado.prefs.aprender.feitas['fl-…' | 'vi-…']
 import { estado, salvarPrefs, musica } from './dados.js';
 import { esc } from './ui.js';
-import { svgFlauta } from './instrumentos.js';
+import { svgFlauta, svgTransversal } from './instrumentos.js';
 import { transporTom, normalizar } from './cifra.js';
 import { agendar, contextoAudio, pararSom } from './som-acorde.js';
 import { desenhar } from './licoes-partitura.js';
@@ -13,6 +13,7 @@ import { IC_PLAY } from './aprender-comum.js';
 // midi sempre é o SOM; a flauta doce soprano é escrita uma oitava abaixo do que soa
 export const MELODICOS = {
   flauta: { nome: 'Flauta doce', titulo: 'Aprender flauta doce', pre: 'fl-', faixa: [72, 86], escrita: -12, fMax: 2000 },
+  transversal: { nome: 'Flauta transversal', titulo: 'Aprender flauta transversal', pre: 'tv-', faixa: [60, 85], escrita: 0, fMax: 2000, som: 'flauta' },
   violino: { nome: 'Violino', titulo: 'Aprender violino', pre: 'vi-', faixa: [55, 83], escrita: 0, fMax: 1600 },
 };
 const NOMES = ['Dó', 'Dó♯', 'Ré', 'Mi♭', 'Mi', 'Fá', 'Fá♯', 'Sol', 'Sol♯', 'Lá', 'Si♭', 'Si'];
@@ -34,8 +35,10 @@ export function svgViolino(m) {
   const marca = l.casa ? `<circle cx="${x(l.corda)}" cy="${y(l.casa)}" r="6" class="pt-nota"/>` : `<circle cx="${x(l.corda)}" cy="18" r="4.5" class="vl-solta"/>`;
   return `<svg viewBox="0 0 76 116" class="diag violino" role="img" aria-label="Violino: corda ${l.nome}, ${l.dedo}">${cordas}<rect x="10" y="23" width="56" height="3" class="pt-nota"/>${marca}</svg>`;
 }
-const digitacao = (inst, m) => (inst === 'flauta' ? svgFlauta(m) : svgViolino(m));
-const onde = (inst, m) => { if (inst === 'flauta') return ''; const l = lugarNoViolino(m); return l ? `corda ${l.nome}, ${l.dedo}` : ''; };
+const germanica = () => !!estado.prefs.aprender?.germanica;
+const digitacao = (inst, m) => (inst === 'flauta' ? svgFlauta(m, germanica()) : inst === 'transversal' ? svgTransversal(m) : svgViolino(m));
+const somDe = inst => MELODICOS[inst].som || inst;
+const onde = (inst, m) => { if (inst !== 'violino') return ''; const l = lugarNoViolino(m); return l ? `corda ${l.nome}, ${l.dedo}` : ''; };
 
 // ---------- lições ----------
 // notas = as que a lição ensina (mostradas com o desenho); frase = o que praticar
@@ -45,7 +48,7 @@ export const LICOES_MELODICAS = {
       texto: `<p>A flauta doce soprano tem três partes: a <b>cabeça</b>, com o bocal; o <b>corpo</b>, com os furos; e o <b>pé</b>, com os dois furinhos de baixo.</p>
       <p>A <b>mão esquerda fica em cima</b>: polegar no furo de trás e três dedos nos primeiros furos. A <b>mão direita fica embaixo</b>: o polegar apoia atrás, sem tapar nada, e quatro dedos vão nos outros furos.</p>
       <p>Tape com a <b>polpa</b> do dedo, não com a ponta, sem apertar demais. No desenho, bolinha cheia é furo tapado; a de fora, à esquerda, é o polegar.</p>
-      <p class="pequeno suave">O app usa a digitação <b>barroca</b>, marcada na maioria das flautas com “B”. Na germânica (“G”) o Fá é diferente: polegar e os quatro primeiros furos.</p>` },
+      <p class="pequeno suave">Há duas digitações. Veja a letra atrás, perto do furo do polegar: <b>B</b> é barroca, <b>G</b> é germânica. Escolha a sua nos botões no começo do curso.</p>` },
     { id: 'soprar', titulo: 'Soprar e articular', resumo: 'O sopro suave e a língua dizendo “tu”. Primeira nota: Si.',
       texto: `<p>Apoie o bico no lábio de baixo, <b>sem morder</b>. Sopre <b>suave e contínuo</b>. Forte demais, a nota apita.</p>
       <p>Comece cada nota com a língua atrás dos dentes, dizendo <b>“tu”</b>. É a língua que separa uma nota da outra, não o sopro parando.</p>
@@ -55,11 +58,28 @@ export const LICOES_MELODICAS = {
     { id: 'do-re', titulo: 'Dó e Ré agudos', resumo: 'Só o dedo do meio e o polegar.',
       texto: '<p>No Dó, o polegar fica e o <b>segundo</b> dedo tapa. No Ré, o polegar sai. Segure a flauta firme com o polegar direito para ela não balançar.</p>', notas: [84, 86], frase: [79, 81, 83, 84, 86, 84, 83, 81, 79] },
     { id: 'mi-re', titulo: 'Mão direita: Fá, Mi e Ré', resumo: 'Sopre mais de leve nas notas graves.',
-      texto: '<p>Quanto mais furos tapados, <b>mais leve</b> o sopro. Se a nota falhar, quase sempre é um furo mal tapado. No Fá barroco o quinto dedo fica levantado.</p>', notas: [77, 76, 74], frase: [79, 77, 76, 74, 76, 77, 79] },
+      texto: '<p>Quanto mais furos tapados, <b>mais leve</b> o sopro. Se a nota falhar, quase sempre é um furo mal tapado. No Fá, a barroca levanta o quinto dedo e usa o sexto e o sétimo; a germânica tapa só até o quarto furo.</p>', notas: [77, 76, 74], frase: [79, 77, 76, 74, 76, 77, 79] },
     { id: 'do-grave', titulo: 'O Dó grave', resumo: 'Todos os furos tapados.',
       texto: '<p>É a nota mais difícil do começo: os oito furos bem vedados e um sopro muito leve, dizendo “du” em vez de “tu”.</p>', notas: [72], frase: [72, 74, 76, 77, 79, 77, 76, 74, 72] },
     { id: 'sustenidos', titulo: 'Fá♯ e Si♭', resumo: 'As duas alterações mais usadas nos cantos.',
       texto: '<p>Com essas duas notas já dá para tocar em Sol maior e em Fá maior.</p>', notas: [78, 82], frase: [79, 81, 83, 84, 86, 79, 78, 79, 81, 82, 81, 79] },
+  ],
+  transversal: [
+    { id: 'conhecer', titulo: 'Conhecendo a flauta transversal', resumo: 'As três partes, como segurar e como ler o desenho.',
+      texto: `<p>Três partes: a <b>cabeça</b>, com o porta-lábio; o <b>corpo</b>, com as chaves; e o <b>pé</b>. Monte girando de leve, sem apertar as chaves.</p>
+      <p>A flauta fica de lado, para a <b>direita</b>. A <b>mão esquerda</b> fica perto da cabeça e a <b>mão direita</b>, mais longe. Ela se apoia na base do indicador esquerdo, no polegar direito e no queixo.</p>
+      <p>No desenho, de cima para baixo: a bolinha de fora é o polegar esquerdo; depois três dedos da esquerda; o quadradinho é o mindinho esquerdo (Sol♯); três dedos da direita; o quadradinho do mindinho direito (Mi♭) e as chaves do pé. Cheio é apertado.</p>` },
+    { id: 'soprar', titulo: 'A embocadura', resumo: 'Tirar o som, primeiro só com a cabeça. Primeira nota: Si.',
+      texto: `<p>Comece <b>só com a cabeça</b> da flauta. Apoie o porta-lábio abaixo do lábio de baixo e sopre <b>por cima do furo</b>, como numa garrafa, dizendo <b>“tu”</b>. O ar não entra todo: metade bate na borda.</p>
+      <p>Gire a flauta um pouco para dentro e para fora até o som ficar limpo. Tontura no começo é normal: pare e respire.</p>`, notas: [71], frase: [71, 71, 71, 71] },
+    { id: 'si-la-sol', titulo: 'Mão esquerda: Si, Lá e Sol', resumo: 'As três primeiras notas.',
+      texto: '<p>Deixe o mindinho direito na chave de Mi♭: ele ajuda a segurar e entra em quase todas as notas.</p>', notas: [71, 69, 67], frase: [71, 69, 67, 69, 71, 71, 71, 69, 69, 69, 71, 69, 67] },
+    { id: 'mao-direita', titulo: 'Mão direita: Fá, Mi e Ré', resumo: 'Os graves, com ar quente e calmo.',
+      texto: '<p>Aperte as chaves de leve e todas juntas. No <b>Ré</b>, o mindinho direito sai do Mi♭.</p>', notas: [65, 64, 62], frase: [67, 65, 64, 62, 64, 65, 67] },
+    { id: 'do-sib', titulo: 'Dó central, Si♭ e Fá♯', resumo: 'O pé da flauta e duas alterações.',
+      texto: '<p>O <b>Dó grave</b> usa a chave do pé e pede os lábios relaxados e o ar lento.</p>', notas: [60, 70, 66], frase: [60, 62, 64, 65, 67, 69, 70, 69, 67, 66, 67] },
+    { id: 'segunda-oitava', titulo: 'A segunda oitava', resumo: 'Dó, Ré e as notas que repetem a posição de baixo.',
+      texto: '<p>No <b>Ré</b> de cima o indicador esquerdo levanta. Do Mi para cima a posição é a mesma do grave: o que muda é o ar, <b>mais rápido</b>, com os lábios mais fechados. Não sopre com força.</p>', notas: [72, 74, 76, 79], frase: [67, 69, 71, 72, 74, 76, 77, 79, 77, 76, 74, 72, 71] },
   ],
   violino: [
     { id: 'conhecer', titulo: 'Conhecendo o violino', resumo: 'As partes, como segurar o violino e o arco.',
@@ -131,7 +151,7 @@ function praticar(box, inst, notas, api, aoTerminar) {
     pararMelodicos(); calar();
     const ctx = contextoAudio(), passo = 0.55, de = i;
     notas.slice(de).forEach((m, k) => {
-      agendar([m], inst, ctx.currentTime + 0.1 + k * passo, { dur: passo * 0.8 });
+      agendar([m], somDe(inst), ctx.currentTime + 0.1 + k * passo, { dur: passo * 0.8 });
       tocando.push(setTimeout(() => { if (box.isConnected) { i = de + k; mostrar(); } }, 100 + k * passo * 1000));
     });
     tocando.push(setTimeout(() => { if (box.isConnected) { i = de; mostrar(); } }, 600 + (notas.length - de) * passo * 1000));
@@ -162,6 +182,9 @@ async function xmlDoCanto(m) {
 }
 const cartoesDeNota = (inst, notas) => `<div class="ml-notas">${notas.map(m => `<button type="button" class="ap-mini" data-nota="${m}" aria-label="Ouvir ${nomeDaNota(m)}">${desenhar([naPauta(inst, m)])}${digitacao(inst, m)}<b>${nomeDaNota(m)}</b><br><span class="pequeno suave">${onde(inst, m)}</span></button>`).join('')}</div>`;
 
+const botoesDigitacao = () => `<div class="ap-cursos ml-digitacao" role="group" aria-label="Digitação da flauta doce">${[[false, 'Barroca (B)'], [true, 'Germânica (G)']].map(([g, n]) => `<button type="button" class="btn peq ${g === germanica() ? 'primario' : ''}" data-germanica="${g ? 1 : ''}" aria-pressed="${g === germanica()}">${n}</button>`).join('')}</div>`;
+const ligarDigitacao = (tela, redesenhar) => tela.querySelectorAll('[data-germanica]').forEach(b => b.onclick = () => { estado.prefs.aprender.germanica = !!b.dataset.germanica; salvarPrefs(); redesenhar(); });
+
 // api = { abas(), seletor(inst), microfone(el) }
 export function telaMelodico(tela, inst, resto, api) {
   pararMelodicos();
@@ -170,6 +193,8 @@ export function telaMelodico(tela, inst, resto, api) {
   if (p.ultimo !== inst) { p.ultimo = inst; salvarPrefs(); }
   const feita = id => !!p.feitas?.[cfg.pre + id];
   const voltar = `<p class="pequeno"><a href="${base}">← ${cfg.titulo}</a></p>`;
+  const escolha = inst === 'flauta' ? botoesDigitacao() : '';
+  const redesenhar = () => telaMelodico(tela, inst, resto, api);
 
   if (resto === 'musica') {
     const cantos = estado.musicas.filter(temMelodia).sort((a, b) => a.nome.localeCompare(b.nome, 'pt'));
@@ -187,8 +212,9 @@ export function telaMelodico(tela, inst, resto, api) {
 
   if (resto?.startsWith('canto:')) {
     const m = musica(resto.slice(6));
-    tela.innerHTML = `${api.abas()}<p class="pequeno"><a href="${base}:musica">← Outro canto</a></p><h1>${esc(m?.nome || 'Canto')}</h1><p data-tom class="suave"></p><section class="cartao"><div data-praticar><p>Lendo a partitura…</p></div></section>`;
+    tela.innerHTML = `${api.abas()}<p class="pequeno"><a href="${base}:musica">← Outro canto</a></p><h1>${esc(m?.nome || 'Canto')}</h1><p data-tom class="suave"></p>${escolha}<section class="cartao"><div data-praticar><p>Lendo a partitura…</p></div></section>`;
     const box = tela.querySelector('[data-praticar]');
+    ligarDigitacao(tela, redesenhar);
     if (!m || !temMelodia(m)) { box.innerHTML = '<p class="vazio">Este canto não tem partitura.</p>'; return; }
     xmlDoCanto(m).then(xml => {
       if (!box.isConnected) return;
@@ -207,15 +233,16 @@ export function telaMelodico(tela, inst, resto, api) {
   const licao = licoes.find(l => l.id === resto);
   if (!licao) {
     tela.innerHTML = `${api.abas()}${api.seletor(inst)}<h1>${cfg.titulo}</h1>
-      <p>Do zero, com o desenho de cada nota e o microfone conferindo. <span class="suave">${licoes.filter(l => feita(l.id)).length} de ${licoes.length} feitas.</span></p>
+      ${escolha}<p>Do zero, com o desenho de cada nota e o microfone conferindo. <span class="suave">${licoes.filter(l => feita(l.id)).length} de ${licoes.length} feitas.</span></p>
       <a class="cartao ap-item ap-ir-musica" href="${base}:musica"><span class="ap-n"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></span><span><b>Melodia de um canto</b><br><span class="pequeno suave">Escolha um canto e toque a melodia, nota por nota.</span></span></a>
       <a class="cartao ap-item ap-ir-musica" href="#/aprender/partitura"><span class="ap-n"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></span><span><b>Ler partitura</b><br><span class="pequeno suave">As aulas de notas, figuras e compasso valem para qualquer instrumento.</span></span></a>
       <div class="ap-lista">${licoes.map((l, i) => `<a class="cartao ap-item ${feita(l.id) ? 'feita' : ''}" href="${base}:${l.id}"><span class="ap-n">${feita(l.id) ? '✓' : i + 1}</span><span><b>${l.titulo}</b><br><span class="pequeno suave">${l.resumo}</span></span></a>`).join('')}</div>`;
+    ligarDigitacao(tela, redesenhar);
     return;
   }
 
   const n = licoes.indexOf(licao), prox = licoes[n + 1];
-  tela.innerHTML = `${api.abas()}${voltar}<h1>${n + 1}. ${licao.titulo}</h1>
+  tela.innerHTML = `${api.abas()}${voltar}<h1>${n + 1}. ${licao.titulo}</h1>${escolha}
     <div class="aprender"><section class="cartao">${licao.texto}</section>
     ${licao.notas ? `<section class="cartao"><h2>As notas</h2><p class="pequeno suave">Toque numa nota para ouvir.</p>${cartoesDeNota(inst, licao.notas)}</section>` : ''}
     ${licao.frase ? '<section class="cartao"><h2>Pratique</h2><div data-praticar></div></section>' : ''}</div>
@@ -224,7 +251,8 @@ export function telaMelodico(tela, inst, resto, api) {
   const botao = tela.querySelector('#ap-feita');
   const marcar = sim => { (p.feitas ||= {})[cfg.pre + licao.id] = sim; salvarPrefs(); botao.textContent = sim ? 'Lição feita' : 'Marcar como feita'; botao.classList.toggle('primario', !sim); };
   botao.onclick = () => marcar(!feita(licao.id));
-  tela.querySelectorAll('[data-nota]').forEach(b => b.onclick = () => { pararMelodicos(); agendar([+b.dataset.nota], inst, contextoAudio().currentTime + 0.05, { dur: 1 }); });
+  tela.querySelectorAll('[data-nota]').forEach(b => b.onclick = () => { pararMelodicos(); agendar([+b.dataset.nota], somDe(inst), contextoAudio().currentTime + 0.05, { dur: 1 }); });
+  ligarDigitacao(tela, redesenhar);
   const box = tela.querySelector('[data-praticar]');
   if (box) praticar(box, inst, licao.frase, api, () => marcar(true));
 }

@@ -160,3 +160,9 @@ for (const [inst, { faixa: [lo, hi], fMax }] of Object.entries(MELODICOS)) {
   }
 }
 console.log('ok: alturas da flauta e do violino');
+
+// germânica muda só o Fá e o Fá♯; toda nota da transversal tem desenho
+const { svgFlauta, svgTransversal } = await import('../../app/js/instrumentos.js');
+assert.deepStrictEqual(Array.from({ length: 15 }, (_, i) => 72 + i).filter(m => svgFlauta(m) !== svgFlauta(m, true)), [77, 78]);
+for (const l of LICOES_MELODICAS.transversal) for (const m of [...(l.notas || []), ...(l.frase || [])]) assert.ok(svgTransversal(m), `transversal sem desenho: ${m}`);
+console.log('ok: germânica e transversal');
