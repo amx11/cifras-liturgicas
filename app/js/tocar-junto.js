@@ -10,6 +10,8 @@ import { avaliarNotas } from './conferir-notas.js';
 import { teclado } from './licoes-teclado.js';
 import { notasDaForma } from './aprender-comum.js';
 import { tomDoCanto } from './licoes-musica.js';
+import { acordesDaPartitura } from './melodia-tocar.js';
+import { ouvirAtaques, pararEstudo } from './estudo.js';
 
 // trechos (parágrafos) → linhas → segmentos { acorde, texto, ev }; eventos = os acordes na ordem de tocar
 export function montarTrechos(chordpro) {
@@ -33,6 +35,58 @@ export function montarTrechos(chordpro) {
   return { trechos: trechos.filter(t => t.ate > t.de), eventos };
 }
 
+// casa os acordes da cifra com os da partitura (o tom pode ser outro) e devolve os tempos de cada um. A partitura
+// costuma ter só a 1ª estrofe e o refrão, então cada trecho da cifra procura o pedaço dela que mais se parece;
+// cortes = onde começa cada trecho. null onde menos de 85% do trecho casar (é outra versão ou outro pedaço)
+function casar(cifra, partitura, t) {
+  const n = cifra.length, m = partitura.length;
+  const igual = (i, j) => (partitura[j].raiz + t) % 12 === cifra[i].raiz && partitura[j].menor === cifra[i].menor;
+  const L = Array.from({ length: n + 1 }, () => new Int16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = igual(i, j) ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const pares = [];
+  for (let i = 0, j = 0; i < n && j < m;) {
+    if (igual(i, j) && L[i][j] === L[i + 1][j + 1] + 1) pares.push([i++, j++]);
+    else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++;
+  }
+  return pares;
+}
+export function temposDaPartitura(nomes, daPartitura, cortes = [0]) {
+  const cifra = nomes.map(n => { const a = analisarAcorde(n); return { raiz: a.raiz, menor: a.notas[1] === 3 }; });
+  const blocos = cortes.map((de, k) => [de, cortes[k + 1] ?? cifra.length]).filter(([a, b]) => b > a);
+  let melhor = { total: -1 };
+  for (let t = 0; t < 12; t++) {
+    let total = 0;
+    const achados = blocos.map(([de, ate]) => {
+      const bloco = cifra.slice(de, ate), janela = Math.ceil(bloco.length * 1.2) + 1;
+      let bom = [], inicio = 0;
+      for (let j = 0; j <= Math.max(0, daPartitura.length - janela); j++) {
+        const pares = casar(bloco, daPartitura.slice(j, j + janela), t);
+        if (pares.length > bom.length) { bom = pares; inicio = j; }
+      }
+      if (bom.length < bloco.length * 0.85) return [];
+      total += bom.length;
+      return bom.map(([i, j]) => [de + i, inicio + j]);
+    });
+    if (total > melhor.total) melhor = { total, pares: achados.flat() };
+  }
+  const out = Array(cifra.length).fill(null);
+  for (const [i, j] of melhor.pares) out[i] = TEMPOS.reduce((a, b) => (Math.abs(b - daPartitura[j].tempos) < Math.abs(a - daPartitura[j].tempos) ? b : a));
+  return out;
+}
+
+// compara a hora em que cada acorde devia entrar com as batidas ouvidas (segundos)
+export function avaliarTempo(esperados, ataques, folga = 0.22) {
+  const r = { noTempo: 0, cedo: 0, tarde: 0, perdidos: 0, nota: 0 };
+  for (const e of esperados) {
+    const perto = ataques.map(a => a - e).filter(d => Math.abs(d) <= 0.6).sort((a, b) => Math.abs(a) - Math.abs(b))[0];
+    if (perto === undefined) r.perdidos++;
+    else if (Math.abs(perto) <= folga) r.noTempo++;
+    else if (perto < 0) r.cedo++; else r.tarde++;
+  }
+  r.nota = esperados.length ? Math.round(100 * r.noTempo / esperados.length) : 0;
+  return r;
+}
+
 let sessao = null;   // { timer, atrasos, parar() }
 export function pararTocarJunto() {
   if (!sessao) return;
@@ -41,6 +95,7 @@ export function pararTocarJunto() {
   clearInterval(s.timer);
   s.atrasos.forEach(clearTimeout);
   s.parar?.();
+  pararEstudo();
   pararSom();
 }
 
@@ -66,7 +121,8 @@ export function telaTocarJunto(tela, chave, api) {
   const { s, tom } = tomDoCanto(m, curso, reg);
   const { trechos, eventos } = montarTrechos(s ? transporChordPro(m.chordpro, s, preferirBemol(tom)) : m.chordpro);
   const cfg = (reg.junto ||= { bpm: 72, tempos: {}, som: true });
-  const temposDe = i => cfg.tempos[`${curso}:${i}`] || 4;
+  let daPartitura = [];
+  const temposDe = i => cfg.tempos[`${curso}:${i}`] || daPartitura[i] || 4;
   let trecho = -1, pos = 0;   // trecho -1 = o canto todo
   const faixa = () => (trecho < 0 ? [0, eventos.length] : [trechos[trecho].de, trechos[trecho].ate]);
 
@@ -83,6 +139,7 @@ export function telaTocarJunto(tela, chave, api) {
       <label class="lv-vel">Velocidade <input type="range" id="tj-vel" min="40" max="140" step="2" value="${cfg.bpm}"> <b id="tj-num">${cfg.bpm}</b></label>
       <label class="lv-clique"><input type="checkbox" id="tj-som" ${cfg.som ? 'checked' : ''}> O app toca junto</label>
       <label class="lv-clique"><input type="checkbox" id="tj-repetir"> Repetir</label>
+      <label class="lv-clique"><input type="checkbox" id="tj-conferir"> Conferir meu tempo</label>
       <div class="barra"><button type="button" class="btn primario" id="tj-tocar">Tocar no tempo</button>
         <button type="button" class="btn" id="tj-esperar"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg>Esperar por mim</button>
         <button type="button" class="btn" id="tj-pular" hidden>Pular</button></div>
@@ -118,11 +175,24 @@ export function telaTocarJunto(tela, chave, api) {
     mostrar(faixa()[0], false);
   };
 
-  function tocarNoTempo() {
+  async function tocarNoTempo() {
     pararTocarJunto();
+    // conferindo o tempo o app fica calado (só as luzes): o microfone ouviria o próprio som dele
+    const conferir = $('#tj-conferir').checked, esperados = [], ataques = [];
+    let mic = null;
+    if (conferir) {
+      $('#tj-aviso').textContent = 'Abrindo o microfone…';
+      mic = await api.microfone($('.tj-controles'));
+      if (!mic) { $('#tj-aviso').textContent = 'Sem acesso ao microfone. Libere o microfone para este site nas configurações do navegador.'; return; }
+    }
     const ctx = contextoAudio(), [de, ate] = faixa();
     let i = pos >= de && pos < ate ? pos : de, t = -4, quando = ctx.currentTime + 0.15, acabando = false;   // 4 tempos de contagem
     const eu = sessao = { atrasos: new Set() };
+    if (mic) ouvirAtaques(mic, seg => ataques.push(seg), () => !!$('#tj-tocar'));
+    const relatorio = () => {
+      const r = avaliarTempo(esperados, ataques);
+      $('#tj-aviso').textContent = `No tempo: ${r.noTempo} de ${esperados.length} (nota ${r.nota}). Adiantadas: ${r.cedo}. Atrasadas: ${r.tarde}. Não ouvi: ${r.perdidos}.`;
+    };
     const depoisDe = (fn, hora) => { const id = setTimeout(() => { eu.atrasos.delete(id); fn(); }, Math.max(0, (hora - ctx.currentTime) * 1000)); eu.atrasos.add(id); };
     const adiante = () => {
       if (!$('#tj-tocar')) return pararTocarJunto();
@@ -132,17 +202,19 @@ export function telaTocarJunto(tela, chave, api) {
           const k = t + 4;
           clique(quando, k === 0);
           depoisDe(() => luzes(4, k), quando);
+          if (conferir && k === 3) $('#tj-aviso').textContent = 'Agora sem som: siga as luzes e toque o acorde no primeiro tempo de cada um.';
           t++;
         } else {
           const n = temposDe(i), k = t, idx = i;
-          clique(quando, k === 0);
-          if (cfg.som) { const q = toquesDoTempo(eventos[idx].acorde, curso, k); agendar(q.notas, curso, quando, q.op); }
+          if (!conferir) clique(quando, k === 0);
+          else if (k === 0) esperados.push(performance.now() / 1000 + quando - ctx.currentTime);
+          if (cfg.som && !conferir) { const q = toquesDoTempo(eventos[idx].acorde, curso, k); agendar(q.notas, curso, quando, q.op); }
           depoisDe(() => { if (k === 0) mostrar(idx); luzes(n, k); }, quando);
           if (++t >= n) {
             t = 0;
             if (++i >= ate) {
               if ($('#tj-repetir').checked) i = de;
-              else { acabando = true; depoisDe(() => terminou(false), quando + 60 / cfg.bpm); }
+              else { acabando = true; depoisDe(() => { terminou(false); if (conferir) relatorio(); }, quando + 60 / cfg.bpm); }
             }
           }
         }
@@ -212,4 +284,16 @@ export function telaTocarJunto(tela, chave, api) {
   });
   rotular();
   mostrar(0, false);
+  if (m.musicxml || m.partituraEditor) {
+    (async () => {
+      const xml = m.partituraEditor ? (await import('./partitura-modelo.js')).modeloParaMusicXML(m.partituraEditor).xml
+        : await (await import('./partitura-viva.js')).textoMusicXML(m.musicxml);
+      if (!botoes[0]?.isConnected) return;
+      daPartitura = temposDaPartitura(eventos.map(e => e.acorde), acordesDaPartitura(xml), trechos.map(t => t.de));
+      const n = daPartitura.filter(Boolean).length;
+      if (!n) return;
+      rotular();
+      if (!sessao) $('#tj-aviso').textContent = `A duração de ${n} dos ${eventos.length} acordes veio da partitura. Se algum estiver errado, toque no nome dele na letra para ajustar.`;
+    })().catch(() => {});
+  }
 }
