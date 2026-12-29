@@ -136,9 +136,9 @@ console.log('ok: praticar hoje');
 // flauta e violino: digitação, faixa e nota repetida
 const { lugarNoViolino, ajustarFaixa, LICOES_MELODICAS, MELODICOS } = await import('../../app/js/melodicos.js');
 assert.deepStrictEqual([55, 69, 76, 83, 73].map(m => [lugarNoViolino(m).corda, lugarNoViolino(m).casa]), [[0, 0], [2, 0], [3, 0], [3, 7], [2, 4]]);
-assert.strictEqual(lugarNoViolino(84), null);
+assert.strictEqual(lugarNoViolino(90), null);
 for (const [inst, licoes] of Object.entries(LICOES_MELODICAS)) {
-  const [lo, hi] = MELODICOS[inst].faixa;
+  const [lo, hi] = MELODICOS[inst].extensao;
   for (const l of licoes) for (const m of [...(l.notas || []), ...(l.frase || [])]) assert.ok(m >= lo && m <= hi, `${inst} ${l.id}: ${m} fora`);
 }
 assert.deepStrictEqual(ajustarFaixa([60, 64, 67, 72], [72, 86]), { midis: [72, 76, 79, 84], tom: 0 });
@@ -149,7 +149,7 @@ console.log('ok: flauta e violino');
 
 // o detector precisa ler cada nota da faixa de cada instrumento, com o limite de agudo que o app usa
 const { detectarFrequencia } = await import('../../app/js/afinador-nucleo.js');
-for (const [inst, { faixa: [lo, hi], fMax }] of Object.entries(MELODICOS)) {
+for (const [inst, { extensao: [lo, hi], fMax }] of Object.entries(MELODICOS)) {
   for (const harm of [[1], [1, .5, .3]]) for (let m = lo; m <= hi; m++) {
     const f = 440 * 2 ** ((m - 69) / 12);
     for (const sr of [44100, 48000]) {
@@ -198,3 +198,51 @@ assert.deepStrictEqual(Object.keys(mm.conquistas).sort(), ['canto1', 'excelente'
 assert.strictEqual(mm.pontos, 85);
 assert.deepStrictEqual([nivel(85).nome, nivel(100).nome, nivel(2000).proximo], ['Iniciante', 'Aprendiz', null]);
 console.log('ok: metas');
+
+// arpejos do teclado: só notas do acorde, dentro do teclado desenhado
+const { ARPEJOS, notasArpejo, subirEDescer } = await import('../../app/js/licoes-teclado-avancado.js');
+for (const [nome, base] of ARPEJOS) {
+  const v = subirEDescer(notasArpejo(nome, base));
+  assert.strictEqual(v.length, 7);
+  assert.deepStrictEqual([...new Set(v.map(n => n % 12))].sort(), [...analisarAcorde(nome).pcs].sort(), nome);
+  assert.ok(v.every(n => n >= 60 && n <= 83), nome);
+}
+console.log('ok: arpejos');
+
+const { inversaoArpejo, INVERTIDOS, SETIMAS_ARPEJO, notasSetima, DOZE_TONS, tomDoArpejo, ABERTO_ME } = await import('../../app/js/licoes-teclado-avancado.js');
+const pcsDe2 = v => [...new Set(v.map(n => n % 12))].sort((a, b) => a - b);
+const pcsDo = nome => [...new Set(analisarAcorde(nome).pcs)].sort((a, b) => a - b);
+const sobe = v => v.every((n, i) => !i || n > v[i - 1]);
+for (const [n, base, k] of INVERTIDOS) { const v = inversaoArpejo(n, base, k); assert.ok(sobe(v) && v.length === 4, n); assert.deepStrictEqual(pcsDe2(v), pcsDo(n), n); assert.strictEqual(v.at(-1) - v[0], 12); }
+for (const [n, base] of SETIMAS_ARPEJO) { const v = notasSetima(n, base); assert.ok(sobe(v) && v.length === 5 && v.at(-1) <= 83, n); assert.deepStrictEqual(pcsDe2(v), pcsDo(n), n); }
+assert.strictEqual(new Set(DOZE_TONS.map(n => pcsDo(n).join())).size, 24);
+for (const n of DOZE_TONS) { const v = tomDoArpejo(n); assert.ok(sobe(v) && v[0] >= 60 && v.at(-1) <= 83, n); assert.deepStrictEqual(pcsDe2(v), pcsDo(n), n); }
+for (const [n, v] of ABERTO_ME) { assert.deepStrictEqual(pcsDe2(v), pcsDo(n), n); assert.ok(sobe(v), n); }
+console.log('ok: arpejos avançado e profissional');
+
+// todos os instrumentos chegam ao nível profissional; toda nota de lição tem desenho e posição certa
+const { LICOES_AVANCADAS } = await import('../../app/js/licoes-melodicas-avancadas.js');
+for (const [inst, licoes] of Object.entries(LICOES_AVANCADAS)) {
+  assert.deepStrictEqual([...new Set(licoes.map(l => l.nivel))], ['Intermediário', 'Avançado', 'Profissional'], inst);
+  assert.strictEqual(new Set(LICOES_MELODICAS[inst].map(l => l.id)).size, LICOES_MELODICAS[inst].length, `${inst}: id repetido`);
+  for (const l of licoes) for (const m of [...(l.notas || []), ...l.frase]) {
+    if (inst === 'flauta') assert.ok(svgFlauta(m) && svgFlauta(m, true), `flauta ${m}`);
+    else if (inst === 'transversal') assert.ok(svgTransversal(m), `transversal ${l.id}: ${m}`);
+    else { const p = lugarNoViolino(m, l.mapa); assert.ok(p && p.casa >= 0 && [55, 62, 69, 76][p.corda] + p.casa === m, `violino ${l.id}: ${m}`); }
+  }
+}
+const { LICOES_VIOLAO_AV, triadeAguda, DEDILHADOS } = await import('../../app/js/licoes-violao-avancado.js');
+const { LICOES_TECLADO_AV, doisCincoUm } = await import('../../app/js/licoes-teclado-avancado.js');
+const { campoMaior, TONS_12, perguntasTransposicao } = await import('../../app/js/teoria.js');
+for (const l of [LICOES_VIOLAO_AV, LICOES_TECLADO_AV]) assert.ok(l.some(x => x.nivel === 'Profissional'));
+for (const n of ['C', 'F', 'G', 'Am']) for (const k of [0, 1, 2]) {
+  const t = triadeAguda(n, k), casas = t.map(p => p.casa);
+  assert.ok(Math.max(...casas) - Math.min(...casas) <= 4, `${n} ${k}: abertura`);
+  assert.deepStrictEqual(pcsDe2(t.map(p => [40, 45, 50, 55, 59, 64][6 - p.corda] + p.casa)), pcsDo(n), `${n} ${k}`);
+}
+assert.deepStrictEqual(campoMaior('Bb'), ['Bb', 'Cm', 'Dm', 'Eb', 'F7', 'Gm', 'Am7(b5)']);
+assert.deepStrictEqual(doisCincoUm('C').map(x => x.nome), ['Dm7', 'G7', 'C7M']);
+for (const t of TONS_12) for (const c of doisCincoUm(t)) assert.ok(c.md.every(m => (m - c.me) % 12 !== 0), `${t}: tônica na direita`);
+for (let i = 0; i < 20; i++) for (const q of perguntasTransposicao()) assert.ok(q.texto && q.porque);
+assert.ok(DEDILHADOS.every(d => d.notas.length));
+console.log('ok: todos até o profissional');

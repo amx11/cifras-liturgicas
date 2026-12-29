@@ -19,7 +19,7 @@ import { telaProgresso, telaMetronomo, telaEstudarMissa, pararEstudo, planoDeHoj
 import { TREINOS, DO_CURSO } from './treino.js';
 import { TREINOS_EXTRA } from './treino-extra.js';
 import { ligarLevadas, pararLevada } from './levada.js';
-import { CORDAS, botaoSom, notasDaForma, passoAPasso, embaralhar, opcoesCom, cantosPossiveis, exemplosDeCantos, linkCanto } from './aprender-comum.js';
+import { CORDAS, botaoSom, notasDaForma, passoAPasso, embaralhar, opcoesCom, cantosPossiveis, exemplosDeCantos, linkCanto, NOME_DEDO } from './aprender-comum.js';
 import { LICOES_VIOLAO_2, CONTEUDO_VIOLAO_2, GERADORES_VIOLAO_2, levadasViolao } from './licoes-violao.js';
 import { LICOES_TECLADO, CONTEUDO_TECLADO, GERADORES_TECLADO, ligarTeclado, levadasTeclado, pcsDe } from './licoes-teclado.js';
 
@@ -381,7 +381,7 @@ export function telaAprender(tela, id = null) {
   else {
     ligarLevadas(tela, { ...levadasTeclado(), ...levadasTecladoAv() });
     ligarTeclado(tela, licao.id, marcarFeita, testarTeclas);
-    ligarTecladoAv(tela, licao.id, marcarFeita, notas => tocarAcorde(notas, 'teclado'));
+    ligarTecladoAv(tela, licao.id, marcarFeita, notas => tocarAcorde(notas, 'teclado'), microfoneParaTela);
   }
 }
 

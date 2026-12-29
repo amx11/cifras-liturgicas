@@ -28,6 +28,20 @@ export function braco({ de = 0, ate = 5, marcas = [], toque = false }) {
   return `<div class="tk-rolar"><svg viewBox="0 0 ${L} ${A}" style="min-width:${L}px;max-width:${L * 1.8}px" class="braco" aria-label="Braço do violão">${trastes.join('')}${cordas.join('')}${casas.join('')}${bolas.join('')}${alvos.join('')}</svg></div>`;
 }
 
+// ---------- os 12 tons ----------
+export const TONS_12 = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+const COM_BEMOL = ['F', 'Bb', 'Eb', 'Ab', 'Db'];
+const GRAUS_12 = [['I', 0, ''], ['ii', 2, 'm'], ['iii', 4, 'm'], ['IV', 5, ''], ['V7', 7, '7'], ['vi', 9, 'm'], ['vii', 11, 'm7(b5)']];
+export const campoMaior = tom => GRAUS_12.map(([, semi, tipo]) => transporAcorde('C', TONS_12.indexOf(tom) + semi, COM_BEMOL.includes(tom)) + tipo);
+export const tabela12 = () => `<div class="ap-tabela"><table><thead><tr><th>Tom</th>${GRAUS_12.map(g => `<th>${g[0]}</th>`).join('')}</tr></thead>
+  <tbody>${TONS_12.map(t => `<tr><th>${t}</th>${campoMaior(t).map(a => `<td>${a}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+export const perguntasTransposicao = () => embaralhar([...TONS_12]).slice(0, 5).map((para, i) => {
+  const de = ['C', 'G', 'D', 'F', 'A'][i], destino = para === de ? 'E' : para, k = [3, 4, 5, 1, 2][i];
+  const certo = campoMaior(destino)[k];
+  return { texto: `Um canto em ${de} passa para ${destino}. O acorde ${campoMaior(de)[k]} vira qual?`,
+    ...opcoesCom(certo, [certo, ...campoMaior(destino), ...campoMaior(de)]), porque: `É o mesmo grau nos dois tons. Campo de ${destino}: ${campoMaior(destino).join(' · ')}.` };
+});
+
 // ---------- harmonia ----------
 export const conteudoHarmonia = () => `
   <section class="cartao"><h2>Dominantes de passagem</h2>
