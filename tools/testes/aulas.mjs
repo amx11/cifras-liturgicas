@@ -246,3 +246,42 @@ for (const t of TONS_12) for (const c of doisCincoUm(t)) assert.ok(c.md.every(m 
 for (let i = 0; i < 20; i++) for (const q of perguntasTransposicao()) assert.ok(q.texto && q.porque);
 assert.ok(DEDILHADOS.every(d => d.notas.length));
 console.log('ok: todos até o profissional');
+
+// progresso dos estudos: juntar dois aparelhos e restaurar backup sem perder nada
+const { extrairEstudo, assinatura, juntarEstudo, aplicarEstudo } = await import('../../app/js/progresso.js');
+const celular = { aprender: { curso: 'violao', ultimo: 'flauta', feitas: { a: true, b: false }, musicas: { k: { feitos: { 1: true }, trocas: { 'C>G': 8 } } } },
+  treino: { itens: { x: { hist: [40], melhor: 90, data: 10 } }, sessoes: { troca: [{ d: 1, n: 50 }] } },
+  metas: { meta: 1, pontos: 40, melhor: 2, tipos: { licao: 2 }, dias: { '2026-12-28': { feitas: { 'licao:a': 1 }, cumprido: true } }, premiados: { 'licao:a': 1 }, conquistas: { primeiro: '2026-12-28' } } };
+const tablet = { aprender: { curso: 'teclado', feitas: { b: true, c: true }, musicas: { k: { feitos: { 2: true }, trocas: { 'C>G': 5 } } } },
+  treino: { itens: { x: { hist: [70], melhor: 70, data: 20 } }, sessoes: { troca: [{ d: 2, n: 60 }] } },
+  metas: { meta: 3, pontos: 100, melhor: 1, tipos: { licao: 1, treino: 4 }, dias: { '2026-12-28': { feitas: { 'treino:troca': 1 } } }, premiados: {}, conquistas: { primeiro: '2026-12-20' } } };
+const junto = juntarEstudo(extrairEstudo(celular), extrairEstudo(tablet), false);
+assert.deepStrictEqual(junto.aprender.feitas, { a: true, b: false, c: true }, 'o mais novo (celular) desmarcou b');
+assert.strictEqual(junto.aprender.curso, 'violao');
+assert.ok(!('ultimo' in junto.aprender));
+assert.deepStrictEqual(junto.aprender.musicas.k, { feitos: { 1: true, 2: true }, trocas: { 'C>G': 8 } });
+assert.deepStrictEqual(junto.treino.itens.x, { hist: [70], melhor: 90, data: 20 });
+assert.deepStrictEqual(junto.treino.sessoes.troca, [{ d: 1, n: 50 }, { d: 2, n: 60 }]);
+assert.deepStrictEqual([junto.metas.meta, junto.metas.pontos, junto.metas.melhor, junto.metas.tipos], [1, 100, 2, { licao: 2, treino: 4 }]);
+assert.deepStrictEqual(junto.metas.dias['2026-12-28'], { feitas: { 'licao:a': 1, 'treino:troca': 1 }, cumprido: true });
+assert.strictEqual(junto.metas.conquistas.primeiro, '2026-12-20');
+assert.strictEqual(assinatura(juntarEstudo(junto, junto, true)), assinatura(junto), 'juntar de novo não muda nada');
+assert.strictEqual(assinatura({ b: 1, a: 2 }), assinatura({ a: 2, b: 1 }));
+assert.deepStrictEqual(juntarEstudo({}, {}, true), {});
+const prefs = structuredClone(celular), abertas = prefs.aprender.feitas;
+aplicarEstudo(prefs, junto);
+assert.ok(prefs.aprender.feitas === abertas && abertas.c === true && prefs.aprender.ultimo === 'flauta', 'muda no lugar e guarda a tela do aparelho');
+
+const dados = await import('../../app/js/dados.js');
+Object.assign(dados.estado.prefs, structuredClone(celular), { estudoEm: 5 });
+assert.ok(dados.receberEstudo(extrairEstudo(tablet), 4), 'backup antigo acrescenta o que falta');
+assert.strictEqual(dados.estado.prefs.aprender.feitas.c, true);
+assert.strictEqual(dados.estado.prefs.aprender.curso, 'violao');
+assert.strictEqual(dados.estado.prefs.estudoEm, 5);
+dados.salvarPrefs();
+assert.strictEqual(dados.estado.prefs.estudoEm, 5, 'salvar outra coisa não conta como mudança no estudo');
+dados.estado.prefs.aprender.feitas.a = false; dados.salvarPrefs();
+assert.ok(dados.estado.prefs.estudoEm > 5);
+dados.apagarEstudoDoAparelho();
+assert.ok(!dados.estado.prefs.aprender && !dados.estado.prefs.metas && !dados.estado.prefs.estudoEm);
+console.log('ok: progresso na conta e no backup');
