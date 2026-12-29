@@ -842,6 +842,7 @@ body.modo-tocar::after { animation-play-state: paused; }
 .ap-teste { margin-top: 8px; }
 .ap-teste .medidor { margin: 6px 0; }
 .ap-fim { margin: 12px 0 24px; flex-wrap: wrap; gap: 8px; }
+.ap-fim .btn { white-space: normal; max-width: 100%; }
 @media (max-width: 520px) { .ap-diag-grande .diag { width: 170px; } .ap-mao { width: 140px; margin: 0 auto; } }
 
 /* Lições: etiqueta teoria/prática */

@@ -25,6 +25,7 @@ export function desenhar(itens, { clave = 'sol', armadura = null, compasso = nul
   if (armadura) for (const m of ARMADURA[armadura[0]][clave].slice(0, armadura[1])) { partes.push(`<text x="${x}" y="${y(posicaoNaPauta(m)) + 5}" class="pt-sinal">${SINAL[armadura[0]]}</text>`); x += 9; }
   if (compasso) { partes.push(`<text x="${x + 8}" y="41" class="pt-compasso">${compasso}</text><text x="${x + 8}" y="61" class="pt-compasso">4</text>`); x += 20; }
   x += 14;
+  let topo = -4;   // cresce para caber as notas muito agudas
   for (const it of itens) {
     if (it.barra) { partes.push(`<line x1="${x - 8}" y1="22" x2="${x - 8}" y2="62" class="pt-linha"/>`); x += 8; continue; }
     if (it.pausa) {
@@ -36,6 +37,7 @@ export function desenhar(itens, { clave = 'sol', armadura = null, compasso = nul
       const p = posicaoNaPauta(it.m, it.ac), sobe = p < base + 4, hx = sobe ? x + 5.4 : x - 5.4, fim = y(p) + (sobe ? -28 : 28);
       for (let k = base - 2; k >= p; k -= 2) partes.push(`<line x1="${x - 9}" y1="${y(k)}" x2="${x + 9}" y2="${y(k)}" class="pt-linha"/>`);
       for (let k = base + 10; k <= p; k += 2) partes.push(`<line x1="${x - 9}" y1="${y(k)}" x2="${x + 9}" y2="${y(k)}" class="pt-linha"/>`);
+      topo = Math.min(topo, y(p) - 8);
       if (it.ac) partes.push(`<text x="${x - 16}" y="${y(p) + 5}" class="pt-sinal">${SINAL[it.ac]}</text>`);
       partes.push(`<ellipse cx="${x}" cy="${y(p)}" rx="5.8" ry="4.4" class="${it.d >= 2 ? 'pt-vazia' : 'pt-nota'}"/>`);
       if (it.d < 4) partes.push(`<line x1="${hx}" y1="${y(p)}" x2="${hx}" y2="${fim}" class="pt-haste"/>`);
@@ -48,7 +50,7 @@ export function desenhar(itens, { clave = 'sol', armadura = null, compasso = nul
   const desenhoClave = clave === 'sol'
     ? '<path class="pt-clave" d="M22 74c-6 4-11-3-6-6 M22 74c3 0 4-4 3-9L19 26c-2-9 3-17 6-14 3 4 1 12-5 18-8 7-13 13-10 21 3 9 19 8 19-2 0-8-12-10-14-2-1 4 2 7 5 7"/>'
     : '<path class="pt-clave" d="M12 34c2-9 18-9 18 3 0 13-10 20-19 24"/><circle cx="12" cy="34" r="3.5"/><circle cx="36" cy="27" r="2"/><circle cx="36" cy="37" r="2"/>';
-  return `<svg viewBox="0 -4 ${L} 100" style="max-width:${Math.round(L * 1.5)}px" class="pauta" role="img" aria-label="Trecho de partitura, clave de ${clave === 'sol' ? 'Sol' : 'Fá'}">${linhas.join('')}${desenhoClave}${partes.join('')}</svg>`;
+  return `<svg viewBox="0 ${topo} ${L} ${96 - topo}" style="max-width:${Math.round(L * 1.5)}px" class="pauta" role="img" aria-label="Trecho de partitura, clave de ${clave === 'sol' ? 'Sol' : 'Fá'}">${linhas.join('')}${desenhoClave}${partes.join('')}</svg>`;
 }
 const notas = (midis, d = 1) => midis.map(m => ({ m, d }));
 

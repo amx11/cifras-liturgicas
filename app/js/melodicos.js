@@ -10,12 +10,13 @@ import { ouvirNotas, pararEstudo, planoDeHoje, cartaoDeHoje } from './estudo.js'
 import { notasDaMelodia } from './melodia-tocar.js';
 import { registrar, cartaoDeMetas } from './metas.js';
 import { IC_PLAY } from './aprender-comum.js';
+import { LICOES_AVANCADAS } from './licoes-melodicas-avancadas.js';
 
 // midi sempre é o SOM; a flauta doce soprano é escrita uma oitava abaixo do que soa
 export const MELODICOS = {
-  flauta: { nome: 'Flauta doce', titulo: 'Aprender flauta doce', pre: 'fl-', faixa: [72, 86], escrita: -12, fMax: 2000 },
-  transversal: { nome: 'Flauta transversal', titulo: 'Aprender flauta transversal', pre: 'tv-', faixa: [60, 85], escrita: 0, fMax: 2000, som: 'flauta' },
-  violino: { nome: 'Violino', titulo: 'Aprender violino', pre: 'vi-', faixa: [55, 83], escrita: 0, fMax: 1600 },
+  flauta: { nome: 'Flauta doce', titulo: 'Aprender flauta doce', pre: 'fl-', faixa: [72, 86], extensao: [72, 93], escrita: -12, fMax: 2500 },
+  transversal: { nome: 'Flauta transversal', titulo: 'Aprender flauta transversal', pre: 'tv-', faixa: [60, 85], extensao: [60, 93], escrita: 0, fMax: 2500, som: 'flauta' },
+  violino: { nome: 'Violino', titulo: 'Aprender violino', pre: 'vi-', faixa: [55, 83], extensao: [55, 89], escrita: 0, fMax: 2000 },
 };
 const NOMES = ['Dó', 'Dó♯', 'Ré', 'Mi♭', 'Mi', 'Fá', 'Fá♯', 'Sol', 'Sol♯', 'Lá', 'Si♭', 'Si'];
 export const nomeDaNota = m => NOMES[m % 12];
@@ -23,23 +24,25 @@ export const nomeDaNota = m => NOMES[m % 12];
 // ---------- violino: primeira posição ----------
 const CORDAS_V = [[55, 'Sol', 'G'], [62, 'Ré', 'D'], [69, 'Lá', 'A'], [76, 'Mi', 'E']];
 const DEDOS_V = ['corda solta', '1º dedo recuado', '1º dedo', '2º dedo junto do 1º', '2º dedo afastado', '3º dedo', '3º dedo avançado', '4º dedo'];
-export function lugarNoViolino(m) {
-  if (m < 55 || m > 83) return null;
+// `mapa`: posição alta pedida pela lição; fora da 1ª posição, usa a da lição que ensina a nota
+export function lugarNoViolino(m, mapa) {
+  if (mapa?.[m]) return mapa[m];
+  if (m < 55 || m > 83) return LICOES_AVANCADAS.violino.find(l => l.mapa?.[m])?.mapa[m] || null;
   const c = m >= 76 ? 3 : m >= 69 ? 2 : m >= 62 ? 1 : 0, casa = m - CORDAS_V[c][0];
   return { corda: c, casa, nome: CORDAS_V[c][1], dedo: DEDOS_V[casa] };
 }
-export function svgViolino(m) {
-  const l = lugarNoViolino(m);
+export function svgViolino(m, mapa) {
+  const l = lugarNoViolino(m, mapa);
   if (!l) return '';
-  const x = c => 14 + c * 16, y = casa => 26 + (casa - 0.5) * 12;
+  const passo = Math.min(12, 84 / Math.max(l.casa, 1)), x = c => 14 + c * 16, y = casa => 26 + (casa - 0.5) * passo;
   const cordas = CORDAS_V.map((c, i) => `<line x1="${x(i)}" y1="24" x2="${x(i)}" y2="112" class="pt-linha"/><text x="${x(i)}" y="11" text-anchor="middle" class="vl-rot">${c[2]}</text>`).join('');
   const marca = l.casa ? `<circle cx="${x(l.corda)}" cy="${y(l.casa)}" r="6" class="pt-nota"/>` : `<circle cx="${x(l.corda)}" cy="18" r="4.5" class="vl-solta"/>`;
   return `<svg viewBox="0 0 76 116" class="diag violino" role="img" aria-label="Violino: corda ${l.nome}, ${l.dedo}">${cordas}<rect x="10" y="23" width="56" height="3" class="pt-nota"/>${marca}</svg>`;
 }
 const germanica = () => !!estado.prefs.aprender?.germanica;
-const digitacao = (inst, m) => (inst === 'flauta' ? svgFlauta(m, germanica()) : inst === 'transversal' ? svgTransversal(m) : svgViolino(m));
+const digitacao = (inst, m, mapa) => (inst === 'flauta' ? svgFlauta(m, germanica()) : inst === 'transversal' ? svgTransversal(m) : svgViolino(m, mapa));
 const somDe = inst => MELODICOS[inst].som || inst;
-const onde = (inst, m) => { if (inst !== 'violino') return ''; const l = lugarNoViolino(m); return l ? `corda ${l.nome}, ${l.dedo}` : ''; };
+const onde = (inst, m, mapa) => { if (inst !== 'violino') return ''; const l = lugarNoViolino(m, mapa); return l ? `corda ${l.nome}, ${l.dedo}` : ''; };
 
 // ---------- lições ----------
 // notas = as que a lição ensina (mostradas com o desenho); frase = o que praticar
@@ -105,6 +108,8 @@ export const LICOES_MELODICAS = {
       texto: '<p>O violino não tem trastes: a afinação é o ouvido e a posição da mão. Toque devagar, e confira cada nota no microfone.</p>', frase: [62, 64, 66, 67, 69, 71, 73, 74, 55, 57, 59, 60, 62, 64, 66, 67] },
   ],
 };
+
+for (const [inst, licoes] of Object.entries(LICOES_AVANCADAS)) LICOES_MELODICAS[inst].push(...licoes);
 
 // ---------- encaixar a melodia na faixa do instrumento ----------
 // prefere só mudar de oitava (o tom continua o mesmo); se não couber, o menor deslocamento que caiba
@@ -206,7 +211,7 @@ export function pararMelodicos() { tocando.forEach(clearTimeout); tocando = []; 
 const alteracao = e => ([1, 3, 6, 8, 10].includes(e % 12) ? { ac: e % 12 === 3 || e % 12 === 10 ? 'b' : '#' } : {});
 const naPauta = (inst, m) => { const e = m + MELODICOS[inst].escrita; return { m: e, d: 1, ...alteracao(e) }; };
 
-function praticar(box, inst, notas, api, aoTerminar) {
+function praticar(box, inst, notas, api, aoTerminar, mapa) {
   const cfg = MELODICOS[inst];
   let i = 0, ouvindo = null, erros = 0, pulou = false;
   box.innerHTML = `<div data-pauta></div><div class="ml-agora" data-agora></div>
@@ -219,7 +224,7 @@ function praticar(box, inst, notas, api, aoTerminar) {
     const ini = Math.floor(i / 8) * 8;
     $('[data-pauta]').innerHTML = desenhar(notas.slice(ini, ini + 8).map(m => naPauta(inst, m)));
     const m = notas[i];
-    $('[data-agora]').innerHTML = `${digitacao(inst, m)}<div><b class="ml-nome">${nomeDaNota(m)}</b><br><span class="pequeno suave">${onde(inst, m)}</span><br><span class="pequeno">Nota ${i + 1} de ${notas.length}</span></div>`;
+    $('[data-agora]').innerHTML = `${digitacao(inst, m, mapa)}<div><b class="ml-nome">${nomeDaNota(m)}</b><br><span class="pequeno suave">${onde(inst, m, mapa)}</span><br><span class="pequeno">Nota ${i + 1} de ${notas.length}</span></div>`;
   };
   const calar = () => { ouvindo?.(); ouvindo = null; $('[data-mic] span').textContent = 'Tocar e conferir'; };
   const avancar = () => {
@@ -262,7 +267,7 @@ async function xmlDoCanto(m) {
   return m.partituraEditor ? (await import('./partitura-modelo.js')).modeloParaMusicXML(m.partituraEditor).xml
     : (await import('./partitura-viva.js')).textoMusicXML(m.musicxml);
 }
-const cartoesDeNota = (inst, notas) => `<div class="ml-notas">${notas.map(m => `<button type="button" class="ap-mini" data-nota="${m}" aria-label="Ouvir ${nomeDaNota(m)}">${desenhar([naPauta(inst, m)])}${digitacao(inst, m)}<b>${nomeDaNota(m)}</b><br><span class="pequeno suave">${onde(inst, m)}</span></button>`).join('')}</div>`;
+const cartoesDeNota = (inst, notas, mapa) => `<div class="ml-notas">${notas.map(m => `<button type="button" class="ap-mini" data-nota="${m}" aria-label="Ouvir ${nomeDaNota(m)}">${desenhar([naPauta(inst, m)])}${digitacao(inst, m, mapa)}<b>${nomeDaNota(m)}</b><br><span class="pequeno suave">${onde(inst, m, mapa)}</span></button>`).join('')}</div>`;
 
 const botoesDigitacao = () => `<div class="ap-cursos ml-digitacao" role="group" aria-label="Digitação da flauta doce">${[[false, 'Barroca (B)'], [true, 'Germânica (G)']].map(([g, n]) => `<button type="button" class="btn peq ${g === germanica() ? 'primario' : ''}" data-germanica="${g ? 1 : ''}" aria-pressed="${g === germanica()}">${n}</button>`).join('')}</div>`;
 const ligarDigitacao = (tela, redesenhar) => tela.querySelectorAll('[data-germanica]').forEach(b => b.onclick = () => { estado.prefs.aprender.germanica = !!b.dataset.germanica; salvarPrefs(); redesenhar(); });
@@ -329,7 +334,7 @@ export function telaMelodico(tela, inst, resto, api) {
       <a class="cartao ap-item ap-ir-musica" href="${base}:musica"><span class="ap-n"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></span><span><b>Melodia de um canto</b><br><span class="pequeno suave">Escolha um canto e toque a melodia, nota por nota.</span></span></a>
       <p class="barra ap-ferramentas"><a class="btn" href="${base}:treino">Treino</a><a class="btn" href="#/aprender/progresso">Meu progresso</a><a class="btn" href="#/aprender/metronomo">Metrônomo</a></p>
       <a class="cartao ap-item ap-ir-musica" href="#/aprender/partitura"><span class="ap-n"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></span><span><b>Ler partitura</b><br><span class="pequeno suave">As aulas de notas, figuras e compasso valem para qualquer instrumento.</span></span></a>
-      <div class="ap-lista">${licoes.map((l, i) => `<a class="cartao ap-item ${feita(l.id) ? 'feita' : ''}" href="${base}:${l.id}"><span class="ap-n">${feita(l.id) ? '✓' : i + 1}</span><span><b>${l.titulo}</b><br><span class="pequeno suave">${l.resumo}</span></span></a>`).join('')}</div>`;
+      <div class="ap-lista">${licoes.map((l, i) => `${i === 0 || l.nivel !== licoes[i - 1].nivel ? `<h2 class="ap-nivel">${l.nivel || 'Básico'}</h2>` : ''}<a class="cartao ap-item ${feita(l.id) ? 'feita' : ''}" href="${base}:${l.id}"><span class="ap-n">${feita(l.id) ? '✓' : i + 1}</span><span><b>${l.titulo}</b><br><span class="pequeno suave">${l.resumo}</span></span></a>`).join('')}</div>`;
     ligarDigitacao(tela, redesenhar);
     return;
   }
@@ -337,7 +342,7 @@ export function telaMelodico(tela, inst, resto, api) {
   const n = licoes.indexOf(licao), prox = licoes[n + 1];
   tela.innerHTML = `${api.abas()}${voltar}<h1>${n + 1}. ${licao.titulo}</h1>${escolha}
     <div class="aprender"><section class="cartao">${licao.texto}</section>
-    ${licao.notas ? `<section class="cartao"><h2>As notas</h2><p class="pequeno suave">Toque numa nota para ouvir.</p>${cartoesDeNota(inst, licao.notas)}</section>` : ''}
+    ${licao.notas ? `<section class="cartao"><h2>As notas</h2><p class="pequeno suave">Toque numa nota para ouvir.</p>${cartoesDeNota(inst, licao.notas, licao.mapa)}</section>` : ''}
     ${licao.frase ? '<section class="cartao"><h2>Pratique</h2><div data-praticar></div></section>' : ''}</div>
     <div class="barra ap-fim"><button class="btn ${feita(licao.id) ? '' : 'primario'}" id="ap-feita">${feita(licao.id) ? 'Lição feita' : 'Marcar como feita'}</button>
     ${prox ? `<a class="btn" href="${base}:${prox.id}">Próxima: ${prox.titulo}</a>` : `<a class="btn primario" href="${base}:musica">Tocar um canto →</a>`}</div>`;
@@ -347,5 +352,5 @@ export function telaMelodico(tela, inst, resto, api) {
   tela.querySelectorAll('[data-nota]').forEach(b => b.onclick = () => { pararMelodicos(); agendar([+b.dataset.nota], somDe(inst), contextoAudio().currentTime + 0.05, { dur: 1 }); });
   ligarDigitacao(tela, redesenhar);
   const box = tela.querySelector('[data-praticar]');
-  if (box) praticar(box, inst, licao.frase, api, () => marcar(true));
+  if (box) praticar(box, inst, licao.frase, api, () => marcar(true), licao.mapa);
 }
