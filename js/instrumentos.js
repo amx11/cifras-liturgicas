@@ -356,6 +356,9 @@ const DIGITACAO = {
   76: [1, 1, 1, 1, 1, 1, 0, 0], 77: [1, 1, 1, 1, 1, 0, 1, 1], 78: [1, 1, 1, 1, 0, 1, 1, 0], 79: [1, 1, 1, 1, 0, 0, 0, 0],
   80: [1, 1, 1, 0, 1, 1, 0.5, 0], 81: [1, 1, 1, 0, 0, 0, 0, 0], 82: [1, 1, 0, 1, 1, 0, 0, 0], 83: [1, 1, 0, 0, 0, 0, 0, 0],
   84: [1, 0, 1, 0, 0, 0, 0, 0], 85: [0, 1, 1, 0, 0, 0, 0, 0], 86: [0, 0, 1, 0, 0, 0, 0, 0],
+  // agudos: polegar pela metade (0.5 = beliscado), menos no Mi♭
+  87: [0, 0, 1, 1, 1, 1, 1, 0], 88: [0.5, 1, 1, 1, 1, 1, 0, 0], 89: [0.5, 1, 1, 1, 1, 0, 1, 0], 90: [0.5, 1, 1, 1, 0, 1, 0, 0],
+  91: [0.5, 1, 1, 1, 0, 0, 0, 0], 92: [0.5, 1, 1, 0, 1, 0, 0, 0], 93: [0.5, 1, 1, 0, 0, 0, 0, 0],
 };
 // notas para a flauta: médio = arpejo do acorde básico (1-3-5); avançado = todas as notas do acorde (7ª, 9ª...) e a 8ª
 // da tônica; simplificado = uma nota só por acorde (linhaFlauta: a mais perto da anterior — contracanto)
@@ -401,12 +404,13 @@ export function linhaFlauta(sequencia, inst = 'flauta') {
   return out;
 }
 // flauta germânica: nas notas que as lições usam, só o Fá e o Fá♯ graves mudam
-const GERMANICA = { 77: [1, 1, 1, 1, 1, 0, 0, 0], 78: [1, 1, 1, 1, 0, 1, 1, 1] };
+const GERMANICA = { 77: [1, 1, 1, 1, 1, 0, 0, 0], 78: [1, 1, 1, 1, 0, 1, 1, 1], 89: [0.5, 1, 1, 1, 1, 0, 0, 0], 90: [0.5, 1, 1, 1, 0, 1, 0, 1] };
 export function svgFlauta(midi, germanica = false) {
   const d = (germanica && GERMANICA[midi]) || DIGITACAO[midi];
   if (!d) return '';
   const cx = 11, furos = [];
   furos.push(`<circle cx="4" cy="10" r="3.2" class="d-furo ${d[0] === 1 ? 'tapado' : ''}"/>`);   // polegar (atrás)
+  if (d[0] === 0.5) furos.push('<path d="M 4 6.8 A 3.2 3.2 0 0 1 4 13.2 Z" class="d-meio"/>');
   for (let k = 1; k <= 7; k++) {
     const y = 10 + k * 10 + (k >= 4 ? 4 : 0);
     const v = d[k];
@@ -426,6 +430,8 @@ const BOEHM = {
   74: [1, 0, 1, 1, 0, 1, 1, 1, 0], 75: [1, 0, 1, 1, 0, 1, 1, 1, 1],                 // Ré e Mi♭ da 2ª oitava: 1º dedo levantado
 };
 for (let n = 76; n <= 85; n++) BOEHM[n] = BOEHM[n - 12];                            // Mi a Dó# da 2ª oitava: mesma posição, soprando mais
+// 3ª oitava (só as conferidas em tabela): Ré, Mi, Fá, Sol e Lá
+Object.assign(BOEHM, { 86: [1, 0, 1, 1, 0, 0, 0, 0, 1], 88: [1, 1, 1, 0, 0, 1, 1, 0, 1], 89: [1, 1, 0, 1, 0, 1, 0, 0, 1], 91: [0, 1, 1, 1, 0, 0, 0, 0, 1], 93: [1, 0, 1, 0, 0, 1, 0, 0, 1] });
 export function svgTransversal(midi) {
   const d = BOEHM[midi];
   if (!d) return '';
