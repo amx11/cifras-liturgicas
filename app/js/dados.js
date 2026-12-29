@@ -1,6 +1,7 @@
 // Acervo (arquidiocese + músicas próprias) e dados salvos no aparelho
 import { normalizar, detectarTom, transporTom, semitonsEntre } from './cifra.js';
 import { revisarClassificacao } from './classificar.js';
+import { extrairEstudo, assinatura, juntarEstudo, aplicarEstudo, apagarEstudo } from './progresso.js';
 
 const CHAVES = { prefs: 'cl.prefs', minhas: 'cl.minhas', edicoes: 'cl.edicoes', tons: 'cl.tons', missas: 'cl.missas', favoritas: 'cl.favoritas', capos: 'cl.capos', hinarios: 'cl.hinarios' };
 
@@ -49,7 +50,27 @@ if (!estado.prefs.temaCeu) {
 // nome certo da parte: Oração Eucarística (missas montadas antes diziam "Prece eucarística")
 for (const x of estado.missas) for (const it of x.itens || []) if (/^prece eucar[íi]stica/i.test(it.rotulo || '')) it.rotulo = it.rotulo.replace(/^prece eucar[íi]stica/i, 'Oração eucarística');
 
-export function salvarPrefs() { gravar(CHAVES.prefs, estado.prefs); ganchos.aoSalvar?.('prefs'); }
+// estudoEm: quando o progresso dos estudos mudou por último neste aparelho (decide quem vale ao juntar com a conta)
+let estudoVisto = assinatura(extrairEstudo(estado.prefs));
+export function salvarPrefs() {
+  const agora = assinatura(extrairEstudo(estado.prefs));
+  if (agora !== estudoVisto) { estudoVisto = agora; estado.prefs.estudoEm = Math.max(Date.now(), (estado.prefs.estudoEm || 0) + 1); }
+  gravar(CHAVES.prefs, estado.prefs); ganchos.aoSalvar?.('prefs');
+}
+// junta o progresso vindo da conta ou de um backup com o do aparelho; diz se o do aparelho mudou
+export function receberEstudo(outro, em = 0) {
+  const antes = assinatura(extrairEstudo(estado.prefs));
+  aplicarEstudo(estado.prefs, juntarEstudo(extrairEstudo(estado.prefs), outro, em >= (estado.prefs.estudoEm || 0)));
+  estado.prefs.estudoEm = Math.max(em, estado.prefs.estudoEm || 0);
+  estudoVisto = assinatura(extrairEstudo(estado.prefs));
+  gravar(CHAVES.prefs, estado.prefs);
+  return estudoVisto !== antes;
+}
+export function apagarEstudoDoAparelho() {
+  apagarEstudo(estado.prefs);
+  estudoVisto = assinatura({});
+  gravar(CHAVES.prefs, estado.prefs);
+}
 export function salvarTons() { gravar(CHAVES.tons, estado.tons); ganchos.aoSalvar?.('tons'); }
 // Memória de tom: o último tom em que a pessoa tocou cada música (na tela da música ou numa missa). A música abre nele
 // da próxima vez e entra nele quando é posta numa missa. Tocar no tom original apaga a memória.
@@ -606,5 +627,6 @@ export function importarBackup(obj) {
   gravar(CHAVES.favoritas, estado.favoritas); gravar(CHAVES.capos, estado.capos); ganchos.aoSalvar?.('favoritas');
   gravar(CHAVES.minhas, estado.minhas); gravar(CHAVES.missas, estado.missas);
   gravar(CHAVES.edicoes, estado.edicoes); gravar(CHAVES.tons, estado.tons);
+  if (obj.prefs) { receberEstudo(extrairEstudo(obj.prefs), +obj.prefs.estudoEm || 0); salvarPrefs(); }
   return carregarAcervo();
 }
