@@ -13,7 +13,7 @@ import { pararSom } from './som-acorde.js';
 import { telaAprenderMusica, pararMusica } from './licoes-musica.js';
 import { telaPartitura, pararPartitura, AULAS_PARTITURA } from './licoes-partitura.js';
 import { telaTocarJunto, pararTocarJunto } from './tocar-junto.js';
-import { telaMelodico, pararMelodicos, MELODICOS } from './melodicos.js';
+import { telaMelodico, pararMelodicos, MELODICOS, LICOES_MELODICAS, TREINOS_MELODICOS } from './melodicos.js';
 import { telaProgresso, telaMetronomo, telaEstudarMissa, pararEstudo, planoDeHoje, cartaoDeHoje } from './estudo.js';
 import { TREINOS, DO_CURSO } from './treino.js';
 import { TREINOS_EXTRA } from './treino-extra.js';
@@ -73,6 +73,8 @@ function marcar(id, sim = true) {
 }
 
 const seletor = atual => `<div class="ap-cursos" role="group" aria-label="Instrumento">${[...Object.entries(CURSOS), ...Object.entries(MELODICOS)].map(([c, x]) => `<a class="btn ${c === atual ? 'primario' : ''}" href="#/aprender/${c}" ${c === atual ? 'aria-current="page"' : ''}>${x.nome}</a>`).join('')}</div>`;
+
+export const seletorTreino = atual => `<div class="ap-cursos" role="group" aria-label="Instrumento">${[...Object.entries(CURSOS).map(([c, x]) => [c, x.nome, `#/treino/${c}`]), ...Object.entries(MELODICOS).map(([c, x]) => [c, x.nome, `#/aprender/${c}:treino`])].map(([c, nome, href]) => `<a class="btn ${c === atual ? 'primario' : ''}" href="${href}" ${c === atual ? 'aria-current="page"' : ''}>${nome}</a>`).join('')}</div>`;
 
 export function subAbas(ativa) {
   return `<nav class="sub-abas nao-imprimir" aria-label="Lições, treino e afinador">
@@ -317,7 +319,7 @@ export function telaAprender(tela, id = null) {
   // flauta e violino têm telas próprias: '#/aprender/flauta', '…/violino:corda-la'; sem rota, volta ao último usado
   const [inst, ...resto] = (id || p.ultimo || '').split(':');
   if (MELODICOS[inst]) return telaMelodico(tela, inst, resto.join(':') || null, {
-    abas: () => subAbas('aprender'), seletor, microfone: el => microfoneParaTela(el).catch(() => null),
+    abas: ativa => subAbas(ativa || 'aprender'), seletor, seletorTreino, microfone: el => microfoneParaTela(el).catch(() => null),
   });
   if (CURSOS[id] && p.ultimo) { delete p.ultimo; salvarPrefs(); }
   if (id === 'musica' || id?.startsWith('musica:')) return telaAprenderMusica(tela, id === 'musica' ? null : decodeURIComponent(id.slice(7)), {
@@ -343,7 +345,9 @@ export function telaAprender(tela, id = null) {
   });
   if (id === 'progresso') return telaProgresso(tela, {
     abas: () => subAbas('aprender'), cursos: { violao: CURSOS.violao.licoes, teclado: CURSOS.teclado.licoes },
-    partitura: AULAS_PARTITURA, treinos: [...TREINOS, ...TREINOS_EXTRA],
+    partitura: AULAS_PARTITURA, treinos: [...TREINOS, ...TREINOS_EXTRA, ...TREINOS_MELODICOS],
+    outros: Object.entries(MELODICOS).map(([inst, c]) => ({ nome: c.nome, href: `#/aprender/${inst}`, total: LICOES_MELODICAS[inst].length,
+      feitas: LICOES_MELODICAS[inst].filter(l => feita(c.pre + l.id)).length })),
   });
   if (id === 'metronomo') return telaMetronomo(tela, { abas: () => subAbas('aprender') });
   if (id?.startsWith('missa:')) return telaEstudarMissa(tela, decodeURIComponent(id.slice(6)), { abas: () => subAbas('aprender') });
